@@ -108,6 +108,11 @@ export default function MissionPanel() {
 
   const openStylePicker = useCallback(() => {
     const store = useMissions.getState();
+    const { mode: how } = useWorld.getState();
+    if (how === "riding" || how === "driving") {
+      store.showToast("Get off your ride first (F), then come and talk.");
+      return;
+    }
     const finalizeStyle = (styleId: (typeof WORKSHOP_STYLES)[number]["id"]) => {
       const st = WORKSHOP_STYLES.find((x) => x.id === styleId) ?? WORKSHOP_STYLES[0]!;
       store.pickStyle(st.id);
@@ -126,7 +131,7 @@ export default function MissionPanel() {
       });
     };
 
-    // Play Scene 4 interactive 3-mechanic showcase when on foot; falls back to dialog card if in vehicle or skipped
+    // Play Scene 4 interactive 3-mechanic showcase when on foot
     const startedInteractive = useFilms.getState().play("scene-4-choose", {
       onPickStyle: finalizeStyle,
       onComplete: () => {
@@ -134,6 +139,7 @@ export default function MissionPanel() {
         if (useMissions.getState().state.main.stage === "choose") {
           store.openDialog({
             speaker: `${WORKSHOP_NAME} — Crew Pitch`,
+            npcPos: WORKSHOP_SPOTS.ownerBefore,
             lines: [
               "Every mechanic has a vision for the garage. Pick the direction that fits Malang's streets — the lights, decor, and project car will stay this way.",
             ],
@@ -152,6 +158,7 @@ export default function MissionPanel() {
     // Fallback when re-switching style after done or when already watched Scene 4
     store.openDialog({
       speaker: `${WORKSHOP_NAME} — Crew Pitch`,
+      npcPos: WORKSHOP_SPOTS.ownerAfter,
       lines: [
         "Every mechanic has a vision for the garage. Pick the direction that fits Malang's streets — the lights, decor, and project car will stay this way.",
       ],
@@ -181,6 +188,7 @@ export default function MissionPanel() {
         setPin({ x: firstPart.spot.x, z: firstPart.spot.z, name: `${firstPart.npcName} (${firstPart.name})` });
         store.openDialog({
           speaker: "Pak Darmo & Raka",
+          npcPos: WORKSHOP_SPOTS.ownerBefore,
           lines: [
             `Pak Darmo: "Three parts waiting with Mbak Sari, Budi, and Tante Lilis across Malang — grab them in any order."`,
           ],
@@ -218,6 +226,7 @@ export default function MissionPanel() {
       const showHint = () =>
         store.openDialog({
           speaker: "Pak Darmo",
+          npcPos: WORKSHOP_SPOTS.ownerBefore,
           lines: [`Still missing ${left.map((x) => x.name).join(", ")}. Grab them in any order.`],
           index: 0,
         });
@@ -234,9 +243,11 @@ export default function MissionPanel() {
       const part = SPARE_PARTS.find((sp) => sp.id === partId);
       if (!part?.inspectOffset) return;
       store.partSubstep(partId);
+      store.triggerHandover(part.spot.x, part.spot.z);
       live.noises.push({ kind: "bell", x: part.spot.x, z: part.spot.z });
       store.openDialog({
         speaker: part.npcName,
+        npcPos: part.spot,
         lines: [part.inspectOffset.reply],
         index: 0,
         onDone: () => {
@@ -263,6 +274,7 @@ export default function MissionPanel() {
       if (part.inspectOffset && !main.partSubsteps[partId]) {
         store.openDialog({
           speaker: part.npcName,
+          npcPos: part.spot,
           lines: part.introLines.map((l) => l.text),
           index: 0,
           onDone: () => {
@@ -275,6 +287,7 @@ export default function MissionPanel() {
       if (part.choicePrompt) {
         store.openDialog({
           speaker: part.npcName,
+          npcPos: part.spot,
           lines: [...part.introLines.map((l) => l.text), part.choicePrompt.question],
           index: 0,
           choices: part.choicePrompt.options.map((opt) => ({
@@ -282,10 +295,12 @@ export default function MissionPanel() {
             label: opt.label,
             onPick: () => {
               store.takePart(partId, opt.id);
+              store.triggerHandover(part.spot.x, part.spot.z);
               live.noises.push({ kind: "bell", x: part.spot.x, z: part.spot.z });
               const updated = useMissions.getState().state;
               store.openDialog({
                 speaker: part.npcName,
+                npcPos: part.spot,
                 lines: [opt.reply, part.doneLine.text],
                 index: 0,
                 onDone: () => {
@@ -306,14 +321,16 @@ export default function MissionPanel() {
       }
 
       store.takePart(partId);
+      store.triggerHandover(part.spot.x, part.spot.z);
       live.noises.push({ kind: "bell", x: part.spot.x, z: part.spot.z });
-      store.openDialog({ speaker: part.npcName, lines: [part.doneLine.text], index: 0 });
+      store.openDialog({ speaker: part.npcName, npcPos: part.spot, lines: [part.doneLine.text], index: 0 });
       return;
     }
 
     if (p.id === "workshop-coffee-info") {
       store.openDialog({
         speaker: "Pak Darmo",
+        npcPos: WORKSHOP_SPOTS.ownerBefore,
         lines: [
           "The crew's been up half the night fitting your parts. Either way works — buying coffee is completely optional:",
         ],
@@ -345,6 +362,7 @@ export default function MissionPanel() {
     if (p.id === "neighbor-start") {
       store.openDialog({
         speaker: "Bu Ratna (Next-Door Warung)",
+        npcPos: WORKSHOP_SPOTS.neighbor,
         lines: [
           "No need to spend money at a café if you don't want to! My sister on Jl. Buring has my big hot-water thermos and snacks.",
           "Bring it back smoothly — keep the ride steady — and I'll brew a fresh pot of Malang coffee for Pak Darmo's crew for free.",
@@ -361,10 +379,12 @@ export default function MissionPanel() {
 
     if (p.id === "neighbor-pickup") {
       store.takeThermos();
+      store.triggerHandover(NEIGHBOR_PICKUP_SPOT.x, NEIGHBOR_PICKUP_SPOT.z);
       live.noises.push({ kind: "bell", x: NEIGHBOR_PICKUP_SPOT.x, z: NEIGHBOR_PICKUP_SPOT.z });
       setPin({ x: WORKSHOP_SPOTS.neighbor.x, z: WORKSHOP_SPOTS.neighbor.z, name: "Bu Ratna's Warung" });
       store.openDialog({
         speaker: "Mbak Dewi (Bu Ratna's Sister)",
+        npcPos: NEIGHBOR_PICKUP_SPOT,
         lines: ["Here's the thermos — piping hot! Take it easy over the corners back to Jl. Kawi."],
         index: 0,
       });
@@ -375,10 +395,12 @@ export default function MissionPanel() {
     if (p.id === "neighbor-return") {
       const bumps = main.thermosBumps;
       store.returnThermos();
+      store.triggerHandover(WORKSHOP_SPOTS.neighbor.x, WORKSHOP_SPOTS.neighbor.z);
       live.noises.push({ kind: "bell", x: WORKSHOP_SPOTS.neighbor.x, z: WORKSHOP_SPOTS.neighbor.z });
       setPin({ x: WORKSHOP_SPOTS.mechanicBefore.x, z: WORKSHOP_SPOTS.mechanicBefore.z, name: WORKSHOP_NAME });
       store.openDialog({
         speaker: "Bu Ratna",
+        npcPos: WORKSHOP_SPOTS.neighbor,
         lines: [
           bumps === 0
             ? "Not a single spill! Fresh coffee's headed straight to Pak Darmo and Raka."
@@ -394,10 +416,12 @@ export default function MissionPanel() {
     if (p.id === "workshop-test-drive") {
       const launchDrive = () =>
         useFilms.getState().play("scene-3-testdrive", {
+          requireFoot: false,
           onComplete: startDriveNow,
         });
       store.openDialog({
         speaker: "Raka",
+        npcPos: WORKSHOP_SPOTS.mechanicBefore,
         lines: [
           "Everything's torqued down. Take your car or motorbike around the 5-checkpoint Malang loop through Jl. Buring, Jl. Suprapto, and Kayutangan.",
           "We're grading on smooth control and low damage — not reckless speeding. Ready to roll?",
@@ -419,6 +443,7 @@ export default function MissionPanel() {
     if (p.id === "workshop-done") {
       store.openDialog({
         speaker: "Pak Darmo & Raka",
+        npcPos: WORKSHOP_SPOTS.ownerAfter,
         lines: [`${WORKSHOP_NAME} is buzzing again! Want to run the shakedown loop again or switch the neon theme?`],
         index: 0,
         choices: [
@@ -437,6 +462,7 @@ export default function MissionPanel() {
         if (modeNow === "driving") {
           store.openDialog({
             speaker: "Mas Bagus (Kayutangan Express)",
+            npcPos: DELIVERY_ORIGIN,
             lines: [
               "Express coffee runs are motorbike-only so you can slip past traffic without spilling.",
               "Hop on your motorbike and talk to me again to take the bag!",
@@ -447,6 +473,7 @@ export default function MissionPanel() {
         }
         store.openDialog({
           speaker: "Mas Bagus (Kayutangan Express)",
+          npcPos: DELIVERY_ORIGIN,
           lines: [
             `Fresh order ready for ${nextStop.recipient} (${nextStop.label}): ${nextStop.item}.`,
             "Ride your motorbike cleanly with zero bumps to earn a Clean Ride Bonus and grow your streak!",
@@ -457,6 +484,7 @@ export default function MissionPanel() {
               id: "take-run",
               label: `Take delivery to ${nextStop.label}`,
               onPick: () => {
+                store.triggerHandover(DELIVERY_ORIGIN.x, DELIVERY_ORIGIN.z);
                 store.beginDelivery(performance.now() / 1000);
                 setPin({ x: nextStop.spot.x, z: nextStop.spot.z, name: nextStop.label });
                 store.closeDialog();
@@ -467,7 +495,8 @@ export default function MissionPanel() {
           ],
         });
       };
-      useFilms.getState().play("scene-6a-delivery", { onComplete: openDeliveryDialog });
+      // Motorbike courier may approach on motorbike: don't consume unwatched intro if on bike
+      useFilms.getState().play("scene-6a-delivery", { requireFoot: false, onComplete: openDeliveryDialog });
       return;
     }
 
@@ -477,10 +506,14 @@ export default function MissionPanel() {
       const res = store.finishDelivery();
       if (!res) return;
       const updated = useMissions.getState().state;
-      if (stop) live.noises.push({ kind: "bell", x: stop.spot.x, z: stop.spot.z });
+      if (stop) {
+        store.triggerHandover(stop.spot.x, stop.spot.z);
+        live.noises.push({ kind: "bell", x: stop.spot.x, z: stop.spot.z });
+      }
       setPin(null);
       store.openDialog({
         speaker: "Delivery Complete!",
+        npcPos: stop?.spot,
         lines: [
           `"${res.thanks}"`,
           res.cleanRide
@@ -519,6 +552,7 @@ export default function MissionPanel() {
         if (count === 0) {
           store.openDialog({
             speaker: "Mbak Sekar (Malang Lens Zine)",
+            npcPos: PHOTO_GUIDE_SPOT,
             lines: [
               "Hey! I'm putting together a street-photo zine of nine Malang landmarks — from the Tugu lotus pond to the old Kayutangan spires.",
               "No map pins allowed! Read the written clues in your Album, cruise until a building fills your view, and hit Snap when the frame locks on.",
@@ -540,6 +574,7 @@ export default function MissionPanel() {
                 onPick: () => {
                   store.openDialog({
                     speaker: "Mbak Sekar",
+                    npcPos: PHOTO_GUIDE_SPOT,
                     lines: [
                       "Step back across the street so the whole roof and facade fit cleanly — if you stand right against the wall, the viewfinder will tell you to back up.",
                       "Oh, and you can retake any shot at golden hour, night, or in the rain to upgrade your album!",
@@ -554,6 +589,7 @@ export default function MissionPanel() {
         } else if (count < LANDMARK_PHOTOS.length) {
           store.openDialog({
             speaker: "Mbak Sekar (Malang Lens Zine)",
+            npcPos: PHOTO_GUIDE_SPOT,
             lines: [
               latestDef
                 ? `Nice eye on ${latestDef.title}! You've got ${count} of ${LANDMARK_PHOTOS.length} landmarks in the album so far.`
@@ -577,6 +613,7 @@ export default function MissionPanel() {
         } else {
           store.openDialog({
             speaker: "Mbak Sekar (Malang Lens Zine)",
+            npcPos: PHOTO_GUIDE_SPOT,
             lines: [
               "All nine Malang landmarks — every single clue solved without a single map pin! This is going straight onto the cover spread.",
               "You can still retake any spot in rain or night light whenever you want a fresh look in your album.",
@@ -597,7 +634,7 @@ export default function MissionPanel() {
           });
         }
       };
-      useFilms.getState().play("scene-6b-photo", { onComplete: openPhotoGuideDialog });
+      useFilms.getState().play("scene-6b-photo", { requireFoot: false, onComplete: openPhotoGuideDialog });
       return;
     }
   }, [openStylePicker, snapLandmark, startDriveNow]);

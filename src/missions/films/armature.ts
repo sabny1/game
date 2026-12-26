@@ -44,6 +44,7 @@ export interface BoundSceneRig {
   shot: THREE.Object3D | null;
   aim: THREE.Object3D | null;
   cameraMixer: THREE.AnimationMixer | null;
+  cameraActions: THREE.AnimationAction[];
   dispose(): void;
 }
 
@@ -91,6 +92,7 @@ export function bindSceneRig(
   const shot = gltfScene.getObjectByName("shot") ?? null;
   const aim = gltfScene.getObjectByName("aim") ?? null;
   let cameraMixer: THREE.AnimationMixer | null = null;
+  const cameraActions: THREE.AnimationAction[] = [];
   const shotClip = clipByName.get("shot");
   const aimClip = clipByName.get("aim");
   if ((shot || aim) && (shotClip || aimClip)) {
@@ -101,6 +103,7 @@ export function bindSceneRig(
       act.setLoop(THREE.LoopOnce, 1);
       act.clampWhenFinished = true;
       act.play();
+      cameraActions.push(act);
     }
   }
 
@@ -109,6 +112,7 @@ export function bindSceneRig(
     shot,
     aim,
     cameraMixer,
+    cameraActions,
     dispose: () => {
       for (const a of actors.values()) a.mixer.stopAllAction();
       cameraMixer?.stopAllAction();
@@ -118,11 +122,16 @@ export function bindSceneRig(
 
 /**
  * Evaluates the bound rig at exact timestamp `actorTime` (for characters) and `camTime` (for camera).
- * Using `mixer.setTime(...)` guarantees identical results at 30, 60, and 120 FPS.
+ * Unpauses clamped LoopOnce actions before seeking so bidirectional scrubbing (Scene 4) and
+ * repeated sampling work identically at 30, 60, and 120 FPS.
  */
 export function sampleSceneRig(rig: BoundSceneRig, actorTime: number, camTime: number) {
   for (const actor of rig.actors.values()) {
+    if (actor.action) actor.action.paused = false;
     actor.mixer.setTime(actorTime);
   }
-  rig.cameraMixer?.setTime(camTime);
+  if (rig.cameraMixer) {
+    for (const act of rig.cameraActions) act.paused = false;
+    rig.cameraMixer.setTime(camTime);
+  }
 }

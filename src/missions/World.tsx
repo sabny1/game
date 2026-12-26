@@ -199,12 +199,24 @@ function MissionLoop() {
     camDir: new THREE.Vector3(),
   });
 
-  useFrame(({ clock, camera }) => {
+  useFrame(({ clock, camera }, delta) => {
     const world = useWorld.getState();
     const store = useMissions.getState();
     if (world.mode === "title" || world.mapOpen || world.away || world.travelling || world.filming) {
       if (store.photoFrame) store.setPhotoFrame(null);
       return;
+    }
+
+    // Smoothly turn the player character to face the NPC during regular dialogs (walking mode)
+    if (store.dialog?.npcPos && world.mode === "walking") {
+      const dt = Math.min(delta, 0.05);
+      const dx = store.dialog.npcPos.x - live.walker.x;
+      const dz = store.dialog.npcPos.z - live.walker.z;
+      if (Math.hypot(dx, dz) > 0.25) {
+        const want = Math.atan2(-dx, -dz);
+        const diff = Math.atan2(Math.sin(want - live.walker.heading), Math.cos(want - live.walker.heading));
+        live.walker.heading += diff * (1 - Math.exp(-dt * 8));
+      }
     }
 
     const { state } = store;

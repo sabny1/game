@@ -59,6 +59,14 @@ export interface DialogState {
   index: number;
   choices?: DialogChoice[];
   onDone?: () => void;
+  /** World coordinates of the NPC currently speaking so they animate & face the player. */
+  npcPos?: { x: number; z: number };
+}
+
+export interface HandoverCue {
+  x: number;
+  z: number;
+  until: number;
 }
 
 interface MissionStore {
@@ -71,6 +79,8 @@ interface MissionStore {
   toast: string | null;
   /** Active landmark currently framed in the camera viewfinder (M6 Malang Lens). */
   photoFrame: PhotoFrameInfo | null;
+  /** Short-lived handover animation trigger at an NPC's world coordinates. */
+  handover: HandoverCue | null;
 
   hydrate(): void;
   apply(fn: (s: MissionState) => MissionState): void;
@@ -82,6 +92,7 @@ interface MissionStore {
   closeDialog(): void;
   showToast(text: string | null): void;
   setPhotoFrame(frame: PhotoFrameInfo | null): void;
+  triggerHandover(x: number, z: number, durationMs?: number): void;
 
   // High-level mission actions (automatically persist + emit finishMission bits)
   meet(): void;
@@ -122,6 +133,7 @@ export const useMissions = create<MissionStore>((set, get) => ({
   dialog: null,
   toast: null,
   photoFrame: null,
+  handover: null,
 
   hydrate: () => {
     const local = loadProgress();
@@ -180,6 +192,7 @@ export const useMissions = create<MissionStore>((set, get) => ({
     }
     set({ photoFrame });
   },
+  triggerHandover: (x, z, durationMs = 1700) => set({ handover: { x, z, until: performance.now() + durationMs } }),
 
   meet: () => get().apply(meetWorkshop),
   partSubstep: (id) => get().apply((s) => completePartSubstep(s, id)),

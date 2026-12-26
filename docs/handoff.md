@@ -3,7 +3,7 @@
 **Terbaru: baca [checkpoint-cabin.md](checkpoint-cabin.md) dulu (kabin mobil, naik turun, duduk).**
 
 ## Posisi
-Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Belum ada git, belum ada yang dipublikasikan.
+Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Repo git lokal sudah ada (cabang main, remote sabny1/game), siap deploy ke Vercel lewat vercel.json. Pemilik yang push.
 
 ## Baru selesai
 - **Login, PIN, dan pilih karakter** dikerjakan sesi landing ([rincian dan status](login-and-characters.md)). Butuh App ID Privy dari pemilik. `dist/` belum memuat bagian ini. Model Rangga dan Nadia sudah terpasang di game.

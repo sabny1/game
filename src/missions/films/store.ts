@@ -24,13 +24,17 @@ interface FilmStore {
 
   /**
    * Launches a cutscene if the player is on foot and not in menus/map.
-   * If the scene was already watched (and `replay` is false) or player is in a vehicle,
-   * gracefully skips straight to `onComplete` so the mission never locks.
+   * NEVER marks an unwatched scene as watched when the player arrives in a vehicle:
+   * - If `requireFoot` is true (default for story scenes 1–5): asks the player to step off
+   *   their vehicle first and postpones the scene without losing it.
+   * - If `requireFoot` is false (e.g. motorbike delivery intro 6a): lets the interaction continue
+   *   without marking the scene watched, so it still plays the first time they walk up.
    */
   play(
     id: FilmId,
     opts?: {
       replay?: boolean;
+      requireFoot?: boolean;
       chosenStyle?: WorkshopStyle | null;
       onComplete?: () => void;
       onPickStyle?: (style: WorkshopStyle) => void;
@@ -51,7 +55,7 @@ export const useFilms = create<FilmStore>((set, get) => ({
   skipProgress: 0,
 
   play: (id, opts = {}) => {
-    const { replay = false, chosenStyle = null, onComplete, onPickStyle } = opts;
+    const { replay = false, requireFoot = true, chosenStyle = null, onComplete, onPickStyle } = opts;
     const ms = useMissions.getState();
     const alreadyWatched = ms.state.watchedFilms.includes(id);
 
@@ -62,15 +66,20 @@ export const useFilms = create<FilmStore>((set, get) => ({
     }
 
     const w = useWorld.getState();
+    const onFoot = w.mode === "walking";
     const canFilm =
-      w.mode === "walking" && !w.mapOpen && !w.settingsOpen && !w.away && !w.travelling && !live.board && !live.film;
+      onFoot && !w.mapOpen && !w.settingsOpen && !w.away && !w.travelling && !live.board && !live.film;
     if (!canFilm || get().active) {
-      // Never lock player if they arrive on a bike/car: mark watched on main flow and run callback directly
-      if (!replay) {
-        ms.watchFilm(id);
+      // NEVER mark an unwatched cutscene as watched if the player arrived in a vehicle or menu!
+      if (replay) {
+        ms.showToast("Get off your ride first (F) and close menus to replay cutscenes.");
+      } else if (!onFoot && requireFoot) {
+        ms.showToast("Get off your ride first (F), then come and talk.");
+      } else if (!requireFoot) {
+        // Optional intro (e.g. motorbike delivery): proceed without consuming the unwatched intro
         onComplete?.();
       } else {
-        ms.showToast("Step off your vehicle and close menus to replay cutscenes.");
+        ms.showToast("Finish what you're doing first to start the scene.");
       }
       return false;
     }

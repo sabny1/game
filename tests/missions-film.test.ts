@@ -183,18 +183,135 @@ describe("M7 cutscenes: skip parity, watched persistence, vehicle fallback & wor
     expect(useFilms.getState().active).toBeNull();
   });
 
-  it("never locks the player when triggered while riding or driving", () => {
+  it("never loses an unwatched cutscene when triggered while riding or driving", () => {
     useWorld.setState({ mode: "driving" });
     let done = false;
+    // Story scene (requireFoot=true): postpones scene, asks player to step off, NEVER marks watched
     const started = useFilms.getState().play("scene-1-arrival", {
       onComplete: () => {
         done = true;
       },
     });
     expect(started).toBe(false);
-    expect(done).toBe(true);
+    expect(done).toBe(false);
     expect(useFilms.getState().active).toBeNull();
-    expect(useMissions.getState().state.watchedFilms).toContain("scene-1-arrival");
+    expect(useMissions.getState().state.watchedFilms).not.toContain("scene-1-arrival");
+
+    // Optional motorbike intro (requireFoot=false): allows delivery dialog without consuming the unwatched intro
+    let deliveryOpened = false;
+    useWorld.setState({ mode: "riding" });
+    const startedDel = useFilms.getState().play("scene-6a-delivery", {
+      requireFoot: false,
+      onComplete: () => {
+        deliveryOpened = true;
+      },
+    });
+    expect(startedDel).toBe(false);
+    expect(deliveryOpened).toBe(true);
+    expect(useMissions.getState().state.watchedFilms).not.toContain("scene-6a-delivery");
+  });
+
+  it("frames every speaking character cleanly on-screen and facing camera across all 7 scenes, with Pak Darmo leaning forward when rising", async () => {
+    const roleForSpeaker = (speaker: string): string | null => {
+      if (speaker.includes("Pak Darmo")) return "owner";
+      if (speaker.includes("Raka")) return "mechanic";
+      if (speaker.includes("Bu Ratna")) return "neighbor";
+      if (speaker.includes("Mbak Sari")) return "partner";
+      if (speaker.includes("Mas Bagus")) return "courier";
+      if (speaker.includes("Mbak Sekar")) return "guide";
+      return null;
+    };
+
+    const cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.08, 900);
+    const places = REST.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+    const turns = REST.map(() => new THREE.Quaternion());
+    const hipsIdx = BONES.indexOf("hips");
+    const headIdx = BONES.indexOf("head");
+
+    for (const def of FILM_LIST) {
+      const { gltf } = await parseGlbFile(def.glb);
+      const roles = [...def.actors.map((a) => a.role), ...(def.player ? ["player"] : [])];
+      const rig = bindSceneRig(gltf.scene, gltf.animations, roles, def.interactive === "choose-style");
+
+      // Scene 1 Fix #3: verify Pak Darmo leans FORWARD (-z in Three.js actor space) during crouch & rise (t = 1.0..4.5s)
+      if (def.id === "scene-1-arrival") {
+        const ownerRig = rig.actors.get("owner")!;
+        for (const t of [1.0, 2.5, 4.0, 4.4]) {
+          sampleSceneRig(rig, t, t);
+          ownerRig.read(places, turns);
+          expect(places[headIdx]!.z, `Scene 1 owner forward lean at t=${t}`).toBeLessThan(places[hipsIdx]!.z - 0.02);
+        }
+      }
+
+      // Scene 4 Fix (PM note 19): verify styleTimes timestamps center each mechanic cleanly
+      if (def.id === "scene-4-choose" && def.styleTimes) {
+        const pairs: [string, number][] = [
+          ["mechanic", def.styleTimes.race],
+          ["owner", def.styleTimes.restore],
+          ["partner", def.styleTimes.daily],
+        ];
+        for (const [role, st] of pairs) {
+          const actor = def.actors.find((a) => a.role === role)!;
+          sampleSceneRig(rig, st, st);
+          cam.fov = cutAt(def, st).fov;
+          cam.updateProjectionMatrix();
+          cam.position.copy(rig.shot!.position);
+          cam.lookAt(rig.aim!.position);
+          cam.updateMatrixWorld(true);
+          const ndc = new THREE.Vector3(actor.x, 1.46, actor.z).project(cam);
+          expect(Math.abs(ndc.x), `Scene 4 styleTime ${role} centered at t=${st}`).toBeLessThan(0.2);
+        }
+      }
+
+      // Scene 5 Fix (PM note 20): ensure Cut 4 camera never clips into or sits behind the projectCar at local (1.4, 3.2)
+      if (def.id === "scene-5-reopen") {
+        for (const t of [11.5, 13.0, 14.5, 15.0]) {
+          sampleSceneRig(rig, t, t);
+          const sp = rig.shot!.position;
+          const ap = rig.aim!.position;
+          // Camera must stay well clear of projectCar (1.4, 3.2)
+          expect(Math.hypot(sp.x - 1.4, sp.z - 3.2), `Scene 5 Cut 4 camera clear of projectCar at t=${t}`).toBeGreaterThan(2.5);
+          // Camera-to-aim ray at car's z=3.2 must pass clearly to the left of the car body (x < 0.1)
+          const u = (3.2 - sp.z) / (ap.z - sp.z);
+          const rayXAtCar = sp.x + (ap.x - sp.x) * u;
+          expect(rayXAtCar, `Scene 5 Cut 4 sightline clear of projectCar at t=${t}`).toBeLessThan(0.1);
+        }
+      }
+
+      // Fix #4: every subtitle speaker MUST be visible in the camera frustum & facing the camera
+      for (const sub of def.subtitles) {
+        const role = roleForSpeaker(sub.speaker);
+        if (!role) continue;
+        const actor = def.actors.find((a) => a.role === role);
+        expect(actor, `${def.id} actor for ${sub.speaker}`).toBeDefined();
+
+        const sampleT = (sub.start + sub.end) / 2;
+        sampleSceneRig(rig, sampleT, sampleT);
+        const cut = cutAt(def, sampleT);
+        cam.fov = cut.fov;
+        cam.updateProjectionMatrix();
+        cam.position.copy(rig.shot!.position);
+        cam.lookAt(rig.aim!.position);
+        cam.updateMatrixWorld(true);
+
+        const speakerHead = new THREE.Vector3(actor!.x, 1.46, actor!.z);
+        const ndc = speakerHead.clone().project(cam);
+        expect(Math.abs(ndc.x), `${def.id} "${sub.speaker}" in horizontal frame at t=${sampleT}`).toBeLessThanOrEqual(0.75);
+        expect(Math.abs(ndc.y), `${def.id} "${sub.speaker}" in vertical frame at t=${sampleT}`).toBeLessThanOrEqual(0.78);
+        expect(ndc.z, `${def.id} "${sub.speaker}" in front of camera`).toBeLessThan(1.0);
+
+        // Actor forward vector in scene-local space is (-sin(yaw), -cos(yaw))
+        const fwdX = -Math.sin(actor!.yaw);
+        const fwdZ = -Math.cos(actor!.yaw);
+        const toCamX = cam.position.x - actor!.x;
+        const toCamZ = cam.position.z - actor!.z;
+        const toCamLen = Math.hypot(toCamX, toCamZ) || 1;
+        const facingDot = fwdX * (toCamX / toCamLen) + fwdZ * (toCamZ / toCamLen);
+        expect(facingDot, `${def.id} "${sub.speaker}" facing camera (dot=${facingDot.toFixed(2)})`).toBeGreaterThanOrEqual(0.35);
+      }
+
+      rig.dispose();
+    }
   });
 
   it("supports Scene 4 interactive camera switching and confirmInteractiveStyle", () => {

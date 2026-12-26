@@ -91,16 +91,16 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     duration: 14.0,
     origin: WORKSHOP_SITE,
     cuts: [
-      { start: 0.0, end: 3.6, fov: 48 },   // 26mm wide establishing
-      { start: 3.6, end: 7.2, fov: 32 },   // 42mm side medium
-      { start: 7.2, end: 10.6, fov: 27 },  // 50mm over-the-shoulder
-      { start: 10.6, end: 14.0, fov: 35 }, // 38mm two-shot (180° preserved)
+      { start: 0.0, end: 3.6, fov: 48 },   // 26mm wide establishing on Pak Darmo & shuttered bay
+      { start: 3.6, end: 7.2, fov: 36 },   // 38mm medium on Pak Darmo rising forward & speaking
+      { start: 7.2, end: 10.6, fov: 38 },  // 36mm framing Raka cleanly in center-frame
+      { start: 10.6, end: 14.0, fov: 40 }, // 35mm two-shot (Pak Darmo left, player right)
     ],
     actors: [
-      { role: "owner", who: "slamet", colour: "#50606b", x: -2.9, z: 2.0, yaw: Math.PI * 0.92 },
-      { role: "mechanic", who: "raka", colour: "#2a3340", x: 0.8, z: 1.8, yaw: Math.PI * 1.12 },
+      { role: "owner", who: "slamet", colour: "#50606b", x: -2.9, z: 2.0, yaw: Math.PI * 1.22 },
+      { role: "mechanic", who: "raka", colour: "#2a3340", x: 0.8, z: 1.8, yaw: Math.PI * 0.80 },
     ],
-    player: { x: -1.1, z: 3.55, yaw: 0.35, endX: -1.1, endZ: 3.55, endYaw: 0.35 },
+    player: { x: -1.1, z: 3.55, yaw: 0.28, endX: -1.1, endZ: 3.55, endYaw: 0.28 },
     subtitles: [
       { start: 0.4, end: 3.4, speaker: "Pak Darmo", text: "Half a year, and the left shutter still jams at waist height." },
       { start: 3.8, end: 7.0, speaker: "Pak Darmo", text: "Wait — a visitor? Sorry, friend, bay two's dark and the lift's half-stripped." },
@@ -120,13 +120,13 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     duration: 10.5,
     origin: WORKSHOP_SITE,
     cuts: [
-      { start: 0.0, end: 3.5, fov: 32 },
-      { start: 3.5, end: 7.0, fov: 27 },
-      { start: 7.0, end: 10.5, fov: 38 },
+      { start: 0.0, end: 3.5, fov: 36 },
+      { start: 3.5, end: 7.0, fov: 38 },
+      { start: 7.0, end: 10.5, fov: 40 },
     ],
     actors: [
-      { role: "owner", who: "slamet", colour: "#50606b", x: -2.9, z: 2.0, yaw: Math.PI * 0.85 },
-      { role: "mechanic", who: "raka", colour: "#2a3340", x: 0.8, z: 1.8, yaw: Math.PI * 1.18 },
+      { role: "owner", who: "slamet", colour: "#50606b", x: -2.9, z: 2.0, yaw: Math.PI * 1.20 },
+      { role: "mechanic", who: "raka", colour: "#2a3340", x: 0.8, z: 1.8, yaw: Math.PI * 0.80 },
     ],
     player: { x: -1.0, z: 3.5, yaw: 0.25, endX: -1.0, endZ: 3.5, endYaw: 0.25 },
     subtitles: [
@@ -143,13 +143,13 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     duration: 10.0,
     origin: WORKSHOP_SITE,
     cuts: [
-      { start: 0.0, end: 3.4, fov: 30 },
-      { start: 3.4, end: 6.8, fov: 27 },
+      { start: 0.0, end: 3.4, fov: 36 },
+      { start: 3.4, end: 6.8, fov: 36 },
       { start: 6.8, end: 10.0, fov: 45 },
     ],
     actors: [
-      { role: "mechanic", who: "raka", colour: "#2a3340", x: 0.8, z: 1.8, yaw: Math.PI * 1.08 },
-      { role: "owner", who: "slamet", colour: "#50606b", x: -2.9, z: 2.0, yaw: Math.PI * 0.90 },
+      { role: "mechanic", who: "raka", colour: "#2a3340", x: 0.8, z: 1.8, yaw: Math.PI * 0.86 },
+      { role: "owner", who: "slamet", colour: "#50606b", x: -2.9, z: 2.0, yaw: Math.PI * 1.18 },
     ],
     player: { x: -0.9, z: 3.6, yaw: -0.15, endX: -0.9, endZ: 3.6, endYaw: -0.15 },
     subtitles: [
@@ -167,22 +167,23 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     duration: 12.0,
     origin: WORKSHOP_SITE,
     cuts: [
-      { start: 0.0, end: 4.0, fov: 34 },
-      { start: 4.0, end: 8.0, fov: 34 },
-      { start: 8.0, end: 12.0, fov: 34 },
+      { start: 0.0, end: 4.0, fov: 36 },
+      { start: 4.0, end: 8.0, fov: 36 },
+      { start: 8.0, end: 12.0, fov: 36 },
     ],
     actors: [
       { role: "mechanic", who: "raka", colour: "#2a3340", x: -3.0, z: 2.0, yaw: Math.PI },
       { role: "owner", who: "slamet", colour: "#50606b", x: 0.4, z: 1.9, yaw: Math.PI },
       { role: "partner", who: "sari", colour: "#4a5138", x: 3.4, z: 2.0, yaw: Math.PI },
     ],
-    player: { x: 0.2, z: 4.0, yaw: 0.0, endX: 0.2, endZ: 4.0, endYaw: 0.0 },
+    player: { x: 0.2, z: 5.2, yaw: 0.0, endX: 0.2, endZ: 5.2, endYaw: 0.0 },
     subtitles: [
       { start: 0.0, end: 4.0, speaker: "Raka — Track & Motorsport", text: "Red neon, slick racks, and a wide-stance build for Malang's night drivers!" },
       { start: 4.0, end: 8.0, speaker: "Pak Darmo — Classic Restoration", text: "Warm amber glow and honest craftsmanship — forty years of heritage kept alive." },
       { start: 8.0, end: 12.0, speaker: "Mbak Sari — Community Street Garage", text: "Bright teal worklights and open bays for every rider cruising through town." },
     ],
     interactive: "choose-style",
+    // Exact timestamps matching scene-4-choose.glb keyframes (f60=2.0s Raka, f180=6.0s Pak Darmo, f300=10.0s Mbak Sari)
     styleTimes: { race: 2.0, restore: 6.0, daily: 10.0 },
   },
 
@@ -193,15 +194,15 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     duration: 15.0,
     origin: WORKSHOP_SITE,
     cuts: [
-      { start: 0.0, end: 3.8, fov: 48 },   // 26mm wide establishing as lights & doors open
-      { start: 3.8, end: 7.6, fov: 30 },   // 45mm medium into lit Bay A
-      { start: 7.6, end: 11.2, fov: 27 },  // 50mm over-shoulder to Pak Darmo & Bu Ratna
-      { start: 11.2, end: 15.0, fov: 45 }, // 28mm hero slow pull-back
+      { start: 0.0, end: 3.8, fov: 48 },   // 26mm wide establishing on Pak Darmo outside front pier as lights & doors open
+      { start: 3.8, end: 7.6, fov: 36 },   // 38mm medium into newly opened Bay A on Raka
+      { start: 7.6, end: 11.2, fov: 38 },  // 36mm medium on Bu Ratna celebrating in front-right yard
+      { start: 11.2, end: 15.0, fov: 48 }, // 26mm hero slow pull-back with Pak Darmo & open garage
     ],
     actors: [
-      { role: "owner", who: "slamet", colour: "#50606b", x: 0.3, z: -1.8, yaw: Math.PI * 0.92 },
-      { role: "mechanic", who: "raka", colour: "#2a3340", x: -3.1, z: -2.1, yaw: Math.PI * 0.85 },
-      { role: "neighbor", who: "yati", colour: "#8a6f5c", x: 6.2, z: 2.2, yaw: Math.PI * 1.15 },
+      { role: "owner", who: "slamet", colour: "#50606b", x: -0.6, z: 1.4, yaw: Math.PI },
+      { role: "mechanic", who: "raka", colour: "#2a3340", x: -3.1, z: -1.6, yaw: Math.PI * 0.98 },
+      { role: "neighbor", who: "yati", colour: "#8a6f5c", x: 4.2, z: 2.1, yaw: Math.PI * 0.82 },
     ],
     player: { x: -0.9, z: 3.6, yaw: 0.12, endX: -0.9, endZ: 3.6, endYaw: 0.12 },
     subtitles: [
@@ -229,10 +230,10 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     duration: 4.2,
     origin: { x: DELIVERY_ORIGIN.x, z: DELIVERY_ORIGIN.z, facing: 0 },
     cuts: [
-      { start: 0.0, end: 2.2, fov: 35 },
+      { start: 0.0, end: 2.2, fov: 38 },
       { start: 2.2, end: 4.2, fov: 44 },
     ],
-    actors: [{ role: "courier", who: "dito", colour: "#2a3340", x: 0, z: 0, yaw: Math.PI * 0.55 }],
+    actors: [{ role: "courier", who: "dito", colour: "#2a3340", x: 0, z: 0, yaw: Math.PI * 0.85 }],
     player: { x: -1.8, z: -0.2, yaw: -Math.PI * 0.45, endX: -1.8, endZ: -0.2, endYaw: -Math.PI * 0.45 },
     subtitles: [
       { start: 0.2, end: 2.1, speaker: "Mas Bagus", text: "Fresh brews for the motorbike run — slip past traffic and keep 'em steady." },
@@ -247,10 +248,10 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     duration: 4.2,
     origin: { x: PHOTO_GUIDE_SPOT.x, z: PHOTO_GUIDE_SPOT.z, facing: 0 },
     cuts: [
-      { start: 0.0, end: 2.2, fov: 35 },
+      { start: 0.0, end: 2.2, fov: 38 },
       { start: 2.2, end: 4.2, fov: 44 },
     ],
-    actors: [{ role: "guide", who: "kiki", colour: "#4a5138", x: 0, z: 0, yaw: -Math.PI * 0.55 }],
+    actors: [{ role: "guide", who: "kiki", colour: "#4a5138", x: 0, z: 0, yaw: Math.PI * 1.15 }],
     player: { x: 1.8, z: -0.2, yaw: Math.PI * 0.45, endX: 1.8, endZ: -0.2, endYaw: Math.PI * 0.45 },
     subtitles: [
       { start: 0.2, end: 2.1, speaker: "Mbak Sekar", text: "Nine heritage corners across Malang — written clues only, no map pins!" },

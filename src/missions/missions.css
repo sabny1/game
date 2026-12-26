@@ -558,21 +558,19 @@
 .ms-film-bar {
   position: absolute;
   left: 0;
-  height: clamp(22px, 4.5vh, 42px);
-  background: rgb(10 12 14 / 0.9);
+  right: 0;
+  height: 14px;
+  background: rgb(10 12 14 / 0.92);
   pointer-events: none;
 }
 
-/* Top bar leaves top-right wallet ("Testnet, not real money") completely clear */
+/* Full 100% width thin symmetric top & bottom bars — top bar (14px) sits cleanly above wallet (top: 16px) */
 .ms-film-bar-top {
   top: 0;
-  width: min(62vw, calc(100vw - 290px));
-  border-bottom-right-radius: 10px;
 }
 
 .ms-film-bar-bottom {
   bottom: 0;
-  right: 0;
 }
 
 .ms-film-skip {
@@ -704,7 +702,7 @@
 
 @media (max-height: 520px) and (min-width: 560px) {
   .ms-film-bar {
-    height: 18px;
+    height: 12px;
   }
   .ms-film-sub {
     bottom: calc(46px + env(safe-area-inset-bottom));

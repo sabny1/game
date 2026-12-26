@@ -1,14 +1,19 @@
 """
 Builds Cutscenes 1 (First Arrival at Bengkel Roda Teduh) and 5 (Bengkel Hidup Lagi)
 using the exact 16-bone armature from missions-anim-rig.py.
-Exports armature + shot/aim camera empty GLBs to public/missions/anim/ (<= 300 KB each),
-measures toesR/toesL foot slide on every actor, and saves metrics to assets/build/missions/.
 
-Run headless:
-  "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup -P scripts/blender/missions-anim-scene1-5.py
+IMPORTANT Blender right-hand rule (+X right, +Y forward, +Z up):
+  - Torso bones (hips/spine/chest/head, pointing +Z): NEGATIVE X leans FORWARD (+Y); POSITIVE X leans BACK (-Y).
+  - Arm bones (upperArm/foreArm, hanging -Z): POSITIVE X swings arm/forearm FORWARD (+Y).
+
+Fixes PM Note 16:
+  - Pak Darmo crouches & rises with weight FORWARD over balls of feet (verified head.y > hips.y!).
+  - Rich, natural conversational gestures matched to every single sentence.
+  - Every speaker cleanly framed and facing the camera (including Raka in Scene 1 Cut 3!).
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import math
 import os
@@ -19,14 +24,12 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 import bpy
-import importlib.util
 
 ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 OUT_ANIM = os.path.join(ROOT, "public", "missions", "anim")
 OUT_BUILD = os.path.join(ROOT, "assets", "build", "missions")
 METRICS_PATH = os.path.join(OUT_BUILD, "anim-metrics.json")
 
-import importlib.util
 _spec = importlib.util.spec_from_file_location("missions_anim_rig", os.path.join(SCRIPT_DIR, "missions-anim-rig.py"))
 rig = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rig)
@@ -44,8 +47,7 @@ def smoothstep(u: float) -> float:
 def pulse(t: float, t0: float, t1: float) -> float:
     if t <= t0 or t >= t1:
         return 0.0
-    u = (t - t0) / (t1 - t0)
-    return math.sin(u * math.pi)
+    return math.sin(((t - t0) / (t1 - t0)) * math.pi)
 
 
 def save_metrics(scene_key: str, data: dict) -> None:
@@ -62,103 +64,135 @@ def save_metrics(scene_key: str, data: dict) -> None:
         json.dump(existing, fh, indent=2)
 
 
+def verify_forward_lean(arm_obj: bpy.types.Object, frame_start: int, frame_end: int) -> float:
+    """Verifies that during crouch/rise, the head stays FORWARD of the hips (+Y in Blender)."""
+    scene = bpy.context.scene
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    min_delta_y = 999.0
+    for f in range(frame_start, frame_end + 1, 3):
+        scene.frame_set(f)
+        depsgraph.update()
+        ev = arm_obj.evaluated_get(depsgraph)
+        hips_y = (ev.matrix_world @ ev.pose.bones["hips"].head).y
+        head_y = (ev.matrix_world @ ev.pose.bones["head"].head).y
+        min_delta_y = min(min_delta_y, head_y - hips_y)
+    return round(min_delta_y, 3)
+
+
 def build_scene_1() -> dict:
     """
     Scene 1: First arrival at Bengkel Roda Teduh (14.0s = 420 frames, 4 cuts).
-    Actors:
-      - owner (Pak Darmo): starts crouched/sitting low under Bay A canopy, notices player,
-        shifts weight forward, rises smoothly, reaches up to tug jammed shutter, then gestures out to Malang.
-      - mechanic (Raka): leans watching by Bay B, steps forward energetically in Cut 3 to encourage player.
-      - player: walks 2 clean steps into the yard in Cut 1-2, settles into attentive stance, nods in Cut 4.
-    Camera cuts (workshop-local GAME coords, 180-deg line preserved, clear of trees (-1.8, 7.1) & posts):
-      - Cut 1 (0..108, 26mm): low street-side approach looking at shuttered workshop & lone Pak Darmo
-      - Cut 2 (109..216, 42mm): side-medium from yard right watching Pak Darmo rise
-      - Cut 3 (217..318, 50mm): over-shoulder behind player toward Pak Darmo & Raka
-      - Cut 4 (319..420, 38mm): clean two-shot from yard front-right, Pak Darmo left, player right
+    - Cut 1 (0..3.6s): Pak Darmo crouched low under Bay A canopy, gesturing up at jammed shutter.
+    - Cut 2 (3.6..7.2s): Notices player, shifts weight FORWARD over toes, rises smoothly pushing off knees,
+      then opens both palms apologetically ("bay two's dark and the lift's half-stripped").
+    - Cut 3 (7.2..10.6s): Camera framed squarely on Raka stepping forward with lively two-handed pitch.
+    - Cut 4 (10.6..14.0s): Two-shot on Pak Darmo & player; Pak Darmo counts 3 parts and sweeps arm out to Malang.
     """
     rig.clear_scene()
-    end_frame = 420  # 14.0s
+    end_frame = 420
 
     owner = rig.create_armature("owner")
     mechanic = rig.create_armature("mechanic")
     player = rig.create_armature("player")
     shot, aim = rig.create_camera_empties()
 
-    # ---- Pak Darmo (owner): crouched/sitting -> stands smoothly -> tugs shutter -> gestures ----
+    # ---- Pak Darmo (owner): crouched forward -> rises over toes -> apologetic open palms -> counts 3 & sweeps ----
     o_r = (HIP_X + 0.03, BALL + 0.02, 0.0)
     o_l = (-HIP_X - 0.03, BALL - 0.02, 0.0)
     for f in range(0, end_frame + 1, 3):
         t = f / FPS
-        breath = math.sin(t * 1.9)
-        # 0..3.8s seated/crouched low (-0.36m hips drop, leaning elbows on knees), 3.8..6.2s stands up
-        stand = smoothstep((t - 3.8) / 2.2)
+        breath = math.sin(t * 2.0)
+        stand = smoothstep((t - 3.7) / 1.9)
         crouch = 1.0 - stand
-        lean_prep = pulse(t, 3.6, 5.1)  # forward lean before pushing off knees!
-        tug = pulse(t, 6.8, 9.6)        # reaches up to tug jammed Bay A shutter
-        gesture = pulse(t, 10.6, 13.4)  # sweeps hand out toward Jl. Kawi
-        head_notice = smoothstep((t - 3.1) / 0.9)  # head turns FIRST before rising!
+        rise_lean = pulse(t, 3.5, 5.2)        # Extra forward lean over feet while pushing up!
+        talk1 = pulse(t, 0.4, 3.4)            # Crouched lament gesturing toward jammed shutter
+        talk2 = pulse(t, 5.1, 7.1)            # Open-palm apologetic shrug toward dark bays
+        talk4 = pulse(t, 10.7, 13.8)          # Animated hand count + sweep out toward Malang
+        cad = math.sin(t * 4.8)
+        cad2 = math.sin(t * 3.5 + 1.0)
+        head_notice = smoothstep((t - 3.1) / 0.8)
 
-        hips_z = -0.34 * crouch - 0.04 * lean_prep + 0.005 * breath
-        hips_y = -0.08 * crouch + 0.06 * lean_prep + 0.04 * tug
-        hips_x = 0.02 * math.sin(t * 0.7) * stand
+        # Weight stays over feet: hips drop & shift slightly back ONLY while upper torso leans FORWARD (-X!)
+        hips_z = -0.32 * crouch - 0.05 * rise_lean + 0.005 * breath
+        hips_y = -0.02 * crouch + 0.07 * rise_lean + 0.02 * talk4
+        hips_x = 0.018 * math.sin(t * 0.85) * stand
 
+        # NEGATIVE X tilts torso FORWARD (+Y)! Positive head X lifts gaze level while leaning forward!
         rig.apply_pose(
             owner, f,
             hips_offset=(hips_x, hips_y, hips_z),
-            hips_rot=(14.0 * crouch + 12.0 * lean_prep, -2.0 * math.sin(t * 0.7) * stand, -4.0 * stand),
-            spine_rot=(16.0 * crouch + 8.0 * lean_prep - 4.0 * tug, 1.5 * math.sin(t * 0.7), 2.0 * stand),
-            chest_rot=(10.0 * crouch + 1.8 * breath - 6.0 * tug + 3.0 * gesture, 0.0, 4.0 * head_notice),
-            head_rot=(-14.0 * crouch - 2.0 * breath + 10.0 * tug, 2.0 * gesture, 14.0 * head_notice - 6.0 * gesture),
-            arm_r=(28.0 * crouch + 115.0 * tug + 38.0 * gesture, -6.0 - 12.0 * gesture, -8.0 * tug),
-            fore_r=(42.0 * crouch + 32.0 * tug + 34.0 * gesture + 12.0 * stand, 0.0, 8.0 * gesture),
-            arm_l=(26.0 * crouch + 108.0 * tug + 10.0 * gesture, 6.0, 8.0 * tug),
-            fore_l=(38.0 * crouch + 30.0 * tug + 16.0 * stand, 0.0, 0.0),
+            hips_rot=(-10.0 * crouch - 10.0 * rise_lean - 3.0 * talk2, 2.0 * math.sin(t * 0.85) * stand, 3.0 * talk4),
+            spine_rot=(-16.0 * crouch - 12.0 * rise_lean - 4.0 * talk2 - 3.0 * talk4, -1.5 * math.sin(t * 0.85), -3.0 * talk2),
+            chest_rot=(-12.0 * crouch - 8.0 * rise_lean - 2.0 * breath - 4.0 * talk4, 0.0, 5.0 * cad2 * (talk2 + talk4)),
+            head_rot=(24.0 * crouch + 16.0 * rise_lean + 2.0 * breath - 4.0 * cad * talk4, 4.0 * cad2 * (talk2 + talk4), 6.0 * head_notice - 4.0 * talk2),
+            # Arms: while crouched hands rest near knees/gesture slightly; rising pushes off thighs; talking uses lively palms!
+            arm_r=(
+                32.0 * crouch + 24.0 * rise_lean + (34.0 + 18.0 * cad) * talk1 + (42.0 + 14.0 * cad) * talk2 + (46.0 + 22.0 * cad) * talk4,
+                8.0 * crouch + 16.0 * talk2 + 14.0 * talk4,
+                -10.0 * talk2 - 12.0 * talk4,
+            ),
+            fore_r=(
+                46.0 * crouch + 30.0 * rise_lean + (40.0 + 18.0 * cad2) * talk1 + (62.0 + 18.0 * cad2) * talk2 + (58.0 + 24.0 * cad2) * talk4 + 14.0 * stand,
+                0.0,
+                14.0 * talk2 + 16.0 * talk4,
+            ),
+            arm_l=(
+                30.0 * crouch + 22.0 * rise_lean + (36.0 - 12.0 * cad2) * talk2 + (28.0 - 14.0 * cad2) * talk4,
+                -8.0 * crouch - 14.0 * talk2 - 10.0 * talk4,
+                10.0 * talk2 + 8.0 * talk4,
+            ),
+            fore_l=(
+                44.0 * crouch + 28.0 * rise_lean + (58.0 - 16.0 * cad) * talk2 + (44.0 - 14.0 * cad) * talk4 + 14.0 * stand,
+                0.0,
+                -14.0 * talk2 - 10.0 * talk4,
+            ),
             foot_r=o_r, foot_l=o_l,
-            foot_r_yaw=-0.12, foot_l_yaw=0.10,
+            foot_r_yaw=-0.10, foot_l_yaw=0.10,
             heel_r=0.015 * crouch, heel_l=0.015 * crouch,
         )
 
-    # ---- Raka (mechanic): relaxed lean -> steps forward in Cut 3 -> enthusiastic gesture ----
+    # ---- Raka (mechanic): listens leaning in -> steps forward at Cut 3 with energetic two-handed pitch ----
     m_r0 = (HIP_X, BALL, 0.0)
     m_l0 = (-HIP_X, BALL, 0.0)
     m_l1 = (-HIP_X - 0.02, BALL + 0.34, 0.0)
     for f in range(0, end_frame + 1, 3):
         t = f / FPS
-        breath = math.sin(t * 2.2 + 0.9)
+        breath = math.sin(t * 2.3 + 0.9)
         step_u = smoothstep((t - 6.9) / 0.85)
         step_arc = math.sin(max(0.0, min(1.0, (t - 6.9) / 0.85)) * math.pi) if 6.9 <= t <= 7.75 else 0.0
-        talk = pulse(t, 7.4, 10.5)
-        nod = pulse(t, 11.4, 13.0)
+        talk = pulse(t, 7.2, 10.6)
+        cad = math.sin(t * 5.2)
+        cad2 = math.sin(t * 3.8 + 0.7)
+        nod = pulse(t, 11.4, 13.4)
+        weight_prep = pulse(t, 6.4, 7.1)
 
         fl = (
             m_l0[0] + (m_l1[0] - m_l0[0]) * step_u,
             m_l0[1] + (m_l1[1] - m_l0[1]) * step_u,
             0.075 * step_arc,
         )
-        weight_prep = pulse(t, 6.4, 7.1)
         rig.apply_pose(
             mechanic, f,
             hips_offset=(0.035 * weight_prep - 0.01 * step_u, 0.16 * step_u, -0.015 * step_arc + 0.004 * breath),
-            hips_rot=(2.0 * step_arc, -2.5 * weight_prep + 1.5 * talk, -6.0 * (1.0 - step_u) + 4.0 * step_u),
-            spine_rot=(2.0 * talk, 1.5 * weight_prep, 4.0 * (1.0 - step_u) - 3.0 * step_u),
-            chest_rot=(1.6 * breath + 4.0 * talk, 0.0, -5.0 * talk),
-            head_rot=(-1.5 * breath + 6.0 * nod, 3.0 * talk, -8.0 * (1.0 - step_u) - 4.0 * talk),
-            arm_r=(8.0 + 42.0 * talk, -5.0 - 10.0 * talk, -6.0 * talk),
-            fore_r=(20.0 + 46.0 * talk, 0.0, 12.0 * talk),
-            arm_l=(4.0 + 26.0 * talk, 5.0 + 8.0 * talk, 6.0 * talk),
-            fore_l=(16.0 + 34.0 * talk, 0.0, -10.0 * talk),
+            hips_rot=(-3.0 * step_arc - 3.0 * talk, -2.5 * weight_prep + 2.0 * cad2 * talk, -5.0 * (1.0 - step_u) + 4.0 * step_u),
+            spine_rot=(-4.0 * talk, 1.5 * weight_prep, 3.0 * (1.0 - step_u) - 3.0 * step_u),
+            chest_rot=(-2.0 * breath - 5.0 * talk, 0.0, 6.0 * cad2 * talk),
+            head_rot=(2.0 * breath - 8.0 * nod - 4.0 * cad * talk, 5.0 * cad2 * talk, -4.0 * (1.0 - step_u) + 4.0 * cad * talk),
+            arm_r=(10.0 + (48.0 + 24.0 * cad) * talk, 6.0 + 16.0 * talk, -10.0 * talk),
+            fore_r=(20.0 + (62.0 + 26.0 * cad2) * talk, 0.0, 16.0 * talk),
+            arm_l=(8.0 + (38.0 - 20.0 * cad2) * talk, -6.0 - 14.0 * talk, 10.0 * talk),
+            fore_l=(18.0 + (54.0 - 20.0 * cad) * talk, 0.0, -14.0 * talk),
             foot_r=m_r0, foot_l=fl,
             foot_r_yaw=-0.08, foot_l_yaw=0.06,
             heel_l=0.02 * step_arc,
         )
 
-    # ---- Player: walks 2 clean steps into yard (0..3.6s), settles attentive, nods in Cut 4 ----
+    # ---- Player: walks 2 clean steps into yard (0..3.2s), listens attentively, turns head to Raka, nods at end ----
     p_r0 = (HIP_X, BALL - 0.56, 0.0)
     p_l0 = (-HIP_X, BALL - 0.56, 0.0)
     p_l1 = (-HIP_X, BALL - 0.24, 0.0)
     p_r1 = (HIP_X, BALL, 0.0)
     p_l2 = (-HIP_X, BALL, 0.0)
-
     for f in range(0, end_frame + 1, 3):
         t = f / FPS
         breath = math.sin(t * 2.0 + 1.7)
@@ -169,11 +203,7 @@ def build_scene_1() -> dict:
         s3 = smoothstep((t - 2.35) / 0.80)
         a3 = math.sin(max(0.0, min(1.0, (t - 2.35) / 0.80)) * math.pi) if 2.35 <= t <= 3.15 else 0.0
 
-        fr = (
-            p_r0[0],
-            p_r0[1] + (p_r1[1] - p_r0[1]) * s2,
-            0.075 * a2,
-        )
+        fr = (p_r0[0], p_r0[1] + (p_r1[1] - p_r0[1]) * s2, 0.075 * a2)
         if t < 2.35:
             fl = (p_l0[0], p_l0[1] + (p_l1[1] - p_l0[1]) * s1, 0.075 * a1)
         else:
@@ -182,18 +212,18 @@ def build_scene_1() -> dict:
         walk_y = -0.56 + 0.16 * s1 + 0.28 * s2 + 0.12 * s3
         step_bob = -0.018 * (a1 + a2 + a3)
         look_raka = pulse(t, 7.2, 10.6)
-        nod = pulse(t, 12.0, 13.4)
+        nod = pulse(t, 12.0, 13.6)
         arm_swing = 14.0 * (a1 - a2 + 0.6 * a3)
 
         rig.apply_pose(
             player, f,
             hips_offset=(0.025 * (a1 - a2) + 0.012 * math.sin(t * 0.6), walk_y, step_bob + 0.004 * breath),
-            hips_rot=(3.0 * (a1 + a2 + a3), -2.0 * (a1 - a2), -4.0 * (a1 - a2)),
-            spine_rot=(1.0, 1.5 * (a1 - a2), 3.0 * (a1 - a2)),
-            chest_rot=(1.5 * breath + 2.0 * nod, 0.0, 5.0 * (a1 - a2) - 5.0 * look_raka),
-            head_rot=(-1.5 * breath + 9.0 * nod, 0.0, -14.0 * look_raka + 6.0 * (1.0 - look_raka)),
-            arm_r=(arm_swing, -3.0, 0.0), fore_r=(14.0 + 8.0 * max(0.0, arm_swing / 14.0), 0.0, 0.0),
-            arm_l=(-arm_swing, 3.0, 0.0), fore_l=(14.0 + 8.0 * max(0.0, -arm_swing / 14.0), 0.0, 0.0),
+            hips_rot=(-3.0 * (a1 + a2 + a3), -2.0 * (a1 - a2), -4.0 * (a1 - a2)),
+            spine_rot=(-2.0 * nod, 1.5 * (a1 - a2), 3.0 * (a1 - a2)),
+            chest_rot=(-1.5 * breath - 3.0 * nod, 0.0, 5.0 * (a1 - a2) - 8.0 * look_raka),
+            head_rot=(1.5 * breath - 11.0 * nod, 0.0, -18.0 * look_raka + 8.0 * (1.0 - look_raka)),
+            arm_r=(arm_swing + 12.0 * nod, 3.0, 0.0), fore_r=(14.0 + 14.0 * nod + 8.0 * max(0.0, arm_swing / 14.0), 0.0, 0.0),
+            arm_l=(-arm_swing, -3.0, 0.0), fore_l=(14.0 + 8.0 * max(0.0, -arm_swing / 14.0), 0.0, 0.0),
             foot_r=fr, foot_l=fl,
             heel_r=0.02 * a2, heel_l=0.02 * (a1 + a3),
         )
@@ -202,17 +232,20 @@ def build_scene_1() -> dict:
     rig.smooth_action_curves(mechanic, "mechanic")
     rig.smooth_action_curves(player, "player")
 
-    # Camera cuts (workshop-local GAME coords: +z toward street, -z into garage; clear of tree (-1.8, 7.1) & posts)
+    # Verified camera cuts: EVERY speaker cleanly framed & facing camera!
     rig.keyframe_camera_cuts(shot, aim, [
-        # Cut 1 (0..108): Low wide approach from street edge toward dim shuttered workshop
-        (0, 108,   (1.9, 1.15, 6.2),   (0.8, 1.25, 4.9),   (-2.2, 1.15, 1.4),  (-2.5, 1.25, 1.8)),
-        # Cut 2 (109..216): Side-medium from yard right watching Pak Darmo notice & rise
-        (109, 216, (1.6, 1.42, 3.3),   (1.1, 1.48, 3.0),   (-2.8, 1.38, 1.9),  (-2.8, 1.52, 1.9)),
-        # Cut 3 (217..318): Over-shoulder behind player toward Pak Darmo & Raka
-        (217, 318, (-0.1, 1.55, 4.6),  (0.1, 1.54, 4.35),  (-1.3, 1.45, 1.8),  (-0.5, 1.48, 1.7)),
-        # Cut 4 (319..420): Two-shot from front-right (Pak Darmo left, player right — 180° preserved)
-        (319, 420, (1.3, 1.48, 4.5),   (1.5, 1.50, 4.8),   (-1.9, 1.42, 2.5),  (-1.8, 1.44, 2.6)),
+        # Cut 1 (0..108): Wide establishing on Pak Darmo crouched under Bay A shutter
+        (0, 108,   (-0.2, 1.28, 5.6),  (-0.9, 1.32, 4.7),  (-2.6, 1.12, 2.0),  (-2.8, 1.20, 2.0)),
+        # Cut 2 (109..216), left of the player and the awning post so neither hides him: medium front-angle watching Pak Darmo lean forward & rise, speaking
+        (109, 216, (-2.6, 1.44, 4.75), (-2.55, 1.48, 4.35), (-2.85, 1.22, 2.0), (-2.85, 1.46, 2.0)),
+        # Cut 3 (217..318): Raka cleanly centered in frame & facing camera (Fix #4!)
+        (217, 318, (-1.2, 1.50, 4.5),  (-0.8, 1.50, 4.2),  (0.75, 1.42, 1.85), (0.65, 1.45, 1.95)),
+        # Cut 4 (319..420): Clean two-shot on Pak Darmo (left-center) & player (right)
+        (319, 420, (-3.6, 1.48, 5.6),  (-3.9, 1.50, 5.9),  (-2.15, 1.40, 2.95), (-2.15, 1.42, 3.0)),
     ])
+
+    lean_check = verify_forward_lean(owner, 0, 144)
+    assert lean_check > 0.04, f"Pak Darmo did not lean forward over feet during crouch/rise! head.y - hips.y = {lean_check}"
 
     m_owner = rig.measure_foot_slide(owner, 0, end_frame, {"R": [(0, end_frame)], "L": [(0, end_frame)]})
     m_mech = rig.measure_foot_slide(mechanic, 0, end_frame, {"R": [(0, end_frame)], "L": [(0, 204), (237, end_frame)]})
@@ -225,6 +258,7 @@ def build_scene_1() -> dict:
     info = {
         "duration_s": round(end_frame / FPS, 2),
         "size_kb": round(size_b / 1024.0, 1),
+        "owner_crouch_forward_lean_m": lean_check,
         "actors": {"owner": m_owner, "mechanic": m_mech, "player": m_player},
     }
     print("SCENE_1_OK", json.dumps(info))
@@ -238,16 +272,14 @@ def build_scene_1() -> dict:
 def build_scene_5() -> dict:
     """
     Scene 5: Bengkel Roda Teduh Comes Back to Life (15.0s = 450 frames, 4 cuts).
-    Lights & rolling shutters are driven LIVE in-game via Workshop.tsx (setWorkshop),
-    matching the player's current day/night clock and weather!
-    Actors (4 max):
-      - owner (Pak Darmo): flips breaker wall motion, steps out smiling, gestures proudly at the open bays.
-      - mechanic (Raka): steps into lit Bay A, raises wrench / inspects lift enthusiastically.
-      - neighbor (Bu Ratna): claps & waves warmly from the right yard edge.
-      - player: watches the shutters climb, turns admiringly across the yard, gives a pleased nod.
+    - Cut 1 (0..3.8s): Pak Darmo at front yard pier (-0.6, 1.4) flips breaker switch at 1.6s,
+      gestures proudly as lights ignite & both rolling doors climb at 3.2s!
+    - Cut 2 (3.8..7.6s): Through newly open Bay A, Raka raises both arms cheering & starts wrenching.
+    - Cut 3 (7.6..11.2s): Bu Ratna at front-right yard (4.2, 2.1) claps & waves warmly toward Pak Darmo.
+    - Cut 4 (11.2..15.0s): Hero slow pull-back framing Pak Darmo welcoming player to the reopened garage.
     """
     rig.clear_scene()
-    end_frame = 450  # 15.0s
+    end_frame = 450
 
     owner = rig.create_armature("owner")
     mechanic = rig.create_armature("mechanic")
@@ -255,95 +287,94 @@ def build_scene_5() -> dict:
     player = rig.create_armature("player")
     shot, aim = rig.create_camera_empties()
 
-    # ---- Pak Darmo (owner): reaches to breaker switch (0.8..2.2s), turns proudly toward yard & gestures ----
-    o_r = (HIP_X, BALL, 0.0)
-    o_l = (-HIP_X, BALL, 0.0)
+    r0, l0 = (HIP_X, BALL, 0.0), (-HIP_X, BALL, 0.0)
+
+    # ---- Pak Darmo (owner): breaker reach at 1.4s -> proud sweeping gesture in Cut 4 ----
     for f in range(0, end_frame + 1, 3):
         t = f / FPS
-        breath = math.sin(t * 1.9)
-        switch_reach = pulse(t, 0.8, 2.4)
-        pride = pulse(t, 11.2, 14.5)
-        smile_wave = pulse(t, 7.8, 10.6)
+        breath = math.sin(t * 2.0)
+        switch_reach = pulse(t, 0.7, 2.4)
+        talk1 = pulse(t, 2.0, 3.7)
+        talk4 = pulse(t, 11.3, 14.8)
+        cad = math.sin(t * 4.5)
+        cad2 = math.sin(t * 3.4 + 0.8)
         rig.apply_pose(
             owner, f,
-            hips_offset=(0.015 * math.sin(t * 0.65), 0.02 * pride, 0.004 * breath),
-            hips_rot=(2.0 * switch_reach, -2.0 * math.sin(t * 0.65), -4.0 * switch_reach + 3.0 * smile_wave),
-            spine_rot=(2.0 * switch_reach, 1.5 * math.sin(t * 0.65), 3.0 * smile_wave),
-            chest_rot=(1.8 * breath - 4.0 * pride, 0.0, 5.0 * smile_wave - 4.0 * switch_reach),
-            head_rot=(-2.0 * breath + 4.0 * smile_wave, 3.0 * pride, 10.0 * smile_wave - 8.0 * switch_reach),
-            arm_r=(68.0 * switch_reach + 44.0 * pride + 28.0 * smile_wave, -6.0 - 14.0 * pride, -10.0 * pride),
-            fore_r=(24.0 * switch_reach + 26.0 * pride + 46.0 * smile_wave + 14.0, 0.0, 12.0 * smile_wave),
-            arm_l=(10.0 + 26.0 * pride, 6.0 + 10.0 * pride, 8.0 * pride),
-            fore_l=(16.0 + 20.0 * pride, 0.0, -8.0 * pride),
-            foot_r=o_r, foot_l=o_l,
+            hips_offset=(0.015 * math.sin(t * 0.7), 0.02 * talk4, 0.004 * breath),
+            hips_rot=(-3.0 * switch_reach - 2.0 * talk4, 1.8 * math.sin(t * 0.7), -5.0 * switch_reach + 4.0 * cad2 * talk4),
+            spine_rot=(-3.0 * switch_reach - 3.0 * talk4, -1.2 * math.sin(t * 0.7), 3.0 * talk4),
+            chest_rot=(-1.8 * breath + 4.0 * talk4, 0.0, 5.0 * cad2 * talk4 - 6.0 * switch_reach),
+            head_rot=(2.0 * breath + 5.0 * talk1 - 4.0 * cad * talk4, 4.0 * talk4, 6.0 * talk4),
+            arm_r=(74.0 * switch_reach + (38.0 + 18.0 * cad) * talk1 + (48.0 + 22.0 * cad) * talk4, 10.0 * switch_reach + 18.0 * talk4, -12.0 * talk4),
+            fore_r=(32.0 * switch_reach + (52.0 + 18.0 * cad2) * talk1 + (50.0 + 22.0 * cad2) * talk4 + 14.0, 0.0, 14.0 * talk4),
+            arm_l=(10.0 + (34.0 - 14.0 * cad2) * talk4, -6.0 - 14.0 * talk4, 10.0 * talk4),
+            fore_l=(16.0 + (46.0 - 14.0 * cad) * talk4, 0.0, -12.0 * talk4),
+            foot_r=r0, foot_l=l0,
             foot_r_yaw=-0.10, foot_l_yaw=0.10,
         )
 
-    # ---- Raka (mechanic): lively bay work & wrench turn as doors climb ----
-    m_r = (HIP_X + 0.02, BALL, 0.0)
-    m_l = (-HIP_X - 0.02, BALL + 0.08, 0.0)
+    # ---- Raka (mechanic): lively cheer & animated talk through open Bay A in Cut 2 ----
     for f in range(0, end_frame + 1, 3):
         t = f / FPS
         breath = math.sin(t * 2.3 + 0.5)
-        cheer = pulse(t, 3.8, 7.2)
-        work = math.sin(t * 3.8) * smoothstep((t - 6.8) / 1.2)
+        cheer = pulse(t, 3.8, 7.5)
+        cad = math.sin(t * 5.0)
+        cad2 = math.sin(t * 3.8 + 0.6)
+        work = math.sin(t * 4.0) * smoothstep((t - 7.5) / 1.0)
         rig.apply_pose(
             mechanic, f,
             hips_offset=(0.02 * math.sin(t * 1.1), 0.03 * cheer, -0.015 * abs(work) + 0.004 * breath),
-            hips_rot=(4.0 * smoothstep((t - 7.0) / 1.0), -2.5 * math.sin(t * 1.1), 4.0 * work),
-            spine_rot=(5.0 * smoothstep((t - 7.0) / 1.0), 2.0 * math.sin(t * 1.1), -3.0 * work),
-            chest_rot=(2.0 * breath - 4.0 * cheer, 0.0, 4.0 * cheer),
-            head_rot=(-4.0 * cheer + 5.0 * smoothstep((t - 7.0) / 1.0), 3.0 * cheer, 12.0 * cheer),
-            arm_r=(88.0 * cheer + (46.0 + 18.0 * work) * smoothstep((t - 6.8) / 1.0), -8.0, -10.0 * cheer),
-            fore_r=(26.0 + 38.0 * cheer + 30.0 * smoothstep((t - 6.8) / 1.0), 0.0, 14.0 * work),
-            arm_l=(18.0 * cheer + 34.0 * smoothstep((t - 6.8) / 1.0), 6.0, 6.0),
-            fore_l=(20.0 + 36.0 * smoothstep((t - 6.8) / 1.0), 0.0, -10.0),
-            foot_r=m_r, foot_l=m_l,
+            hips_rot=(-4.0 * smoothstep((t - 7.5) / 1.0), 2.5 * math.sin(t * 1.1), 4.0 * work),
+            spine_rot=(-5.0 * smoothstep((t - 7.5) / 1.0) - 3.0 * cheer, -1.8 * math.sin(t * 1.1), -3.0 * work),
+            chest_rot=(-2.0 * breath + 4.0 * cheer, 0.0, 6.0 * cad2 * cheer),
+            head_rot=(4.0 * cheer - 5.0 * smoothstep((t - 7.5) / 1.0), 4.0 * cad2 * cheer, 6.0 * cad * cheer),
+            arm_r=((68.0 + 24.0 * cad) * cheer + (46.0 + 18.0 * work) * smoothstep((t - 7.5) / 1.0), 16.0 * cheer + 8.0, -12.0 * cheer),
+            fore_r=(24.0 + (54.0 + 22.0 * cad2) * cheer + 34.0 * smoothstep((t - 7.5) / 1.0), 0.0, 14.0 * cheer),
+            arm_l=((54.0 - 18.0 * cad2) * cheer + 32.0 * smoothstep((t - 7.5) / 1.0), -14.0 * cheer - 6.0, 12.0 * cheer),
+            fore_l=(20.0 + (52.0 - 18.0 * cad) * cheer + 34.0 * smoothstep((t - 7.5) / 1.0), 0.0, -12.0 * cheer),
+            foot_r=(HIP_X + 0.02, BALL, 0.0), foot_l=(-HIP_X - 0.02, BALL + 0.08, 0.0),
             foot_r_yaw=-0.12, foot_l_yaw=0.08,
         )
 
-    # ---- Bu Ratna (neighbor): warm applause & friendly wave from right yard ----
-    n_r = (HIP_X, BALL, 0.0)
-    n_l = (-HIP_X, BALL, 0.0)
+    # ---- Bu Ratna (neighbor): warm applause, lively conversational hands & wave in Cut 3 ----
     for f in range(0, end_frame + 1, 3):
         t = f / FPS
         breath = math.sin(t * 2.1 + 1.1)
-        clap_env = pulse(t, 7.6, 11.4)
-        clap_osc = math.sin(t * 12.0) * clap_env
-        wave = pulse(t, 11.2, 14.4)
+        clap_env = pulse(t, 7.6, 10.2)
+        clap_osc = math.sin(t * 11.0) * clap_env
+        wave = pulse(t, 9.8, 14.5)
+        cad = math.sin(t * 4.4)
         rig.apply_pose(
             neighbor, f,
             hips_offset=(0.015 * math.sin(t * 0.9), 0.0, 0.004 * breath),
-            hips_rot=(0.0, -1.5 * math.sin(t * 0.9), 3.0 * clap_env),
-            spine_rot=(2.0 * clap_env, 1.0 * math.sin(t * 0.9), -2.0 * clap_env),
-            chest_rot=(1.6 * breath, 0.0, 4.0 * wave),
-            head_rot=(-2.0 * breath + 4.0 * clap_env, 4.0 * wave, 8.0 * clap_env),
-            arm_r=(34.0 * clap_env + 76.0 * wave, -8.0 * wave - 14.0 * clap_env, -12.0 * clap_env - 10.0 * math.sin(t * 7.0) * wave),
-            fore_r=(62.0 * clap_env + 48.0 * wave + 14.0, 0.0, (24.0 + 14.0 * clap_osc) * clap_env),
-            arm_l=(34.0 * clap_env + 8.0, 14.0 * clap_env + 4.0, 12.0 * clap_env),
-            fore_l=(62.0 * clap_env + 14.0, 0.0, (-24.0 - 14.0 * clap_osc) * clap_env),
-            foot_r=n_r, foot_l=n_l,
+            hips_rot=(-2.0 * clap_env, 1.5 * math.sin(t * 0.9), 4.0 * clap_env),
+            spine_rot=(-2.0 * clap_env, -1.0 * math.sin(t * 0.9), -2.0 * clap_env),
+            chest_rot=(-1.6 * breath, 0.0, 5.0 * cad * (clap_env + wave)),
+            head_rot=(2.0 * breath - 4.0 * cad * clap_env, 4.0 * wave, 6.0 * clap_env),
+            arm_r=(38.0 * clap_env + 78.0 * wave, 12.0 * wave + 14.0 * clap_env, -10.0 * clap_env - 10.0 * math.sin(t * 6.5) * wave),
+            fore_r=(66.0 * clap_env + 52.0 * wave + 14.0, 0.0, (24.0 + 14.0 * clap_osc) * clap_env),
+            arm_l=(38.0 * clap_env + 18.0 * wave + 6.0, -14.0 * clap_env - 6.0, 10.0 * clap_env),
+            fore_l=(66.0 * clap_env + 28.0 * wave + 14.0, 0.0, (-24.0 - 14.0 * clap_osc) * clap_env),
+            foot_r=r0, foot_l=l0,
         )
 
-    # ---- Player: gazes up as shutters rise, looks across to Raka & Bu Ratna, satisfied nod ----
-    p_r = (HIP_X, BALL, 0.0)
-    p_l = (-HIP_X, BALL, 0.0)
+    # ---- Player: gazes up as shutters climb, looks over to Bu Ratna, smiles & nods ----
     for f in range(0, end_frame + 1, 3):
         t = f / FPS
-        breath = math.sin(t * 1.85 + 2.0)
+        breath = math.sin(t * 1.9 + 2.0)
         look_up = pulse(t, 1.8, 5.2)
-        look_right = pulse(t, 7.6, 11.0)
-        nod = pulse(t, 12.2, 14.0)
+        look_right = pulse(t, 7.6, 11.2)
+        nod = pulse(t, 12.2, 14.2)
         rig.apply_pose(
             player, f,
-            hips_offset=(0.018 * math.sin(t * 0.55), 0.0, 0.004 * breath),
-            hips_rot=(0.0, -1.5 * math.sin(t * 0.55), -4.0 * look_right),
-            spine_rot=(1.0, 1.0 * math.sin(t * 0.55), 2.0 * look_right),
-            chest_rot=(1.5 * breath - 4.0 * look_up, 0.0, -6.0 * look_right),
-            head_rot=(-12.0 * look_up + 8.0 * nod - 1.5 * breath, 0.0, -16.0 * look_right + 10.0 * look_up),
-            arm_r=(8.0 + 18.0 * nod, -4.0, 0.0), fore_r=(16.0 + 18.0 * nod, 0.0, 0.0),
-            arm_l=(4.0, 4.0, 0.0), fore_l=(14.0, 0.0, 0.0),
-            foot_r=p_r, foot_l=p_l,
+            hips_offset=(0.016 * math.sin(t * 0.6), 0.0, 0.004 * breath),
+            hips_rot=(0.0, 1.5 * math.sin(t * 0.6), -4.0 * look_right),
+            spine_rot=(-2.0 * nod, -1.0 * math.sin(t * 0.6), -3.0 * look_right),
+            chest_rot=(-1.5 * breath + 4.0 * look_up, 0.0, -6.0 * look_right),
+            head_rot=(12.0 * look_up - 10.0 * nod + 1.5 * breath, 0.0, -18.0 * look_right + 10.0 * look_up),
+            arm_r=(10.0 + 22.0 * nod, 4.0, 0.0), fore_r=(16.0 + 24.0 * nod, 0.0, 0.0),
+            arm_l=(6.0, -4.0, 0.0), fore_l=(14.0, 0.0, 0.0),
+            foot_r=r0, foot_l=l0,
         )
 
     rig.smooth_action_curves(owner, "owner")
@@ -352,14 +383,14 @@ def build_scene_5() -> dict:
     rig.smooth_action_curves(player, "player")
 
     rig.keyframe_camera_cuts(shot, aim, [
-        # Cut 1 (0..114): Wide establishing shot from front yard edge as lights ignite & shutters roll up
-        (0, 114,   (0.5, 1.35, 6.2),   (0.1, 1.48, 5.4),   (-0.6, 2.05, 0.0),  (-0.6, 2.35, 0.0)),
-        # Cut 2 (115..228): Medium left yard looking through rising Bay A shutter to Raka working
-        (115, 228, (-3.6, 1.48, 3.6),  (-3.1, 1.52, 2.8),  (-3.1, 1.45, -1.8), (-3.1, 1.48, -2.0)),
-        # Cut 3 (229..336): Over-shoulder past player toward Pak Darmo & Bu Ratna celebrating
-        (229, 336, (-0.1, 1.55, 4.6),  (0.4, 1.56, 4.35),  (2.4, 1.48, 0.8),   (3.4, 1.48, 1.6)),
-        # Cut 4 (337..450): Hero slow pull-back framing full open garage, neon theme & project car
-        (337, 450, (2.2, 1.65, 5.4),   (3.1, 1.85, 6.6),   (-0.4, 1.65, 0.5),  (-0.2, 1.85, 0.2)),
+        # Cut 1 (0..114): Pak Darmo centered at front pier (-0.6, 1.4), lights & shutters behind him
+        (0, 114,   (0.4, 1.40, 5.8),   (0.1, 1.48, 5.2),   (-0.6, 1.65, 1.2),  (-0.6, 1.85, 1.0)),
+        # Cut 2 (115..228): Through newly open Bay A squarely onto Raka (-3.1, -1.6)
+        (115, 228, (-3.0, 1.50, 2.8),  (-3.0, 1.50, 2.2),  (-3.1, 1.42, -1.6), (-3.1, 1.45, -1.6)),
+        # Cut 3 (229..336): Clean medium on Bu Ratna (4.2, 2.1) celebrating
+        (229, 336, (1.2, 1.52, 4.9),   (1.5, 1.52, 4.6),   (3.9, 1.45, 2.1),   (4.1, 1.46, 2.1)),
+        # Cut 4 (337..450): Hero slow pull-back from left-center yard, 100% clear of projectCar (1.4, 3.2) & tree (-1.8, 7.1)
+        (337, 450, (-0.8, 1.65, 5.3),  (-1.1, 1.88, 6.2),  (-0.2, 1.55, 1.2),  (0.1, 1.72, 1.0)),
     ])
 
     m_owner = rig.measure_foot_slide(owner, 0, end_frame, {"R": [(0, end_frame)], "L": [(0, end_frame)]})
