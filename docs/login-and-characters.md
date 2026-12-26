@@ -49,7 +49,7 @@ Akun Privy, aplikasi baru dengan login Google aktif, dan **App ID** (bukan rahas
 | Login Google lewat Privy | Kode terpasang. **Belum pernah dites**, karena App ID belum ada |
 | Lihat private key | Tombol dan PIN jalan. Jendela Privy **belum dites**, alasan yang sama |
 | Connect wallet Stellar | Pemilih wallet terbuka. **Belum dites dengan wallet sungguhan** |
-| Karakter di dalam game | Model jadi: `public/models/player-man.glb` dan `player-woman.glb`. Pilihan tersimpan (`useAccount((s) => s.character)`). **Belum dipasang di `Player.tsx`**, itu bagian sesi game |
+| Karakter di dalam game | Model `public/models/player-man.glb` dan `player-woman.glb`, dipasang di `Player.tsx` lewat `useAccount((s) => s.character)`. Rangga dan Nadia sudah tampil dan berjalan di game (26 Des 2026) |
 | Foto karakter | Jadi, dirender dari model yang sama |
 
 Bukti testnet: [kopi 2,50 USDC](https://stellar.expert/explorer/testnet/tx/d2d3a5309c0dd0920ff8fce0e8c5d0b650bf3d55ab5233274d01dffa1ee55d02), [baju 9,00 USDC](https://stellar.expert/explorer/testnet/tx/087e95387f0012d5839ea4264fe8fe418fe2b87ad9db989597ec9f71ad42d0e7).

@@ -6,7 +6,7 @@
 Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Belum ada git, belum ada yang dipublikasikan.
 
 ## Baru selesai
-- **Login, PIN, dan pilih karakter** dikerjakan sesi landing ([rincian dan status](login-and-characters.md)). Butuh App ID Privy dari pemilik. `dist/` belum memuat bagian ini. Model Rangga dan Nadia sudah jadi, tinggal dipasang di `Player.tsx`.
+- **Login, PIN, dan pilih karakter** dikerjakan sesi landing ([rincian dan status](login-and-characters.md)). Butuh App ID Privy dari pemilik. `dist/` belum memuat bagian ini. Model Rangga dan Nadia sudah terpasang di game.
 - **Baju khusus game**: kontrak `contracts/lemari` hidup di testnet, tombolnya di `src/ui/Fitting.tsx`, alurnya di [user-flow.md](user-flow.md). Kalau kontrak Toko dipasang ulang, jalankan juga `npm run deploy:lemari`. Halaman penjual belum bisa mengatur harganya.
 - **NFT memori**: kontrak `contracts/memori` hidup di testnet, game menyimpan dan memulihkan karakter, baju, dan tempat ([rincian](login-and-characters.md)).
 - **Suara knalpot** mobil, motor, dan kendaraan lewat dibuat ulang ([rincian](drive-and-home.md)). Menunggu penilaian pemilik.

@@ -7,7 +7,7 @@ const SLIDES = [PLACES[0]!, PLACES[1]!, SHOP, PLACES[4]!, RIDING, PLACES[3]!, PL
 
 const TIPS = {
   keys: [
-    "Hold Shift to run.",
+    "Press Space once to jump, again and again to run.",
     "Press F next to your motorbike or car to get in.",
     "Press M for the whole city, and V to change the view.",
     "Hold Space in a corner to drift your car.",

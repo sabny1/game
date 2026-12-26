@@ -8,8 +8,7 @@ import "../landing/landing.css";
 const KEYS = [
   [["W", "A", "S", "D"], "Walk, ride or drive"],
   [["F"], "Get on your motorbike or into your car"],
-  [["Shift"], "Run"],
-  [["Space"], "Jump, or drift when you drive"],
+  [["Space"], "Jump. Tap it again and again to run, or hold it to drift your car"],
   [["V"], "Change the view"],
   [["M"], "Open the city map"],
   [["E"], "Order at the counter"],
