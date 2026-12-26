@@ -1,0 +1,24 @@
+{
+  "contractId": "CBA6NOWN3JP4VZRYMOD5ALOPSAZBEESX6OSNKFJP3U2SP7X5NUFPJDKL",
+  "ranAt": "2026-12-26T09:31:29.456Z",
+  "player": "GAQO6OEPPOHQOYQ5QCJ46OHMUSXSGKIMIJPTXMOBPJZO5A5AQIXLQBZL",
+  "steps": [
+    {
+      "name": "first save makes the NFT",
+      "tx": "552dbd455b4dc36090142d31c59df09ddbfa74c2748637d7b3b232b5707cefb2"
+    },
+    {
+      "name": "second save changes it",
+      "tx": "14dbf7484cc65c5f6cae26f81f8badddc01f54c4b0a042de028341d5fc58c61a"
+    },
+    {
+      "name": "a stranger saves",
+      "tx": "b02e9c28baf27973632b50cdbbb4127383ddf4220121a532b78930658c6464df"
+    },
+    {
+      "name": "the stranger forgets",
+      "tx": "f79d72241a2dbf1580767f41aa6b337ce78d34ef55be415b36c8e2b9dde90a18"
+    }
+  ],
+  "token": 1
+}

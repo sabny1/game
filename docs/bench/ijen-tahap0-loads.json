@@ -1,0 +1,213 @@
+{
+  "name": "tahap0",
+  "measured": "2026-12-26T05:43:53.175Z",
+  "size": "1920x1080",
+  "views": [
+    {
+      "view": 2,
+      "graphics": {
+        "clockMHz": 514,
+        "ofMHz": 2100,
+        "celsius": 88,
+        "busyPercent": 99,
+        "slowedByHeat": true
+      },
+      "parts": {
+        "ground": {
+          "share": 25,
+          "ms": 3.39,
+          "whole": 13.33,
+          "calls": 2,
+          "triangles": 28172
+        },
+        "streetsAndWalls": {
+          "share": 14,
+          "ms": 1.97,
+          "whole": 13.75,
+          "calls": 136,
+          "triangles": 214323
+        },
+        "closeFacades": {
+          "share": 0,
+          "ms": -0.01,
+          "whole": 13.62,
+          "calls": 4,
+          "triangles": 188
+        },
+        "greeneryAndFurniture": {
+          "share": 27,
+          "ms": 3.86,
+          "whole": 14.09,
+          "calls": 36,
+          "triangles": 430865
+        },
+        "places": {
+          "share": 0,
+          "ms": 0.01,
+          "whole": 13.71,
+          "calls": 0,
+          "triangles": 0
+        },
+        "people": {
+          "share": 7,
+          "ms": 1.01,
+          "whole": 13.87,
+          "calls": 33,
+          "triangles": 286772
+        },
+        "vehicles": {
+          "share": 4,
+          "ms": 0.49,
+          "whole": 13.86,
+          "calls": 11,
+          "triangles": 48563
+        },
+        "shopsAndHome": {
+          "share": 2,
+          "ms": 0.27,
+          "whole": 15.46,
+          "calls": 6,
+          "triangles": 30262
+        },
+        "shadows": {
+          "share": 3,
+          "ms": 1.08,
+          "whole": 31.35,
+          "calls": 44,
+          "triangles": 229649
+        },
+        "cornersAndReflections": {
+          "share": 18,
+          "ms": 2.78,
+          "whole": 15.31,
+          "calls": 2,
+          "triangles": 2
+        },
+        "smoothEdges": {
+          "share": 13,
+          "ms": 4.02,
+          "whole": 31.82,
+          "calls": 0,
+          "triangles": 0
+        }
+      }
+    },
+    {
+      "view": 5,
+      "graphics": {
+        "clockMHz": 256,
+        "ofMHz": 2100,
+        "celsius": 88,
+        "busyPercent": 100,
+        "slowedByHeat": true
+      },
+      "parts": {
+        "ground": {
+          "share": 31,
+          "ms": 8.09,
+          "whole": 26.14,
+          "calls": 2,
+          "triangles": 28172
+        },
+        "streetsAndWalls": {
+          "share": 9,
+          "ms": 2.29,
+          "whole": 26.09,
+          "calls": 123,
+          "triangles": 138895
+        },
+        "closeFacades": {
+          "share": 0,
+          "ms": 0.09,
+          "whole": 26.28,
+          "calls": 0,
+          "triangles": 0
+        },
+        "greeneryAndFurniture": {
+          "share": 20,
+          "ms": 5.22,
+          "whole": 26.35,
+          "calls": 36,
+          "triangles": 387052
+        },
+        "places": {
+          "share": 0,
+          "ms": 0.02,
+          "whole": 26.37,
+          "calls": 0,
+          "triangles": 0
+        },
+        "people": {
+          "share": 8,
+          "ms": 2,
+          "whole": 26.33,
+          "calls": 33,
+          "triangles": 360708
+        },
+        "vehicles": {
+          "share": 1,
+          "ms": 0.31,
+          "whole": 26.22,
+          "calls": 11,
+          "triangles": 33845
+        },
+        "shopsAndHome": {
+          "share": 1,
+          "ms": 0.24,
+          "whole": 26.32,
+          "calls": 36,
+          "triangles": 86155
+        },
+        "shadows": {
+          "share": 5,
+          "ms": 1.27,
+          "whole": 26.46,
+          "calls": 40,
+          "triangles": 224894
+        },
+        "cornersAndReflections": {
+          "share": 21,
+          "ms": 5.5,
+          "whole": 26.33,
+          "calls": 2,
+          "triangles": 2
+        },
+        "smoothEdges": {
+          "share": 13,
+          "ms": 3.47,
+          "whole": 26.29,
+          "calls": 0,
+          "triangles": 0
+        }
+      }
+    }
+  ],
+  "processor": {
+    "passes": 2234,
+    "idlePercent": 62,
+    "busiest": [
+      "stepTraffic 2.6%",
+      "updateMatrixWorld 1.9%",
+      "spot 1.8%",
+      "update 1.8%",
+      "setProgram 1.3%",
+      "bindVertexArray 1.1%",
+      "projectObject 1.0%",
+      "multiplyMatrices 1.0%",
+      "intersectsObject 1.0%",
+      "headingOf 0.8%",
+      "bufferSubData 0.7%",
+      "getBindingState 0.7%",
+      "setColorAt 0.6%",
+      "stroll 0.5%",
+      "WebGLRenderer.renderBufferDirect 0.5%",
+      "needsUpdate 0.4%",
+      "renderObjects 0.3%",
+      "createBufferSource 0.3%",
+      "nearestRoad 0.3%",
+      "renderObject 0.3%",
+      "refreshUniformsCommon 0.3%",
+      "bindTexture 0.3%"
+    ]
+  }
+}

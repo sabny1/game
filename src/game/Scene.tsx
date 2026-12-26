@@ -1,0 +1,132 @@
+import { Apart } from "../ui/Apart.tsx";
+import { StreetMirror } from "./StreetMirror.tsx";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { lazy, type ReactNode, Suspense, use, useRef, useState } from "react";
+import * as THREE from "three";
+import "./light.ts";
+import { setClock } from "./clock.ts";
+import { City } from "./City.tsx";
+import { Finish, PlainFinish } from "./Finish.tsx";
+import { Home } from "./Home.tsx";
+import { Workshop } from "../workshop/Workshop.tsx";
+import { Distro } from "./Distro.tsx";
+import { Kedai } from "./Kedai.tsx";
+import { Museum } from "./Museum.tsx";
+import { Player } from "./Player.tsx";
+import { Rider } from "./Rider.tsx";
+import { Sky } from "./Sky.tsx";
+import { RoadThings } from "./RoadThings.tsx";
+import { StreetSigns } from "./StreetSigns.tsx";
+import { Beams } from "./Beams.tsx";
+import { Rides } from "./Rides.tsx";
+import { Sound } from "./Sound.tsx";
+import { Trails } from "./Trails.tsx";
+import { People } from "./Crowd.tsx";
+import { Life } from "./Life.tsx";
+import { Traffic } from "./Traffic.tsx";
+import { useSettings } from "./settings.ts";
+import { endFilm, startFilm } from "./film.ts";
+import { isLowPower, live, useWorld } from "./world.ts";
+import { applyLevel, pace, quality } from "./pace.ts";
+import { cityFiles } from "./tiles.ts";
+import { isWarm } from "./warm.ts";
+
+// Asked for at once, side by side with the models.
+void cityFiles();
+
+/** Waits until it is known where the streets and walls are. */
+function Grounded({ children }: { children: ReactNode }) {
+  use(cityFiles());
+  return children;
+}
+
+/** Lifts the curtain after a few frames, when shaders and textures are in. */
+function Ready() {
+  const frames = useRef(0);
+  useFrame(({ gl }) => {
+    if (isWarm(gl) && ++frames.current === 6) useWorld.getState().setReady();
+  });
+  return null;
+}
+
+/** Watches how smoothly it runs, and trades picture for speed. */
+function Pace({ onChange }: { onChange(): void }) {
+  useFrame(({ gl }, delta) => {
+    if (!isWarm(gl) || !useWorld.getState().ready || !pace.step(delta)) return;
+    applyLevel();
+    onChange();
+  });
+  return null;
+}
+
+/** Has a folder of its own: src/missions. */
+const Missions = lazy(() => import("../missions/World.tsx"));
+const MOST_PIXELS = Math.min(globalThis.devicePixelRatio ?? 1, isLowPower ? 1.5 : 1.75);
+
+export function Scene() {
+  const [dpr, setDpr] = useState(() => MOST_PIXELS * quality.sharp);
+  const mapOpen = useWorld((s) => s.mapOpen);
+  const away = useWorld((s) => s.away);
+  return (
+    <Canvas
+      // Everything stands still while the city map covers it.
+      frameloop={mapOpen ? "never" : "always"}
+      shadows={isLowPower ? false : "percentage"}
+      dpr={dpr}
+      camera={{ near: 0.08, far: 900, fov: 65 }}
+      // Finish.tsx smooths edges itself.
+      gl={{ antialias: isLowPower, powerPreference: "high-performance" }}
+      onCreated={(state) => {
+        const { gl } = state;
+        // For measuring draw calls and frame times by hand.
+        if (import.meta.env.DEV) Object.assign(window, { scene3d: state, world: { live, useWorld, setClock, useSettings, quality, pace, startFilm, endFilm } });
+        gl.toneMapping = THREE.CustomToneMapping;
+      }}
+    >
+      {/* Without its own boundary the canvas hides the whole page, title included, while models load. */}
+      <Suspense fallback={null}>
+        <Grounded>
+        <Pace onChange={() => setDpr(MOST_PIXELS * quality.sharp)} />
+        <Sky />
+        {/* The town stays loaded, but nobody can see it from the museum. */}
+        <group visible={!away}>
+          <City />
+          <Traffic />
+          <Suspense fallback={null}>
+            <People />
+            <Life />
+          </Suspense>
+          <StreetSigns />
+          <RoadThings />
+          <Kedai />
+          <Distro />
+          <Home />
+          <Workshop />
+          <Apart>
+            <Suspense fallback={null}>
+              <Missions />
+            </Suspense>
+          </Apart>
+        </group>
+        <StreetMirror />
+        <Rider />
+        <Rides />
+        <Trails />
+        <Beams />
+        <Sound />
+        {/* On its own, so that the town stays while somebody else is picked. */}
+        <Suspense fallback={null}>
+          <Player />
+        </Suspense>
+        {away && (
+          <Suspense fallback={null}>
+            <Museum />
+          </Suspense>
+        )}
+        {isLowPower ? <PlainFinish /> : <Finish />}
+        <Ready />
+        </Grounded>
+      </Suspense>
+    </Canvas>
+  );
+}

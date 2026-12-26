@@ -1,0 +1,57 @@
+.landing { line-height: 1.45; font-size: 18px; }
+.landing h2 { margin: 0; font-size: clamp(32px, 4.6vw, 56px); font-weight: 850; line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
+.landing section { padding: clamp(64px, 10vw, 130px) clamp(20px, 5vw, 72px); max-width: 1440px; margin: 0 auto; }
+.go { display: inline-block; padding: 17px 28px; font-size: 20px; font-weight: 750; color: var(--ink); background: var(--amber); border-radius: 8px; text-decoration: none; }
+.go:hover { filter: brightness(1.07); }
+
+.hero { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: min(100svh, 1000px); padding: 24px clamp(20px, 5vw, 72px) clamp(28px, 5vw, 64px); color: #fff; background: #2a2523; isolation: isolate; }
+.hero > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(12 13 14 / 0.86), rgb(12 13 14 / 0.3) 52%, rgb(12 13 14 / 0.28)); }
+.hero nav { display: flex; justify-content: space-between; align-items: center; }
+.hero nav a { padding: 10px 0; color: #fff; font-weight: 700; text-decoration: none; }
+.hero nav a:first-child { font-size: 27px; font-weight: 850; letter-spacing: -0.035em; }
+.hero nav a:last-child:hover { text-decoration: underline; }
+.hero h1 { margin: 0; max-width: 9ch; font-size: clamp(60px, 11.5vw, 168px); font-weight: 850; line-height: 0.86; letter-spacing: -0.045em; }
+.hero p { max-width: 50ch; margin: 24px 0 28px; font-size: clamp(18px, 1.7vw, 22px); }
+
+.how > div { display: grid; grid-template-columns: minmax(280px, 5fr) 8fr; gap: clamp(24px, 4vw, 60px); align-items: center; margin-top: clamp(30px, 4vw, 56px); }
+.how ol { margin: 0; padding: 0; list-style: none; }
+.how li button { display: grid; gap: 4px; width: 100%; padding: 20px 0 20px 20px; text-align: left; font-weight: 450; border: 0; border-left: 5px solid #d9d5ca; border-radius: 0; }
+.how li button strong { font-size: 25px; font-weight: 800; letter-spacing: -0.015em; }
+.how li button[aria-pressed="true"] { border-color: var(--sign); }
+.how li button[aria-pressed="false"] span { color: #545a5c; }
+.how figure { margin: 0; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 12px; background: #d9d5ca; }
+.how img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.how img[hidden] { display: none; }
+
+.landing .money { display: grid; grid-template-columns: 8fr minmax(300px, 5fr); gap: clamp(32px, 5vw, 80px); align-items: end; padding-top: 0; }
+.money table { width: 100%; margin-top: 34px; border-collapse: collapse; }
+.money th { padding: 0 0 8px; font-size: 16px; text-align: left; border-bottom: 2px solid var(--ink); }
+.money td { padding: 14px 18px 14px 0; vertical-align: top; border-bottom: 1px solid #d5d1c6; }
+.money td:last-child { font-weight: 750; }
+.board-card { padding: 28px; color: var(--paper); background: #1c1a19; border-radius: 12px; }
+.board-card h3 { margin: 0; font-size: 28px; font-weight: 850; letter-spacing: -0.02em; }
+.board-card p { margin: 4px 0 18px; }
+.board-card ul { margin: 0 0 22px; padding: 0; list-style: none; font-size: 19px; font-weight: 650; }
+.board-card li { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; font-variant-numeric: tabular-nums; }
+.board-card i { flex: 1; border-bottom: 2px dotted rgb(255 255 255 / 0.35); }
+.board-card li span:last-child { color: #f5b27a; }
+.board-card a { color: inherit; }
+
+.landing .corner { position: relative; max-width: none; padding: 0; color: #fff; background: #2a2523; isolation: isolate; }
+.corner img { display: block; width: 100%; height: clamp(520px, 62vw, 820px); object-fit: cover; }
+.corner::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(to top, rgb(12 13 14 / 0.88), transparent 70%); }
+.corner > div { position: absolute; z-index: 1; left: clamp(20px, 5vw, 72px); right: 20px; bottom: clamp(28px, 5vw, 64px); }
+.corner p { max-width: 48ch; margin: 16px 0 24px; }
+
+.landing .status { display: grid; grid-template-columns: 5fr 8fr; gap: clamp(24px, 4vw, 60px); }
+.status p { margin: 0 0 16px; max-width: 62ch; }
+
+.landing footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 30px; padding: 24px clamp(20px, 5vw, 72px) 34px; font-size: 16px; border-top: 1px solid #d5d1c6; }
+.landing footer p { margin: 0; }
+
+@media (max-width: 860px) {
+  .how > div, .landing .money, .landing .status { grid-template-columns: 1fr; }
+  .how figure { order: -1; }
+  .money td { padding-right: 12px; }
+}

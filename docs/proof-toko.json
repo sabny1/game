@@ -1,0 +1,58 @@
+{
+  "contractId": "CBXLXCOKCF2GXXYFR4WKOSS4BNLSGD64X2RL4XMJLL5SBLEMLA4Q3QKV",
+  "ranAt": "2026-12-26T04:26:22.638Z",
+  "steps": [
+    {
+      "name": "open shop",
+      "tx": "e96bc3cbe0745b1b6c336096c9241b1b42c12ffcea720de740c000f55c0ac9f6"
+    },
+    {
+      "name": "hang the tees",
+      "tx": "803c2abc6c25c1574be7801e6d9388a739639ac4e0165b977be83845cb55aeeb"
+    },
+    {
+      "name": "parcel: pay",
+      "tx": "83e8c87338fb776bdf3764c3c1fdb26640d5678bbedd6960cfd82ec84de7194b"
+    },
+    {
+      "name": "parcel: packed",
+      "tx": "0f6ca5d9f3de44c72a0988740f060100dee37275d909883b9ef8c667a4d18d5a"
+    },
+    {
+      "name": "parcel: sent",
+      "tx": "c1ab7f02e8321d2055dc2fbb05c2282e9d663d2d7136d9951baa15ae3254b036"
+    },
+    {
+      "name": "parcel: buyer has it",
+      "tx": "ebbd7c7e6271a1de6b8759c1e942d040ac8ed09fc7b763ae9cda58dfea9ace5c"
+    },
+    {
+      "name": "lost: pay",
+      "tx": "a0a938c091e79f9beb4cd915d2325947a680ce2e92b3fb8718deff1a81f6c5f7"
+    },
+    {
+      "name": "lost: packed",
+      "tx": "8e400ca5dedaf351fab0b8ac0b787e27ea864c9cb819bd360c2dcf033d188477"
+    },
+    {
+      "name": "lost: sent",
+      "tx": "73795ebe813e2ca62fff29aed2e7ac02b56fb96e546796b2a6edd9933db5cbe9"
+    },
+    {
+      "name": "lost: buyer objects",
+      "tx": "42d3f912d3220debc6be352ade10f77111ae638290e2181a3b4a8aac132665b8"
+    },
+    {
+      "name": "lost: seller gives back",
+      "tx": "46a3c4f40ad185c7831f51be429dac9e9226d565b7f36bb140afd7d89129873e"
+    },
+    {
+      "name": "cancel: pay",
+      "tx": "f5c70f31995d81879176beee382216b5e17e113aafa68c47871de862306b2e2c"
+    },
+    {
+      "name": "cancel: buyer cancels",
+      "tx": "591f43120131c02312468bca5d19da3589a2a51c2419b88406246db91ee6059b"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+# Handoff, 26 Des 2026, 12:50 WIB
+
+**Terbaru: baca [checkpoint-cabin.md](checkpoint-cabin.md) dulu (kabin mobil, naik turun, duduk).**
+
+## Posisi
+Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Belum ada git, belum ada yang dipublikasikan.
+
+## Baru selesai
+- **Login, PIN, dan pilih karakter** dikerjakan sesi landing ([rincian dan status](login-and-characters.md)). Butuh App ID Privy dari pemilik. `dist/` belum memuat bagian ini. Model Rangga dan Nadia sudah jadi, tinggal dipasang di `Player.tsx`.
+- **Baju khusus game**: kontrak `contracts/lemari` hidup di testnet, tombolnya di `src/ui/Fitting.tsx`, alurnya di [user-flow.md](user-flow.md). Kalau kontrak Toko dipasang ulang, jalankan juga `npm run deploy:lemari`. Halaman penjual belum bisa mengatur harganya.
+- **NFT memori**: kontrak `contracts/memori` hidup di testnet, game menyimpan dan memulihkan karakter, baju, dan tempat ([rincian](login-and-characters.md)).
+- **Suara knalpot** mobil, motor, dan kendaraan lewat dibuat ulang ([rincian](drive-and-home.md)). Menunggu penilaian pemilik.
+- **Ijen Tahap 0**: rute uji, angka awal, dan usul Tahap 1 ([laporan](ijen-stage-0.md)). Gameplay belum diubah.
+- **Toko baju** dari coba baju sampai barang diterima, plus halaman penjual `/seller` ([rincian](clothes-shop.md)). Tes sekarang 91.
+- **Balai Kota, pagarnya, dan sekitar Tugu** dibangun ulang dari foto ([rincian](tugu.md)).
+- **Kayutangan, Semeru, Kahuripan** satu gedung per satu gedung dari 67 foto; jalan dan trotoar dilebarkan ([rincian](kayutangan.md)). Tidak ada mobil parkir di jalan.
+- **Rumah baru** dua lantai dengan garasi dan kolam di Jl. Besar Ijen; **mobil** yang bisa disetir dan drift; motor sendiri; 10 warga baru; suara ([rincian](drive-and-home.md)).
+- **Kampung di balik gapura Kajoetangan:** 126 rumah, sepuluh rumah tua dari foto, gang paving ([rincian](kampung-kajoetangan.md)).
+- **HP landscape:** stik jalan, pedal, ajakan memutar HP, layar penuh saat Start (`Upright.tsx`, `Hud.tsx`, `play.css`).
+- **Kota dimuat per petak** (`tiles.ts`, `scripts/bake-city.mjs`). Kalau tata kota berubah, jalankan `npm run city:bake` sebelum build.
+- **Landing dan layar loading** dikerjakan sesi lain ([rincian](ui-references.md)): `src/pages/Landing.tsx`, `src/landing/`, `public/shots/`. Jangan diubah dari sini.
+- **Museum** dibangun lalu ditutup sementara atas permintaan pemilik ([status](museum.md)).
+
+## Berikutnya
+1. Katedral Ijen: model jadi, tunggu izin mengunduh potongan peta di utara.
+2. FPS di Intel UHD turun ke 26 sampai 44; perlu diringankan kalau pemain tanpa kartu grafis terpisah jadi sasaran.
+
+## Menunggu persetujuan pemilik
+- Usul Tahap 1 untuk Ijen.
+- [Misi dan scene bengkel](missions.md).
+
+## Butuh keputusan pemilik
+- Hosting, dan siapa yang menjalankan `npm run merchant` dan `npm run seller` selama penjurian. Tanpa itu pesanan di Kedai Mampir tidak dijawab dan pembeli mengambil uangnya setelah 30 menit.
+- `assets/source/coffee-shop.glb` tidak dipakai lagi. Hapus sebelum repo dipublikasikan, atau simpan.
+
+## Belum
+- Jl. Veteran dan area lain di luar batas peta.
+- HP asli, Safari, Firefox, klaim 24 jam di testnet, dan pemain sungguhan.
+- Rilis: git init, repo publik, submit di DoraHacks. Dijalankan pemilik project.
+
+## Membuat ulang karakter
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup -P scripts/blender/students.py -- player dress
+node scripts/build-city-assets.mjs people
+```
+Urutannya `dress`, `photo` (gambar pengecekan), lalu `bake`. Sekitar 9 menit per orang. Jalankan paling banyak tiga sekaligus.
+
+## Aturan yang harus dijaga
+- Nama usaha asli tidak boleh muncul di game. Ada tesnya.
+- `.secrets/` tidak boleh dibaca, dicetak, atau masuk repo.
+- Jadwal: feature freeze 28 Des 20:00, target submit 29 Des 20:00, batas resmi 30 Des 03:00 WIB.

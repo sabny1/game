@@ -1,0 +1,29 @@
+node_modules/
+target/
+dist/
+test_snapshots/
+.env
+.env.*
+!.env.example
+.secrets/
+.config/
+*.blend1
+*.log
+assets/source/polyhaven/
+assets/build/
+assets/source/osm/
+__pycache__/
+# Made by npm run city:bake
+public/city/
+
+# Local only
+*.tsbuildinfo
+*.pem
+scripts/_*
+.claude/
+# No longer used, and its licence is not known
+assets/source/coffee-shop.glb
+# Working notes between the people and agents who built this, not part of the game
+hackathon-product-delivery/
+docs/agents/
+docs/prompt-*.md

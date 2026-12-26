@@ -1,0 +1,41 @@
+{
+  "name": "tahap0",
+  "measured": "2026-12-26T05:47:06.215Z",
+  "card": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000468B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "graphics": null,
+  "size": "1920x1080",
+  "hour": 16,
+  "quality": "chosen by the game",
+  "metres": 1211,
+  "seconds": 60,
+  "fps": 25.5,
+  "low1": 4.2,
+  "slowestFrameMs": 427,
+  "framesOver50ms": 124,
+  "calls": {
+    "mean": 190,
+    "most": 389
+  },
+  "triangles": {
+    "mean": 763282,
+    "most": 1441586
+  },
+  "memoryMB": {
+    "scriptStart": 416,
+    "scriptEnd": 448,
+    "wholeBrowser": 2528
+  },
+  "geometries": 709,
+  "textures": 259,
+  "vehiclesWithin80m": {
+    "mean": 3,
+    "secondsWithNone": 0
+  },
+  "peopleDrawn": {
+    "mean": 173.7
+  },
+  "levels": [
+    3
+  ],
+  "errors": []
+}

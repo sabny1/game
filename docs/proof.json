@@ -1,0 +1,58 @@
+{
+  "contractId": "CACDYVNEMEE47B4SIG6X5CO4KPCNHXWAQCECDOADRROG34RUYG6MDOTU",
+  "ranAt": "2026-12-25T09:33:50.351Z",
+  "steps": [
+    {
+      "name": "open shop",
+      "tx": "306a3b90e8abbabda7c5a9af2e98ae8c167986f9a03147a260c6e2cc80bedf86"
+    },
+    {
+      "name": "add latte",
+      "tx": "394bbfc04406d1acf971e72deb69f22bbc788e2e59065e1548e6524e1627f913"
+    },
+    {
+      "name": "add americano",
+      "tx": "3a326f0e0f1733babbdd194477f0eadee39eabdabd1a501830b245b683050b07"
+    },
+    {
+      "name": "pickup: place",
+      "tx": "48f0a410f808cdd073d21d80e4095718f423d9dd31a1b0817ec151cd80783117"
+    },
+    {
+      "name": "pickup: accept",
+      "tx": "58ac7d29e3fff45ec8f138f878ae627c98ba41b3c17aa009d73152dfed82a1c2"
+    },
+    {
+      "name": "pickup: ready",
+      "tx": "50dd031278cd9076d89541b62f1739ffad73cc01861732317354f63899a4a99a"
+    },
+    {
+      "name": "pickup: complete with code",
+      "tx": "940f407129adb1d23e3038341886306ea99646fa4b8806f1bea90a1bac9ffc77"
+    },
+    {
+      "name": "confirm: place",
+      "tx": "7364f8eefc19897e245159b7abe41f5d1a487e13445ac5e280204d1bad6cc288"
+    },
+    {
+      "name": "confirm: accept",
+      "tx": "4278a7ff772fcae9975f2c531f4ad1107999b4eddba7c49ee095c3102b21fcec"
+    },
+    {
+      "name": "confirm: ready",
+      "tx": "645f64eea6a596e66191e6b14d6f421a185de894f68521923b6ecbe95e07d5c7"
+    },
+    {
+      "name": "confirm: buyer confirms",
+      "tx": "3622a6b252d6e38901a366821d4bc646840c63dd1177463dbfdb0fec087d6559"
+    },
+    {
+      "name": "reject: place",
+      "tx": "a9b53c9abd68591d48560ed63e4b826dc214c527c39572d9a2183e852142f755"
+    },
+    {
+      "name": "reject: merchant declines",
+      "tx": "0a4092a9cea070fb25e8b2ad858ad899201bca1dcfff0b2813c0b7dcc183860f"
+    }
+  ]
+}

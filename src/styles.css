@@ -1,0 +1,36 @@
+:root {
+  --ink: #171a1c;
+  --paper: #faf9f5;
+  --sign: #0b5a4c;
+  --amber: #ffb627;
+  --mono: "Overpass Mono Variable", ui-monospace, monospace;
+  font-family: "Overpass Variable", system-ui, sans-serif;
+  font-size: 17px;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+button, input { font: inherit; }
+button {
+  padding: 12px 18px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  cursor: pointer;
+}
+button.main { color: var(--ink); background: var(--amber); border-color: var(--amber); min-height: 52px; font-size: 18px; }
+button:hover:not(:disabled) { filter: brightness(1.06); }
+button:disabled { cursor: default; opacity: 0.45; }
+button.main:disabled { opacity: 1; color: #5b5e5f; background: #dedbd1; border-color: #dedbd1; }
+a { color: var(--sign); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+.sheet :focus-visible, .merchant :focus-visible { outline-color: var(--sign); }
+.broken { display: grid; align-content: center; justify-items: start; gap: 14px; min-height: 100%; max-width: 620px; margin: auto; padding: 24px; line-height: 1.45; }
+.broken h1, .broken p { margin: 0; }
+
+/* While a page's own code is on its way. */
+.opening { display: grid; place-items: center; min-height: 100dvh; margin: 0; font-size: 20px; }

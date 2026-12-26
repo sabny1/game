@@ -1,0 +1,47 @@
+{
+  "name": "tahap4-siang",
+  "measured": "2026-12-26T10:24:16.133Z",
+  "card": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "graphics": {
+    "clockMHz": 1500,
+    "ofMHz": 2100,
+    "celsius": 85,
+    "busyPercent": 42,
+    "slowedByHeat": false
+  },
+  "size": "1920x1080",
+  "hour": 12,
+  "quality": "fixed",
+  "metres": 1211,
+  "seconds": 60,
+  "fps": 47.5,
+  "low1": 5.7,
+  "slowestFrameMs": 733,
+  "framesOver50ms": 28,
+  "calls": {
+    "mean": 312,
+    "most": 680
+  },
+  "triangles": {
+    "mean": 1091861,
+    "most": 2150113
+  },
+  "memoryMB": {
+    "scriptStart": 475,
+    "scriptEnd": 508,
+    "wholeBrowser": 2213
+  },
+  "geometries": 990,
+  "textures": 274,
+  "vehiclesWithin80m": {
+    "mean": 2.9,
+    "secondsWithNone": 0
+  },
+  "peopleDrawn": {
+    "mean": 123.4
+  },
+  "levels": [
+    0
+  ],
+  "errors": []
+}

@@ -1,0 +1,134 @@
+# Pengujian
+
+Terakhir dijalankan 26 Desember 2026 di laptop Windows 11 (RTX 3050 dan Intel UHD), Edge.
+
+## Otomatis
+
+| Tes | Hasil |
+|---|---|
+| `npm test` | 88 lolos |
+| `npm run test:contract` | 15 lolos untuk kedai, 12 lolos untuk toko baju. Keduanya sudah dipasang di testnet |
+| `npm run build` | Lolos. Dari salinan bersih dengan `npm ci` terakhir dicoba sebelum kota diperbarui |
+| `npm run e2e:testnet -- refund` | Hasil di [proof.json](proof.json) |
+| `npm run e2e:toko` | Lolos: diterima, disengketakan lalu dikembalikan, dan dibatalkan. Hasil di [proof-toko.json](proof-toko.json) |
+
+## Lewat tampilan, transaksi testnet asli
+
+Dijalankan skrip yang menekan tombol di browser, bukan orang.
+
+| Alur | Bukti |
+|---|---|
+| Bayar, lalu konfirmasi (desktop, build produksi) | [bayar](https://stellar.expert/explorer/testnet/tx/f0e0cde3043fe34f5c9f4f8e5055b5522948f57948143313b3262f97ff11dcc8), [cair](https://stellar.expert/explorer/testnet/tx/5bbff7cbdfe27417e31184b2bc9ac0ca255632825ff9e8b7e2ab480681636d89) |
+| Sama, ukuran HP 390x844 | [bayar](https://stellar.expert/explorer/testnet/tx/d9aa9a072e2bcda4acf77463a321eb874628c06a54ebb5cce6467834566d08c9), [cair](https://stellar.expert/explorer/testnet/tx/2e5281599d87150858ff03c09c4359f2fd4d8bd437e61c040538b87866761d7e) |
+| Kota dan kedai baru, desktop 1440x810 | [bayar](https://stellar.expert/explorer/testnet/tx/f7f065038116ec842cc0d1196bccbd2f71ec4082622b67c39fc7c6030d9b376c), [cair](https://stellar.expert/explorer/testnet/tx/27a9863350e09a22fd182afca74f7970eac7516b01662bde104fee3c5fa2dab1) |
+| Kota dan kedai baru, emulasi HP 390x844 | [bayar](https://stellar.expert/explorer/testnet/tx/b3802432fc6b8fa2874c0e12d84194aaddb04480f75dd52c288aeb76d69f1a9b). Tiket menunjukkan "Picked up"; tautan cair tidak sempat tercatat |
+| Setelah perbaikan 26 Des, desktop 1440x810 | [bayar](https://stellar.expert/explorer/testnet/tx/5bfe50a70301d185bbbebe490cf78547ddeaf9a31ba2a4d46cdf56a1ef2e9c52), [cair](https://stellar.expert/explorer/testnet/tx/164081b07af26771f4e4f417f9c43bffdc5202e9cf5ef6b11a6b1c77454d8734) |
+| Pembeli batal | [bayar](https://stellar.expert/explorer/testnet/tx/948d7a0fc0e76370a83e509699ed858d847db07d39c1a336cb6d1bc91a3de8c5), [kembali](https://stellar.expert/explorer/testnet/tx/b29e7f734ddde428d8fc4ad894ffdb633db2606b8489cd39df0e66b06d7e77f8) |
+| Buka toko sendiri, lalu tolak pesanan | [buka](https://stellar.expert/explorer/testnet/tx/38b451f8a4c19129cde086da48f37a389b7a8b367238172dde896771d2d2562b), [tolak](https://stellar.expert/explorer/testnet/tx/94ee261da96d6587c7120e1b0c4dba5bf57f3ae549332a3931dfb65fbd26b283) |
+| Kode salah ditolak, kode benar dibayar | [cair](https://stellar.expert/explorer/testnet/tx/4a6b4d2befdad0c01e53252b584730572e8aa353ca6d07b96206d357fdc682c9) |
+| Tidak dijawab 30 menit, pembeli ambil uangnya | Lewat tampilan: [bayar](https://stellar.expert/explorer/testnet/tx/e0c9dd13f7b564afbe775200cfed6da7f6ddd8725c1299952b1a0de87090acc0), [kembali](https://stellar.expert/explorer/testnet/tx/b76f3b5a2d9477a81e3512139e39c71e6a8133d8c58be4a1950f0900f244fd50). Lewat skrip: [kembali](https://stellar.expert/explorer/testnet/tx/bc88acfcb631d9cb29aa4d987e4381bfbf56ea1257858ba0678952ab46bee39d) |
+
+## Performa
+
+Versi pengembangan, 1920x1080, Kayutangan jam 16.00, 26 Desember.
+
+| Kartu grafis | FPS | Tingkat gambar |
+|---|---|---|
+| RTX 3050 | 104 | Paling bagus |
+| Intel UHD | 6,7 di awal, lalu 32 setelah game menurunkan gambarnya sendiri | Paling ringan |
+
+- Browser di laptop dengan dua kartu bisa memakai Intel. Angka lama (141 dan 146 FPS) semuanya diukur dengan RTX yang dipaksa.
+- Kunjungan pertama dengan browser kosong, build produksi, RTX: judul muncul 0,6 detik, tombol Start 20 detik. Sebelumnya 30 sampai 45 detik. Di Intel, versi pengembangan butuh 57 detik.
+- 217 mobil disimulasikan 4 menit: dua pasang sempat bersentuhan saat pindah jalur, tidak ada yang macet.
+- Ukuran HP hanya **emulasi di laptop yang sama**. Kecepatannya bukan bukti untuk HP asli.
+
+## Keamanan
+
+- Tidak ada secret key, email, atau nama pribadi di file yang akan masuk repo (dicari dengan pola).
+- Nama toko dari chain ditampilkan sebagai teks biasa, tidak pernah sebagai HTML.
+- `npm audit` (26 Des 2026): 0 tinggi, 4 sedang, 14 rendah, dari 41 sebelumnya. Sisanya tidak ikut ke build browser ([rincian](login-and-characters.md)).
+- Kontrak belum diaudit.
+
+## Karakter utama (26 Des 2026, 16:20)
+- `tests/characters.test.ts`: Rangga dan Nadia punya bagian, ukuran, dan bobot yang sama dengan `player.glb`.
+- Digambar dengan material dan kerangka game: baju sendiri, kaos, kemeja, dan celana toko. Hanya berdiri, belum berjalan di dalam game.
+- Kekurangan yang terlihat: garis tipis di lengan Rangga dekat ujung kaos, kelihatan hanya dari dekat.
+- Layar pilih karakter dengan foto baru: 1440x900, 390x844, 844x390.
+- Seluruh tes: 123 lolos, 6 gagal (`life`, `movement`, `places`), semuanya di bagian yang sedang diubah sesi game.
+
+## Belum diuji
+
+- Penguncian mouse di jendela browser biasa. Edge tanpa jendela menolaknya, jadi yang diuji hanya reaksi game terhadap gerak mouse.
+- HP asli, Safari, dan Firefox.
+- Klaim 24 jam (pembeli tidak datang) di testnet. Baru lolos di tes kontrak.
+- Orang sungguhan memainkan tanpa dibantu.
+
+## 26 Desember 2026, 03:00 WIB
+- 56 tes lulus, `tsc` bersih, build produksi jalan di port 4173.
+- **Macet di Tugu** (laporan pemilik): terulang di simulasi, 29 dari 217 kendaraan diam setelah 7 menit. Setelah perbaikan, simulasi 12 dan 14 menit (yang kedua dengan pemain berdiri di jalan selama 140 detik) hanya menyisakan antrean yang bubar sendiri. Tes baru memutar 9 menit lalu lintas.
+- **Boks telepon menembus bangku** (laporan pemilik): dipindah, dan ada tes untuk semua benda di Kayutangan.
+- **Pesanan kopi di build produksi**: bayar 3,7 detik, siap 24 detik, diambil 5,6 detik. [Bayar](https://stellar.expert/explorer/testnet/tx/19cf5cd53bb0628f423b97529fe99c451bd3d7dcd00c1520f1017676f461a856), [ambil](https://stellar.expert/explorer/testnet/tx/ac4ac4118221681da20fac4503711081edf9657e46cfd86ef9682796310197b3). Dua percobaan sebelumnya gagal karena skrip tes masih membuka struk lama; satu lagi terbayar tetapi baristanya terlambat karena koneksi ke testnet putus-putus.
+- Museum tertutup di desktop dan ukuran HP 390 × 844.
+- Belum: HP asli, dan pengukuran FPS di Intel setelah mobil parkir ditambahkan.
+
+## 26 Desember 2026, 07:45 WIB: landing dan layar loading
+- **Landing di 5173:** link menu menuju bagian yang benar, kelima papan tempat mengganti gambar, fokus keyboard terlihat, gerak berhenti saat `prefers-reduced-motion`, menu terbaca dari testnet. Saat testnet diblokir, halaman tetap jalan dan menampilkan pesan.
+- **Layar loading di salinan terpisah:** gambar dan tips berganti di desktop dan ukuran HP. Kartu grafis yang sengaja dimatikan memunculkan pesan dan tombol muat ulang.
+- 63 tes lulus pada 07:49 dan `tsc` bersih.
+- **Build di 4173** berisi kode per 07:49. Dibuat dengan `vite build` ke folder percobaan, dites, lalu disalin ke `dist/`; `city:bake` tidak dijalankan ulang. Dari landing, tekan main, siap dalam 20 detik (RTX 3050, tanpa cache), lalu masuk game. Saat prosesor 100% karena Blender, 52 detik belum cukup.
+- Layar loading dipasang di `/play` pada 09:32 dan dicek di 5173: gambar dan tips berganti, lalu layar judul muncul sekitar 22 detik setelah dibuka, tanpa error di konsol. Di 375×812 tampil rapi; tips yang telat muncul diperbaiki. Belum ada di build 4173.
+
+## 26 Desember 2026, 10:30 WIB
+- 68 tes lulus, `tsc` bersih. Tes baru untuk fisika mobil: tarikan, rem, tikungan, drift, keluar dari drift, dan menabrak tembok.
+- **Build 4173** jam 10:15: halaman depan, layar judul 8,5 detik setelah dibuka, Start, lalu berdiri di rumah baru. Server lokal dan RTX 3050.
+- **Dilihat di browser, siang dan malam:** Balai Kota dari 5 titik, trotoar Kayutangan dari 6 titik, rumah, naik tangga sampai lantai dua, dan mengemudi malam. Garis hitam di aspal malam hari hilang; penyebabnya angka tidak sah di sorot lampu.
+- **Ukuran HP** (emulasi, 844×390, 667×375, 390×844): judul, stik jalan, lari, mobil, menu kasir, dan peta. Tidak ada tombol yang saling menutupi.
+- **Belum:** HP asli, suara didengar orang, Safari, Firefox, memori saat main lama, dan ngebut melewati banyak petak kota.
+
+## 26 Desember 2026, 10:35 WIB: gambar baru dan build 4173
+- Sembilan gambar diambil ulang dari game versi 10:14. Landing dicek di 5173 pada 1440×900, 820×1180, 390×844, dan 844×390; layar loading pada 844×390. Tidak ada geser ke samping.
+- 68 tes lulus dan `tsc` bersih pada 10:29. Build dibuat di folder percobaan, dites, lalu disalin ke `dist/`.
+- Di 4173: landing, tekan main, siap dalam 7 detik (RTX 3050), lalu masuk rumah di Jl. Besar Ijen. Layar loading ikut di build ini.
+- Kampung, 26 Des 10:50: jalan kaki dari mulut Gang 6 sampai rumah 1870 tanpa tersangkut, siang dan malam. FPS malam 1440×810: RTX 3050 122 sampai 145, Intel UHD mode ringan 41 sampai 45. Naik motor di dalam gang belum dicek di browser.
+
+## 26 Desember 2026, 11:40 WIB: toko baju
+- 88 tes lulus, `tsc` bersih, `e2e:toko` lulus di testnet. Tes baru: saran ukuran, isi tas, penyimpanan pesanan, jalan kaki dari pintu ke cermin dan kasir, tembok dan kaca tidak tembus, dan rute dari seluruh kota.
+- **Beli lewat tampilan** (versi uji, desktop): coba dua baju, isi ulang wallet, alamat kosong ditolak, [bayar](https://stellar.expert/explorer/testnet/tx/733871594469a42071018025f94eae1160d5ae8e887fca224bd9a1bb0d3d9f36), [dikemas](https://stellar.expert/explorer/testnet/tx/99b63df29a8bc46196cf8606bda2e95459c37007c6b40809697bba529a980fd9), [dikirim](https://stellar.expert/explorer/testnet/tx/c7f8cc7487bfafc0927d6afd8269af4703968237340279e286efbec6436174fd), [diterima](https://stellar.expert/explorer/testnet/tx/5adb0e6c89164386b65882b132bc88934e2376842553a30c4e210afabe61c366).
+- **Jual lewat tampilan:** buka toko, tambah produk, pembeli masuk lewat link dan memesan, slip yang diubah ditolak, slip asli menampilkan alamat, kemas, kirim, lalu kembalikan uang.
+- **Bug yang ditemukan dan diperbaiki:** panel error saat dibuka karena `scrollTo` mengembalikan promise; celana menembus hoodie; bintik putih di jahitan; papan toko terpilih di peta putih di atas putih; form buka toko di `/merchant` dan `/seller` berantakan karena nama gaya yang sama dengan layar loading.
+- **FPS** 1440×810: RTX 3050 140 di dalam toko dan 111 di cermin. Intel UHD mode paling ringan 31 dan 26.
+- **Build 4173:** Start dalam 11 detik, kopi [dibayar](https://stellar.expert/explorer/testnet/tx/1babd13ec694018508811267ab256ac3346ab52b105bcfbfa68f16cdfd893bf0) dan [diambil](https://stellar.expert/explorer/testnet/tx/454fb5f150b9ac71472d44bb628b14649d2acec8d713a907eaf5ff110e22cce8). Model toko baju termuat dan `/seller` terbuka; belanja baju sampai selesai baru dites di versi uji dengan kode yang sama.
+- **HP landscape** (emulasi 844×390): coba baju dan tas, tidak ada geser ke samping. Membayar baju di ukuran HP belum dites.
+- **Belum:** batas waktu 2, 3, dan 14 hari di testnet (baru di tes kontrak), HP asli, Safari, Firefox.
+- Skrip tes sempat mencetak kunci satu wallet tamu testnet ke log lokal. Wallet itu dibuang dan bagian itu dihapus dari skrip.
+
+## 26 Desember 2026, 12:50 WIB: suara mesin dan rute uji Ijen
+- 91 tes lulus, `tsc` bersih, build 4173 berisi suara mesin baru.
+- **Suara mobil dan motor** direkam dari game saat menyetir di Jl. Besar Ijen: nada naik di tiap gigi, ada jeda saat ganti gigi, tidak ada klik. Di 4173 ketujuh mesin menyala tanpa error. Belum dinilai telinga orang.
+- **Rute uji Ijen** 60 detik dan lima gambar pembanding ([laporan](ijen-stage-0.md)). RTX 3050 33 FPS karena kepanasan, Intel UHD 25,5 FPS di kualitas paling ringan.
+- **Pengukuran yang dibuang:** cara pertama mengukur beban per bagian kacau karena laptop makin panas di tengah jalan. Diganti dengan perbandingan selang-seling.
+
+## Login, PIN, dan akun (26 Des 2026, 15:50)
+- `tests/account.test.ts`: tanda tangan lewat hash sama persis dengan kunci biasa, tanda tangan kunci lain ditolak, PIN mudah ditolak, PIN hangus sesudah 5 kali salah, catatan pesanan tiap akun terpisah.
+- Di 5173 dengan wallet uji: buat PIN, isi saldo, PIN salah, batal, bayar kopi dan baju di testnet. Rincian dan tautan di [login-and-characters.md](login-and-characters.md).
+- Build ke folder uji berhasil. App ID karangan ditolak Privy dan pesannya tampil tanpa merusak game.
+- Seluruh tes: 118 lolos, 6 gagal. Yang gagal memeriksa jalan kaki (`movement`, `life`) dan gerbang di sekitar Tugu (`places`), yang filenya sedang diubah sesi game; tidak satu pun memakai kode login.
+- Belum dites: Google dan Privy sungguhan, jendela private key, wallet Stellar sungguhan, HP asli, Safari, Firefox.
+
+## NFT memori (26 Des 2026, 17:00)
+- Kontrak: 8 tes lolos. `npm run e2e:memori` lolos di testnet: simpan, simpan ulang dengan token yang sama, baca, transfer ditolak, hapus. Tautan di [proof-memori.json](proof-memori.json).
+- `tests/memory.test.ts`: 11 lolos. Pulih di browser baru, simpan otomatis digabung, baju yang cuma dicoba tidak ikut, menunggu pembayaran, wallet sendiri tidak disimpan otomatis, tidak pernah menulis sebelum membaca, simpanan yang gagal dikirim dilanjutkan di kunjungan berikutnya.
+- Dua browser terpisah dengan wallet uji yang sama, transaksi testnet asli: browser pertama memilih Nadia, membeli kaus, dan mendatangi Tugu. Browser kedua yang kosong mendapat semuanya kembali tanpa memilih karakter. Tes ini memakai kode asli tanpa adegan 3D, karena komputernya sedang dipakai tes lain.
+- Ganti akun di browser yang sama: karakter dan baju akun lama tidak terbawa.
+- Panel di Settings: 1440x900, 390x844, 844x390.
+- **Belum diuji:** akun Google asli (menunggu App ID Privy), tombol **Save to my wallet** dengan wallet Stellar asli, HP asli, dan memulihkan misi dari NFT di browser.
+- Pukul 17:43, build lengkap dengan kota 3D di browser kosong, 1280x720: Nadia muncul memakai sweater dan celana dari NFT yang dibuat di luar browser, lalu berjalan. Build uji ini terpisah dari `dist/`.
+- Seluruh tes pukul 17:00: 157 lolos, 1 gagal (`motion.test.ts`, gerakan jalan kaki yang sedang dikerjakan sesi game). Cek tipe dan build percobaan lolos.
+
+## Baju khusus game (26 Des 2026, 19:45)
+- Kontrak: 8 tes lolos, dijalankan melawan kontrak Toko yang asli. `npm run e2e:lemari` lolos di testnet: beli, penjual langsung dibayar, tidak ada kiriman, beli dua kali ditolak, harga lama ditolak, orang lain tidak bisa mengubah harga. Bukti di [proof-lemari.json](proof-lemari.json).
+- `tests/gameclothes.test.ts`: 6 lolos, termasuk balasan jaringan yang hilang dan baju asli yang dikembalikan.
+- Lewat layar toko di browser, transaksi testnet asli sebagai tamu: beli kaus 1 USDC tanpa alamat, langsung dipakai, ganti ukuran gratis, tersimpan di NFT memori. Baju asli tetap masuk Bag dan meminta alamat. Tanpa adegan 3D.
+- Panel: 1440x900, 390x844, 844x390.
+- **Belum diuji:** membayar dengan PIN akun Google dan dengan wallet Stellar asli, HP asli.
+- Seluruh tes pukul 19:42: 181 lolos, 1 gagal (`missions-engine.test.ts`, lokasi bengkel, sedang dikerjakan agent lain). Cek tipe lolos.

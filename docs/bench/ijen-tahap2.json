@@ -1,0 +1,47 @@
+{
+  "name": "tahap2",
+  "measured": "2026-12-26T06:36:49.945Z",
+  "card": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "graphics": {
+    "clockMHz": 228,
+    "ofMHz": 2100,
+    "celsius": 90,
+    "busyPercent": 100,
+    "slowedByHeat": true
+  },
+  "size": "1920x1080",
+  "hour": 16,
+  "quality": "fixed",
+  "metres": 1211,
+  "seconds": 60,
+  "fps": 33.2,
+  "low1": 14.7,
+  "slowestFrameMs": 160,
+  "framesOver50ms": 12,
+  "calls": {
+    "mean": 322,
+    "most": 677
+  },
+  "triangles": {
+    "mean": 1275166,
+    "most": 2426522
+  },
+  "memoryMB": {
+    "scriptStart": 477,
+    "scriptEnd": 517,
+    "wholeBrowser": 3855
+  },
+  "geometries": 908,
+  "textures": 255,
+  "vehiclesWithin80m": {
+    "mean": 2.7,
+    "secondsWithNone": 1
+  },
+  "peopleDrawn": {
+    "mean": 161
+  },
+  "levels": [
+    0
+  ],
+  "errors": []
+}

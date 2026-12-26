@@ -1,0 +1,74 @@
+{
+  "contractId": "CDUO6XCKGX5K3VOJMFG2PXGVT4UWBBCT5UOUMPCBMVDT2FUO65YQHYIA",
+  "ranAt": "2026-12-25T12:31:56.467Z",
+  "steps": [
+    {
+      "name": "open shop",
+      "tx": "e1a254b9aa37fdae9653e15edea09ece7edd81fdd89cf6aa614d63aaeda265ff"
+    },
+    {
+      "name": "add latte",
+      "tx": "3edaba08db47eb82dcc8cb9354ea981899496d5e484f25c24cd5101aa08d0561"
+    },
+    {
+      "name": "add americano",
+      "tx": "f2aa51c1325e267ec0a97fe8fbfb92c7bef3b9bfb9d6c52a7aea9b3b5a6f6d2a"
+    },
+    {
+      "name": "pickup: place",
+      "tx": "9f874fd1ed68564a728f5d7c7c66585cc7f9bc40d6d6ffb7a9b44bde220386b6"
+    },
+    {
+      "name": "pickup: accept",
+      "tx": "d2a9b2d8c63c4d0c68d878f2ce7dc1367b7e4f5f0baa96ed5398becf4f3daa24"
+    },
+    {
+      "name": "pickup: ready",
+      "tx": "4f44f4385e0949fee57df672fac3c194d0a87c14775f47b1cfad0d0ed2487928"
+    },
+    {
+      "name": "pickup: complete with code",
+      "tx": "55ea3c74efb353ba35861645f4addad34591098f4359698176c21b28a0314289"
+    },
+    {
+      "name": "confirm: place",
+      "tx": "3cf2daf810d26b168c1912926c986670df47548ef0aa331d3b5448c0f0ed8772"
+    },
+    {
+      "name": "confirm: accept",
+      "tx": "bebaa992e39a399a75880bc51d9b7d40104bf1b2f57f88fc88780f4781cb4dfa"
+    },
+    {
+      "name": "confirm: ready",
+      "tx": "4ca87de76645b933347c3e282511241ea6a0c34bda681a5235f9ebb746bda225"
+    },
+    {
+      "name": "confirm: buyer confirms",
+      "tx": "2491b05f4b76ffd25e8d2d381c0e2847437cef3879161fce5a3f388b96f3c8be"
+    },
+    {
+      "name": "reject: place",
+      "tx": "9c9c4f5167e7f25d0038cbb58c53295ab6e64bf21925052c6c1417d836108f22"
+    },
+    {
+      "name": "reject: merchant declines",
+      "tx": "1ffb92ea3dcc0d3a4c59af83ab8c4a69def3582b8bc6eb20e7ecc7c6833d55f2"
+    },
+    {
+      "name": "cancel: place",
+      "tx": "b4ce12730fe7e5ca432d82317fcbeebf967d9f197a4a94bda2df27d94dc6951d"
+    },
+    {
+      "name": "cancel: buyer cancels",
+      "tx": "f77da29ce6ead3a38ef090b20a0495a560394df20b6290de0267a80e8c475786"
+    },
+    {
+      "name": "refund: place",
+      "tx": "187a057734fd5ec478a6ce78acd77072cb8cec5d92ece6fa80cf53c5f35559b0"
+    },
+    {
+      "name": "refund: after missed deadline",
+      "tx": "bc88acfcb631d9cb29aa4d987e4381bfbf56ea1257858ba0678952ab46bee39d"
+    }
+  ]
+}

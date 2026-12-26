@@ -1,0 +1,47 @@
+{
+  "name": "tahap4-malam",
+  "measured": "2026-12-26T10:26:41.440Z",
+  "card": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "graphics": {
+    "clockMHz": 1386,
+    "ofMHz": 2100,
+    "celsius": 78,
+    "busyPercent": 47,
+    "slowedByHeat": false
+  },
+  "size": "1920x1080",
+  "hour": 20,
+  "quality": "fixed",
+  "metres": 1211,
+  "seconds": 60,
+  "fps": 57.2,
+  "low1": 4.4,
+  "slowestFrameMs": 1687,
+  "framesOver50ms": 50,
+  "calls": {
+    "mean": 318,
+    "most": 657
+  },
+  "triangles": {
+    "mean": 1227567,
+    "most": 2529703
+  },
+  "memoryMB": {
+    "scriptStart": 510,
+    "scriptEnd": 531,
+    "wholeBrowser": 1884
+  },
+  "geometries": 918,
+  "textures": 254,
+  "vehiclesWithin80m": {
+    "mean": 3,
+    "secondsWithNone": 0
+  },
+  "peopleDrawn": {
+    "mean": 137.5
+  },
+  "levels": [
+    0
+  ],
+  "errors": []
+}

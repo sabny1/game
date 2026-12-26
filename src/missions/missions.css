@@ -1,0 +1,786 @@
+/* Mission interface styles. All classes prefixed with ms-, max z-index 2,
+   matching src/ui/play.css without covering the green sign, round map,
+   wallet ("Testnet, not real money"), speedometer, or touch controls. */
+
+.ms-root {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  color: var(--paper);
+}
+
+.ms-root button {
+  pointer-events: auto;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---- Compact objective tracker (bottom-left on desktop, safe above touch stick on phones) ---- */
+.ms-tracker {
+  position: absolute;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  width: min(310px, calc(100vw - 32px));
+  padding: 11px 14px;
+  background: rgb(23 26 28 / 0.84);
+  border-left: 4px solid var(--amber);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+  pointer-events: auto;
+}
+
+.ms-tracker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ms-tracker-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+.ms-tracker-detail {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: rgb(245 242 234 / 0.88);
+}
+
+.ms-tracker-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.ms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 13px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+  border: 1.5px solid rgb(255 255 255 / 0.35);
+  border-radius: 8px;
+}
+
+.ms-btn:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.ms-btn-main {
+  color: var(--ink);
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+.ms-btn-main:hover {
+  filter: brightness(1.06);
+  background: var(--amber);
+}
+
+.ms-btn-sign {
+  color: #fff;
+  background: var(--sign);
+  border-color: rgb(255 255 255 / 0.45);
+}
+
+.ms-btn-danger {
+  color: #ffd7d0;
+  background: rgb(158 42 34 / 0.72);
+  border-color: rgb(255 150 140 / 0.45);
+}
+
+/* ---- Context action button [G] (bottom-center, min 44px touch target) ---- */
+.ms-action {
+  position: absolute;
+  left: 50%;
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 11px 20px;
+  font-size: 17px;
+  font-weight: 750;
+  color: var(--ink);
+  background: var(--amber);
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.42);
+}
+
+.ms-action-sub {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+/* ---- Test drive live pill ---- */
+.ms-drive-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: rgb(12 122 99 / 0.35);
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Toast banner (below top green sign, clear of wallet) ---- */
+.ms-toast {
+  position: absolute;
+  left: 50%;
+  top: calc(158px + env(safe-area-inset-top));
+  translate: -50% 0;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 10px 18px;
+  color: #fff;
+  background: rgb(12 122 99 / 0.94);
+  border: 1.5px solid rgb(255 255 255 / 0.55);
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.38);
+}
+
+/* ---- Dialog card (paper style matching play.css .card, always skippable) ---- */
+.ms-dialog {
+  position: absolute;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  width: min(560px, calc(100vw - 28px));
+  max-height: 62dvh;
+  overflow-y: auto;
+  padding: 16px 20px 18px;
+  color: var(--ink);
+  background: #f4eedf;
+  border-radius: 12px;
+  box-shadow: 0 12px 34px rgb(0 0 0 / 0.5);
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+.ms-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.ms-dialog-speaker {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sign);
+}
+
+.ms-dialog-text {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.ms-dialog-choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ms-choice {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 10px 14px;
+  text-align: left;
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid #b9b3a3;
+  border-radius: 8px;
+}
+
+.ms-choice:hover {
+  border-color: var(--sign);
+  background: #f9f6ee;
+}
+
+.ms-choice strong {
+  font-size: 15px;
+}
+
+.ms-choice span {
+  font-size: 13px;
+  color: #545a5c;
+}
+
+.ms-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.ms-dialog .ms-btn {
+  color: var(--ink);
+  background: #e5dfd0;
+  border-color: #b7b1a1;
+}
+
+.ms-dialog .ms-btn-main {
+  color: var(--ink);
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+/* ---- Mission Journal drawer (right-aligned paper sheet, leaves top-right wallet visible!) ---- */
+.ms-journal {
+  position: absolute;
+  top: calc(86px + env(safe-area-inset-top));
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: min(420px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.48);
+  pointer-events: auto;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.ms-journal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  color: var(--paper);
+  background: #1c1a19;
+}
+
+.ms-journal-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.ms-journal-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  background: #1c1a19;
+}
+
+.ms-journal-tabs button {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--paper);
+  background: transparent;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+}
+
+.ms-journal-tabs button[aria-selected="true"] {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.ms-journal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px 18px;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.ms-card {
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #d5d1c6;
+  border-radius: 9px;
+}
+
+.ms-card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.ms-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #464b4d;
+}
+
+.ms-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ms-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #f8f5ec;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.ms-list li[data-done] {
+  background: #e6f2ec;
+  color: #1c4c3c;
+}
+
+.ms-journal .ms-btn {
+  color: var(--ink);
+  background: #e8e3d6;
+  border-color: #c2bcac;
+}
+
+.ms-journal .ms-btn-sign {
+  color: #fff;
+  background: var(--sign);
+  border-color: var(--sign);
+}
+
+.ms-journal .ms-btn-danger {
+  color: #7c1d10;
+  background: #fbe3dc;
+  border-color: #df9e92;
+}
+
+.ms-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 999px;
+  background: #e8e3d6;
+  color: var(--ink);
+}
+
+.ms-badge-ok {
+  background: var(--sign);
+  color: #fff;
+}
+
+.ms-album-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ms-photo-tile {
+  padding: 8px;
+  background: #f8f5ec;
+  border: 1px solid #d5d1c6;
+  border-radius: 8px;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  font-size: 12.5px;
+}
+
+.ms-photo-done {
+  background: #eef6f2;
+  border-color: #9dc8b6;
+}
+
+.ms-photo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ms-photo-time {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sign);
+  white-space: nowrap;
+}
+
+.ms-photo-thumb {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 5px;
+  overflow: hidden;
+  display: block;
+  width: 100%;
+}
+
+.ms-photo-tile img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 5px;
+  display: block;
+}
+
+.ms-photo-placeholder {
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 11.5px;
+  color: #545a5c;
+  background: #e8e3d6;
+  border-radius: 5px;
+}
+
+.ms-lightbox {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ms-lightbox img {
+  width: 100%;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+}
+
+.ms-lightbox-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ---- M6: Subtle centered camera viewfinder (pointer-events: none, clear of HUD/wallet) ---- */
+.ms-viewfinder {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(360px, 52vw);
+  height: min(210px, 42vh);
+  pointer-events: none;
+}
+
+.ms-vf-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid rgb(255 255 255 / 0.72);
+  filter: drop-shadow(0 1px 4px rgb(0 0 0 / 0.6));
+  transition: border-color 140ms ease;
+}
+
+.ms-viewfinder-ready .ms-vf-corner {
+  border-color: #26d4b8;
+}
+
+.ms-vf-tl { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+.ms-vf-tr { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+.ms-vf-bl { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+.ms-vf-br { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+
+.ms-vf-pill {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  translate: -50% 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #fff;
+  background: rgb(20 24 26 / 0.78);
+  border: 1px solid rgb(255 255 255 / 0.3);
+}
+
+.ms-viewfinder-ready .ms-vf-pill {
+  background: rgb(12 122 99 / 0.9);
+  border-color: rgb(255 255 255 / 0.65);
+}
+
+.ms-flash {
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 0.55);
+  pointer-events: none;
+}
+
+/* ---- M7: Cutscene Overlay (thin letterbox bars, z-index 2, leaves top-right wallet uncovered!) ---- */
+.ms-film {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  color: var(--paper);
+}
+
+.ms-film button {
+  pointer-events: auto;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ms-film-bar {
+  position: absolute;
+  left: 0;
+  height: clamp(22px, 4.5vh, 42px);
+  background: rgb(10 12 14 / 0.9);
+  pointer-events: none;
+}
+
+/* Top bar leaves top-right wallet ("Testnet, not real money") completely clear */
+.ms-film-bar-top {
+  top: 0;
+  width: min(62vw, calc(100vw - 290px));
+  border-bottom-right-radius: 10px;
+}
+
+.ms-film-bar-bottom {
+  bottom: 0;
+  right: 0;
+}
+
+.ms-film-skip {
+  position: absolute;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  min-height: 44px;
+  min-width: 158px;
+  padding: 8px 16px;
+  overflow: hidden;
+  border-radius: 9px;
+  border: 1.5px solid rgb(255 255 255 / 0.45);
+  background: rgb(20 24 28 / 0.85);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  user-select: none;
+  touch-action: none;
+}
+
+.ms-film-skip-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--amber);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.ms-film-skip-label {
+  position: relative;
+  z-index: 1;
+}
+
+.ms-film-sub {
+  position: absolute;
+  left: 50%;
+  bottom: calc(56px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  max-width: min(640px, calc(100vw - 36px));
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: rgb(14 17 20 / 0.82);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  text-align: center;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+.ms-film-sub-raised {
+  bottom: calc(168px + env(safe-area-inset-bottom));
+}
+
+.ms-film-speaker {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 3px;
+}
+
+.ms-film-line {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.38;
+  color: #fff;
+}
+
+.ms-film-picker {
+  position: absolute;
+  left: 50%;
+  bottom: calc(58px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: min(740px, calc(100vw - 32px));
+  pointer-events: auto;
+}
+
+.ms-film-card {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgb(20 24 28 / 0.88);
+  border: 1.5px solid rgb(255 255 255 / 0.25);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.ms-film-card-active {
+  background: rgb(26 32 38 / 0.96);
+  border-color: var(--amber);
+}
+
+.ms-film-card-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+}
+
+.ms-film-card-preview strong {
+  display: block;
+  font-size: 14px;
+}
+
+.ms-film-card-preview small {
+  display: block;
+  font-size: 12px;
+  color: rgb(245 242 234 / 0.78);
+}
+
+.ms-film-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ms-film-confirm {
+  width: 100%;
+  min-height: 44px;
+}
+
+@media (max-height: 520px) and (min-width: 560px) {
+  .ms-film-bar {
+    height: 18px;
+  }
+  .ms-film-sub {
+    bottom: calc(46px + env(safe-area-inset-bottom));
+    padding: 7px 14px;
+  }
+  .ms-film-sub-raised {
+    bottom: calc(134px + env(safe-area-inset-bottom));
+  }
+  .ms-film-line {
+    font-size: 14px;
+  }
+  .ms-film-picker {
+    bottom: calc(44px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .ms-film-card {
+    padding: 6px 8px;
+  }
+}
+
+/* ---- Landscape phone (844x390) & coarse touch layout ---- */
+@media (max-height: 520px) and (min-width: 560px) {
+  .ms-tracker {
+    left: calc(108px + env(safe-area-inset-left));
+    bottom: auto;
+    top: calc(10px + env(safe-area-inset-top));
+    width: min(210px, 28vw);
+    padding: 6px 9px;
+  }
+  .ms-tracker-title {
+    font-size: 13px;
+  }
+  .ms-tracker-detail {
+    display: none;
+  }
+  .ms-tracker-bar {
+    margin-top: 6px;
+    gap: 6px;
+  }
+  .ms-tracker .ms-btn {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .ms-action {
+    bottom: calc(108px + env(safe-area-inset-bottom));
+    min-height: 44px;
+    padding: 9px 16px;
+    font-size: 15px;
+  }
+  .ms-dialog {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    max-height: 76dvh;
+    padding: 12px 16px;
+  }
+  .ms-dialog-text {
+    font-size: 15px;
+  }
+  .ms-journal {
+    top: calc(10px + env(safe-area-inset-top));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: min(390px, 56vw);
+  }
+  .ms-toast {
+    top: calc(74px + env(safe-area-inset-top));
+    font-size: 13.5px;
+    padding: 7px 14px;
+  }
+}
+
+@media (pointer: coarse) and (min-height: 521px) {
+  /* Keep clear of touch stick on bottom-left */
+  .ms-tracker {
+    bottom: calc(156px + env(safe-area-inset-bottom));
+  }
+  .ms-action {
+    bottom: calc(156px + env(safe-area-inset-bottom));
+  }
+}
