@@ -372,6 +372,82 @@ def young_tree(name, seed, tile, tiles=None):
     return tree(name, seed, stands(1.9, 0.02, 0.03, a), stems, 0.085, tile, (190, 0.82), (56, 1.4), tip=0.008, flare=0.3, tone=0.85, reach=1.2, kill=0.34, step=0.22, per=90, tiles=tiles)
 
 
+def crown(seed, count, low, high, wide, fat, tall=0.78):
+    """Great limbs that rise like the ribs of a vase, each into its own heads of leaves."""
+    r = random.Random(seed)
+    stems = []
+    for k in range(count):
+        a = k * 2.4 + r.uniform(-0.3, 0.3)
+        t = (k + 0.5) / count
+        far, z = wide * (1 - 0.72 * t ** 1.4), low + (high - low) * t ** 0.85
+        side = [(r.uniform(0.42, 0.55), on(a + r.uniform(0.45, 0.75), far * r.uniform(1.0, 1.25), z - r.uniform(0.4, 1.4)), fat * 0.85, fat * tall * 0.8)]
+        if k % 2 == 0:
+            side.append((r.uniform(0.58, 0.7), on(a - r.uniform(0.5, 0.8), far * r.uniform(0.75, 1.05), z + r.uniform(0.2, 1.3)), fat * 0.8, fat * tall * 0.8))
+        stems.append((min(3, k % 4), (on(a, far, z), fat, fat * tall, side)))
+    return stems
+
+
+def mahogany():
+    """The old shade trees of Jalan Semeru and the north of Ijen: a dark straight trunk, limbs
+    like a vase from four metres up, and a high dome of many round heads."""
+    return tree("mahogany", 41, stands(4.4, 0.02, 0.05, 1.2), crown(4, 9, 8.8, 15.4, 4.9, 2.1), 0.42, "street", (980, 1.35), (190, 2.7), flare=0.8, tone=0.58, wind=0.06, reach=2.1, kill=0.55, step=0.34, per=34)
+
+
+def bare_tree():
+    """The same trees at the end of the dry months: every branch shows, with leaves left in tufts."""
+    return tree("bare", 47, stands(3.6, 0.03, 0.07, 0.4), crown(9, 8, 8.4, 15.0, 5.2, 2.1), 0.4, "street", (210, 0.95), (90, 1.5), tip=0.013, flare=0.8, tone=0.66, wind=0.075, reach=2.1, kill=0.5, step=0.34, per=44, sides=((12, 8, 5, 3), (6, 4, 3, 3)))
+
+
+def round_tree():
+    """Dark and dense as a ball, on a short trunk: in front of shops and along Jalan Bromo."""
+    stems = [(k % 3, (on(k * 2.4, 1.5 * (1 - 0.5 * k / 7), 3.5 + 2.6 * k / 7), 1.35, 1.15, [])) for k in range(8)]
+    return tree("round", 53, stands(2.1, 0.02, 0.03, 2), stems, 0.16, "street", (520, 0.86), (110, 1.6), flare=0.4, tone=0.62, reach=1.4, kill=0.38, step=0.24, per=60)
+
+
+def spire(name, seed, high, trunk, tiers, outline, droop, tile, size, tone, low_count, loose=0.0):
+    """A mast with level after level of boughs, shorter towards the top."""
+    objects = []
+    for suffix, sides, share, grow_ in (("", 9, 1.0, 1.0), ("-low", 5, low_count, 1.75)):
+        r = random.Random(seed)
+        w, c = Wood(), Cards()
+        line = [(0.02 * math.sin(y * 0.6), 0.02 * math.sin(y * 0.45 + 1), y) for y in np.linspace(-0.2, high, 14)]
+        w.tube(line, [trunk * (1 - 0.94 * k / 13) + 0.008 for k in range(14)], sides, 0.4, seed, tone, 0.9)
+        for k in range(tiers):
+            t = k / (tiers - 1)
+            y = high * (0.13 + 0.85 * t ** 0.92)
+            far = outline(t) * (0.82 + 0.36 * r.random()) + 0.16
+            arms = max(3, round((7 - 3 * t) * (1 if suffix == "" else 0.75)))
+            turn = r.uniform(0, 6.28)
+            for j in range(arms):
+                a = turn + j * 6.283 / arms + r.uniform(-0.2, 0.2)
+                out = Vector((math.cos(a), math.sin(a), 0))
+                own = far * r.uniform(0.75, 1.12)
+                # Boughs leave the stem at their own height, and no level is quite level.
+                foot = Vector((0, 0, y + r.uniform(-loose, loose)))
+                tip = foot + out * own + Vector((0, 0, -droop * own + r.uniform(-loose, loose) * 0.8))
+                if suffix == "" and own > 0.7:
+                    w.tube([foot, foot.lerp(tip, 0.5) + Vector((0, 0, own * 0.06)), tip], [0.03 + 0.012 * own, 0.022, 0.008], 3, 0, seed + k, tone)
+                n = max(1, round(own / (size * 0.55) * share))
+                for q in range(n):
+                    u = (q + 0.75) / n
+                    at = foot.lerp(tip, u) + Vector((r.uniform(-0.12, 0.12), r.uniform(-0.12, 0.12), r.uniform(-0.08, 0.08)))
+                    face = (Vector((0, 0, 1)) + out * 0.35 + Vector((r.uniform(-0.3, 0.3), r.uniform(-0.3, 0.3), 0))).normalized()
+                    c.card(at, out + Vector((r.uniform(-0.45, 0.45), r.uniform(-0.45, 0.45), -droop * 0.8)), face, size * grow_ * r.uniform(0.8, 1.15) * (1 - 0.3 * t), tile, (0.42 + 0.58 * u) * r.uniform(0.8, 1.06), lambda p, out=out: (out * 0.8 + Vector((0, 0, 0.55))).normalized(), 0.14)
+        objects += [w.object(f"{name}{suffix}-wood", BARK), c.object(f"{name}{suffix}-leaves", BOUGHS)]
+    print(name, "high", high, "triangles", {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objects})
+    return objects
+
+
+def pine():
+    """The layered dark tree where Semeru meets Ijen, and on the islands there."""
+    return spire("pine", 61, 14.5, 0.24, 30, lambda t: 2.9 * min(1, 0.55 + t * 3) * (1 - t) ** 0.75, 0.22, "rain", 1.3, 0.62, 0.5, 0.32)
+
+
+def pillar():
+    """The slim green pillars of Jalan Dempo and the museum: long leaves that hang close to the stem."""
+    return spire("pillar", 67, 9.8, 0.13, 34, lambda t: 0.85 * math.sin(math.pi * min(1, 0.18 + 0.82 * t)) ** 0.7, 1.1, "street", 0.95, 0.66, 0.5, 0.15)
+
+
 def fig():
     r = random.Random(9)
 
@@ -473,15 +549,15 @@ def coco():
 def palm():
     r = random.Random(11)
     objects = []
-    tall = 11.4
+    tall = 13.2
     for suffix, sides, count, parts in (("", 14, 19, 9), ("-low", 6, 13, 4)):
         w = Wood()
         # Smooth and grey, a little swollen halfway, then the green shaft.
-        profile = [(-0.15, 0.37), (0.12, 0.34), (0.6, 0.27), (1.8, 0.225), (4.0, 0.235), (6.2, 0.25), (8.4, 0.22), (10.2, 0.175), (tall, 0.155)]
-        w.tube([(0.012 * y * math.sin(y * 0.3), 0, y) for y, _ in profile], [q for _, q in profile], sides, 0, 1, 1.0, 1.5)
+        profile = [(-0.15, 0.37), (0.12, 0.34), (0.6, 0.27), (1.8, 0.225), (4.0, 0.235), (6.2, 0.25), (8.8, 0.225), (11.6, 0.18), (tall, 0.155)]
+        w.tube([(0.03 * y * math.sin(y * 0.19), 0, y) for y, _ in profile], [q for _, q in profile], sides, 0, 1, 1.0, 1.5)
         objects.append(w.object(f"palm{suffix}-wood", PALM))
         c = Cards()
-        top = Vector((0.012 * tall * math.sin(tall * 0.3), 0, tall))
+        top = Vector((0.03 * tall * math.sin(tall * 0.19), 0, tall))
         shaft = [(0.0, 0.17), (0.25, 0.19), (1.0, 0.15), (1.7, 0.09)]
         n = 10 if suffix == "" else 5
         base = len(c.verts)
@@ -498,25 +574,29 @@ def palm():
             for j in range(n):
                 a = base + i * (n + 1) + j
                 c.faces.append((a, a + 1, a + n + 2, a + n + 1))
-        fronds(c, top + Vector((0, 0, 1.55)), r, count, parts, 1.42, 1.62, (3.5, 4.1), 1.15)
+        fronds(c, top + Vector((0, 0, 1.55)), r, count, parts, 1.42, 1.62, (3.0, 3.6), 1.2)
         objects.append(c.object(f"palm{suffix}-leaves", BOUGHS))
     print("palm", {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objects})
     return objects
 
 
 BOUGHS, BARK, PALM = leaf_look("boughs"), bark_look("bark"), bark_look("palm", (0.42, 0.4, 0.36, 1))
-MAKE = {"rain": rain_tree, "street": street_tree, "tall": tall_tree, "slim": slim_tree, "young": lambda: young_tree("young", 21, "street"), "blossom": lambda: young_tree("blossom", 25, "blossom", lambda r, t: "blossom" if r.random() < 0.86 else "street"), "fig": fig, "banyan": banyan, "coco": coco, "palm": palm}
-built = {name: make() for name, make in MAKE.items()}
-export("trees")
+MAKE = {"rain": rain_tree, "street": street_tree, "tall": tall_tree, "slim": slim_tree, "young": lambda: young_tree("young", 21, "street"), "blossom": lambda: young_tree("blossom", 25, "blossom", lambda r, t: "blossom" if r.random() < 0.86 else "street"), "fig": fig, "banyan": banyan, "coco": coco, "palm": palm, "mahogany": mahogany, "bare": bare_tree, "round": round_tree, "pine": pine, "pillar": pillar}
+ONLY = os.environ.get("ONLY", "").split(",") if os.environ.get("ONLY") else list(MAKE)
+built = {name: make() for name, make in MAKE.items() if name in ONLY}
+if len(ONLY) == len(MAKE):
+    export("trees")
 if "preview" in WHAT:
-    for file, row in (("trees-preview", (("street", 9), ("tall", 13), ("slim", 7), ("rain", 21), ("banyan", 14))), ("trees-preview-2", (("young", 6), ("blossom", 6), ("fig", 14), ("coco", 9), ("palm", 9)))):
+    for file, row in (("trees-preview", (("street", 9), ("tall", 13), ("slim", 7), ("rain", 21), ("banyan", 14))), ("trees-preview-2", (("young", 6), ("blossom", 6), ("fig", 14), ("coco", 9), ("palm", 9))), ("trees-preview-3", (("mahogany", 15), ("round", 7), ("pine", 9), ("pillar", 5), ("palm", 9)))):
         for parts in built.values():
             for o in parts:
                 o.hide_render = True
         x = -sum(w for _, w in row) / 2
+        if not all(name in built for name, _ in row):
+            continue
         for name, wide in row:
             for i, o in enumerate(built[name]):
                 o.hide_render = False
                 o.location = (x + wide / 2 + (2 if i > 1 else 0), 60 if i > 1 else 0, 0)
             x += wide
-        daylight(file, (0, -46, 2.6), 96, 30 if file == "trees-preview" else 40, (1900, 700), 16)
+        daylight(file, (0, -46, 2.6), 96 if file != "trees-preview-3" else 99, 30 if file != "trees-preview-2" else 40, (1900, 700), 16)

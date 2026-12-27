@@ -16,6 +16,8 @@ const away = new Float32Array(wide * high);
 for (let j = 0; j < high; j++) {
   for (let i = 0; i < wide; i++) {
     const [x, z] = [BOUNDS.x0 + i * CELL, BOUNDS.z0 + j * CELL];
+    // North of Oro-oro Dowo the map has nothing yet.
+    if (x < -960 && z < 470) continue;
     away[j * wide + i] = roadDistance(x, z) > 4.6 && Math.hypot(x, z) > 60 && !town.blocked(x, z, 1.2) ? 1e6 : 0;
   }
 }

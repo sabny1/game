@@ -18,6 +18,8 @@ export const LEVELS: readonly Level[] = [
   { sharp: 0.85, effects: true, samples: 2, shadowEvery: 3, reach: 0.8, mirrorEvery: 8 },
   { sharp: 0.8, effects: false, samples: 2, shadowEvery: 4, reach: 0.65, mirrorEvery: 12 },
   { sharp: 0.62, effects: false, samples: 0, shadowEvery: 8, reach: 0.5, mirrorEvery: 20 },
+  // For graphics that cannot keep up at all: what is near stays whole, the far end of the street goes first.
+  { sharp: 0.5, effects: false, samples: 0, shadowEvery: 10, reach: 0.36, mirrorEvery: 30 },
 ];
 const MEMORY = "mampir.level";
 const remembered = () => {
@@ -45,6 +47,10 @@ export function createPace(start: number) {
   return {
     get level() {
       return level;
+    },
+    /** Begins at least this simple. */
+    ease(least: number) {
+      level = Math.max(level, least);
     },
     /** Call it every frame. True when the level just changed. */
     step(delta: number): boolean {
@@ -75,6 +81,21 @@ export function createPace(start: number) {
 export const pace = createPace(remembered());
 /** What the picture may cost right now. */
 export const quality: Level = { ...LEVELS[pace.level]! };
+/**
+ * On a first visit the name of the graphics card says enough to skip the worst seconds.
+ * A card that can do more climbs back up by itself.
+ */
+export const firstLevel = (card: string) => (/intel|swiftshader|basic render|mali-[gt]?[1-6]\d\b|adreno \(tm\) [1-6]\d\d|powervr/i.test(card) && !/arc/i.test(card) ? 3 : 0);
+export function guessLevel(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  try {
+    if (localStorage.getItem(MEMORY) !== null) return;
+  } catch {
+    // Not allowed to remember: guess every time.
+  }
+  const names = gl.getExtension("WEBGL_debug_renderer_info");
+  pace.ease(firstLevel(String(gl.getParameter(names?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))));
+  Object.assign(quality, LEVELS[pace.level]!);
+}
 export function applyLevel() {
   Object.assign(quality, LEVELS[pace.level]!);
   try {

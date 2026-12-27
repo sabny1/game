@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ACTOR_MODELS, createActorMaterial, together, useActorShapes } from "./actors.ts";
 import { inYard } from "./cafe.ts";
@@ -49,6 +49,8 @@ export function createHerd(near: THREE.BufferGeometry, far: THREE.BufferGeometry
   };
 }
 
+/** Seconds between two looks around. Reacting takes people far longer. */
+const LOOK = 0.045;
 const matrix = new THREE.Matrix4();
 const euler = new THREE.Euler();
 
@@ -71,6 +73,7 @@ export function Traffic() {
     live.vehicles = cars.map(({ body }) => body);
     live.traffic = cars;
   }, [cars]);
+  const sinceLook = useRef(LOOK);
   /** Drivers stop for the scooter, and for anyone on foot in the road. */
   const player = useMemo((): Obstacle => ({ x: 0, z: 0, heading: 0, halfWidth: 0.4, halfLength: 0.9 }), []);
 
@@ -83,7 +86,10 @@ export function Traffic() {
     const inTown = mode === "walking" || mode === "riding" || mode === "driving";
     // The car stays wherever the player left it, for as long as they like. Drivers go round it.
     const left = mode !== "driving" && !inYard(live.car) ? [bodyOf(live.car)] : [];
-    stepTraffic(cars, inTown ? [player, ...live.onRoad, ...live.blocks] : [...live.onRoad, ...live.blocks], clock.elapsedTime, dt, { strips: live.strips, detours: [...live.detours, ...left] });
+    sinceLook.current += dt;
+    const look = sinceLook.current >= LOOK;
+    stepTraffic(cars, inTown ? [player, ...live.onRoad, ...live.blocks] : [...live.onRoad, ...live.blocks], clock.elapsedTime, dt, { strips: live.strips, detours: [...live.detours, ...left] }, look);
+    if (look) sinceLook.current = 0;
     for (const herd of herds) herd.begin();
     cars.forEach(({ body, model, speed, distance, off }, index) => {
       if (off) return;

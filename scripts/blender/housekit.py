@@ -209,14 +209,14 @@ class House:
                 self.part.box(a, c, -0.3, b, c + 0.45, -0.16, frame, "b")
         return self.up(high, y)
 
-    def open(self, high, n=2, post=None, x0=None, x1=None, y=None, back="#2b2623", head=0.4, lit=True, width=0.3):
+    def open(self, high, n=2, post=None, x0=None, x1=None, y=None, back="#5a5048", head=0.4, lit=True, width=0.3):
         """A dark room open to the street, with a counter and lamps."""
         for k, (a, c, b, d) in enumerate(self.bays(high, n, post, x0, x1, y, head=head, width=width)):
             z = -3.0
             self.part.quad([(a, c, z), (b, c, z), (b, d, z), (a, d, z)], room(back))
             self.part.quad([(a, d, 0), (a, d, z), (b, d, z), (b, d, 0)], room(shade(back, 1.3)))
-            self.part.quad([(a, c, z), (a, d, z), (a, d, 0), (a, c, 0)][::-1], room(shade(back, 1.15)))
-            self.part.quad([(b, c, 0), (b, d, 0), (b, d, z), (b, c, z)][::-1], room(shade(back, 1.15)))
+            self.part.quad([(a, c, z), (a, d, z), (a, d, 0), (a, c, 0)], room(shade(back, 1.15)))
+            self.part.quad([(b, c, 0), (b, d, 0), (b, d, z), (b, c, z)], room(shade(back, 1.15)))
             self.part.quad([(a, c, 0), (b, c, 0), (b, c, z), (a, c, z)], room("#8d867b"))
             if b - a > 0.9:
                 worn.furnish(self, a, c, b, d, z, room, shade, back, k)

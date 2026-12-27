@@ -89,7 +89,8 @@ async function buildActors(sources, output, distant) {
       for (const primitive of mesh.listPrimitives()) {
         const material = primitive.getMaterial();
         const name = material.getName();
-        const [red, green, blue] = material.getBaseColorFactor();
+        if (distant?.hide?.test(name)) continue;
+        const [red, green, blue] = distant?.paint?.[name] ?? material.getBaseColorFactor();
         const kind = name === "paint" ? 4 : name === "headlight" || name === "taillight" ? 2 : 0;
         const position = primitive.getAttribute("POSITION");
         const normal = primitive.getAttribute("NORMAL");
@@ -116,7 +117,7 @@ async function buildActors(sources, output, distant) {
         scene.addChild(target.createNode(name).setMesh(target.createMesh(name).addPrimitive(primitive)));
         report.push(`${name} ${primitive.getIndices().getCount() / 3}`);
       };
-      build(node.getName(), distant?.near);
+      if (!distant?.apart?.test(node.getName())) build(node.getName(), distant?.near);
       if (distant) build(`${node.getName()}-far`, distant.far);
     }
   }
@@ -337,7 +338,7 @@ async function buildPlaces(files, out) {
   const target = new Document();
   const buffer = target.createBuffer();
   const scene = target.createScene();
-  const kinds = ["wall", "roof", "shine", "small"];
+  const kinds = ["wall", "roof", "shine", "small", "fresh", "small-fresh"];
   const materials = Object.fromEntries(kinds.map((name) => [name, target.createMaterial(name)]));
   let seed = 7;
   const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -370,10 +371,14 @@ async function buildPlaces(files, out) {
         }
       }
       delete parts.last;
+      // Along the avenue walls are kept in good paint; the old row on Slamet Riyadi is not.
+      if (file === "avenue" && !["avenue-old", "avenue-site"].includes(node.getName())) {
+        for (const [from, to] of [["wall", "fresh"], ["small", "small-fresh"]]) if (parts[from]) [parts[to], parts[from]] = [parts[from], undefined];
+      }
       nodes.push([node.getName(), parts]);
     }
   }
-  for (const [, parts] of nodes) if (parts.wall) parts.wall = split(parts.wall, 10, 2.3);
+  for (const [name, parts] of nodes) for (const kind of ["wall", "fresh"]) if (parts[kind]) parts[kind] = split(parts[kind], 10, name === "stadium" ? 5 : 2.3);
   const every = nodes.flatMap(([, parts]) => kinds.flatMap((kind) => parts[kind] ? [parts[kind]] : []));
   const spots = new Float32Array(every.reduce((sum, list) => sum + (list.length / 10) * 6, 0));
   let at = 0;
@@ -411,15 +416,27 @@ async function buildPlaces(files, out) {
   console.log(size(`${MODELS}/${out}.glb`));
 }
 
-/** The workshop of the missions, from scripts/blender/workshop.py. */
-async function buildWorkshop() {
-  const document = await io.read(`${ACTORS}/workshop/workshop.glb`);
+/** A model that keeps its materials by name, for a scene that knows what to do with them. */
+async function buildNamed(from, to, simplify, only, lighter) {
+  const document = await io.read(`${ACTORS}/${from}`);
+  if (only) for (const node of document.getRoot().listNodes()) if (!only.test(node.getName())) node.dispose();
   await document.transform(dedup(), weld());
-  for (const mesh of document.getRoot().listMeshes()) for (const primitive of mesh.listPrimitives()) simplifyPrimitive(primitive, { simplifier: MeshoptSimplifier, ratio: 0.45, error: 0.0004 });
+  for (const mesh of document.getRoot().listMeshes()) for (const primitive of mesh.listPrimitives()) simplifyPrimitive(primitive, { simplifier: MeshoptSimplifier, ...(typeof simplify === "function" ? simplify(mesh.getName()) : simplify) });
+  // The same again with fewer corners, under another name, for things that stand about by the hundred.
+  if (lighter)
+    for (const node of document.getRoot().listNodes().filter((node) => node.getMesh() && lighter.of.test(node.getName()))) {
+      const mesh = document.createMesh(`${node.getName()}-${lighter.name}`);
+      for (const primitive of node.getMesh().listPrimitives()) {
+        const copy = primitive.clone().setIndices(primitive.getIndices().clone());
+        simplifyPrimitive(copy, { simplifier: MeshoptSimplifier, ratio: lighter.ratio, error: lighter.error });
+        mesh.addPrimitive(copy);
+      }
+      document.getRoot().listScenes()[0].addChild(document.createNode(mesh.getName()).setMesh(mesh));
+    }
   await document.transform(prune({ keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: "medium" }));
-  await io.write(`${MODELS}/workshop.glb`, document);
+  await io.write(`${MODELS}/${to}`, document);
   const triangles = (mesh) => mesh.listPrimitives().reduce((sum, p) => sum + p.getIndices().getCount() / 3, 0);
-  console.log(size(`${MODELS}/workshop.glb`), document.getRoot().listMeshes().map((m) => `${m.getName()} ${triangles(m)}`).join(", "));
+  console.log(size(`${MODELS}/${to}`), document.getRoot().listMeshes().map((m) => `${m.getName()} ${triangles(m)}`).join(", "));
 }
 
 /** The museum, from scripts/blender/museum.py. Loaded only on the way there. */
@@ -445,14 +462,21 @@ async function buildMuseum() {
 const jobs = {
   museum: buildMuseum,
   malang: buildLandmarks,
-  places: () => buildPlaces(["ring", "row"], "places"),
-  workshop: buildWorkshop,
+  places: () => buildPlaces(["ring", "row", "avenue"], "places"),
+  // From scripts/blender/workshop.py, for the missions.
+  workshop: () => buildNamed("workshop/workshop.glb", "workshop.glb", { ratio: 0.45, error: 0.0004 }),
   kampung: () => buildPlaces(["kampung"], "kampung"),
   actors: async () => {
     await buildVehicles(io, `${MODELS}/vehicles.glb`);
   },
   kayutangan: () => buildActors([`${ACTORS}/kayutangan/kayutangan.glb`], "kayutangan", { near: { ratio: 1, error: 0.0001 }, far: { ratio: 0.16, error: 0.03 } }),
   gardens: () => buildActors([`${ACTORS}/gardens/gardens.glb`], "gardens", { near: { ratio: 1, error: 0.0001 }, far: { ratio: 0.2, error: 0.03 } }),
+  station: () =>
+    Promise.all([
+      buildActors([`${ACTORS}/station/station.glb`], "station", { near: { ratio: 1, error: 0.0001 }, far: { ratio: 0.1, error: 0.04 }, apart: /petrol|battery|fridge/, hide: /^ceiling$/, paint: { "roof-core": [0.5, 0.495, 0.475] } }),
+      buildNamed("station/station.glb", "station-near.glb", { ratio: 0.6, error: 0.0002 }, /petrol|battery|fridge/),
+    ]),
+  goods: () => buildNamed("goods/goods.glb", "goods.glb", (name) => (/^(tempe|cassava|rings|peanuts|noodles)-fill/.test(name) ? { ratio: 0.16, error: 0.02 } : { ratio: 0.5, error: 0.002 }), null, { of: /^[a-z]+$/, name: "shelf", ratio: 0.16, error: 0.02 }),
   life: () => buildActors([`${ACTORS}/life/life.glb`], "life", { near: { ratio: 1, error: 0.0001 }, far: { ratio: 0.2, error: 0.03 } }),
   townsfolk: () => buildPeople(PEOPLE, "townsfolk", { drape: true }),
   people: () => Promise.all([jobs.townsfolk(), buildPeople(["barista"], "cast"), buildPeople(["self", "own-top", "own-bottom"], "player", { far: null }), buildPeople(WARDROBE, "wardrobe", { far: null, rack: WARDROBE })]),

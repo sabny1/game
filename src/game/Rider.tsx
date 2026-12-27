@@ -1,3 +1,8 @@
+import { vigour } from "./condition.ts";
+import { stepDrape } from "./drape.ts";
+import { feel } from "./feel.ts";
+import { graspOf, hands, stepHands } from "./hands.ts";
+import { gripOn, TWIN } from "./vehicles.ts";
 import { pace, quality } from "./pace.ts";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -110,6 +115,9 @@ function drawDial(ctx: CanvasRenderingContext2D, kmh: number) {
   ctx.fill();
 }
 
+/** No key counts while the hands lead the feet. */
+const LED = { steer: 0, side: 0, gas: false, brake: false, run: false, jump: false, led: true };
+
 export function Rider() {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const size = useThree((state) => state.size);
@@ -174,13 +182,13 @@ export function Rider() {
       const others = [...vehicles, ownThings()[0]!, ...live.solids, ...live.barriers];
       along = parts.steps.run(delta, (each) => {
         parts.own.car.keep(car);
-        stepCar(car, controls, others, each);
+        stepCar(car, controls, others, each, gripOn(feel.surface, feel.wet, car.spec.slick));
       });
     } else if (mode === "riding") {
       const others = [...vehicles, ownThings()[1]!, ...live.solids, ...live.barriers];
       along = parts.steps.run(delta, (each) => {
         parts.own.ride.keep(ride);
-        stepRide(ride, controls, others, each);
+        stepRide(ride, controls, others, each, gripOn(feel.surface, feel.wet, TWIN.slick));
       });
     } else if (mode === "walking") {
       // Turning the view belongs to the picture, not to the steps, so that it is as smooth as the screen.
@@ -194,7 +202,8 @@ export function Rider() {
         const { board, sat } = live;
         parts.own.walker.keep(walker);
         if (sat) return;
-        if (!board) return stepWalk(walker, { ...controls, steer: 0 }, walls, movers, posts, each);
+        if (!board && stepHands(walker, each)) return stepWalk(walker, LED, walls, movers, posts, each);
+        if (!board) return stepWalk(walker, { ...controls, steer: 0 }, walls, movers, posts, each, vigour(feel));
         const go = stepBoard(board, walker, each);
         if (go) return void Object.assign(walker, go, { x: walker.x + go.vx * each, z: walker.z + go.vz * each, facing: Math.atan2(-go.vx, -go.vz) });
         const { x, z, heading } = rootOf({ into: board.into, stage: stageAt(board.into, board.along, board.flip, { side: board.side }), place: board.place, done: false });
@@ -242,7 +251,8 @@ export function Rider() {
       const resting = carried?.into === "seat";
       if (carried && !carried.done) Object.assign(me, rootOf(carried), { lift: 0 });
       const wants = !fitting && !sat && (board ? board.path.length > 0 : controls.gas || controls.brake || Boolean(controls.side));
-      stepMotion(motion, { speed: carried ? 0 : paceOf(walker), wants: wants && !carried, lift: walker.lift, rise: walker.rise, pivot: walker.pivot, boarding: carried && !carried.done ? (board?.way ?? null) : null, seated: Boolean(carried?.done), resting }, dt);
+      stepMotion(motion, { speed: carried ? 0 : paceOf(walker), wants: wants && !carried, lift: walker.lift, rise: walker.rise, pivot: walker.pivot, coil: Boolean(walker.coil || controls.ready), boarding: carried && !carried.done ? (board?.way ?? null) : null, seated: Boolean(carried?.done), resting, social: feel.social }, dt);
+      if (motion.over) feel.social = null;
       const root = carried ? rootOf(carried) : { x: me.x, z: me.z, heading: fitting ? DISTRO.facing - Math.PI / 2 + live.fitting.turn : walker.facing };
       const lift = carried ? 0 : me.lift;
       const [fromX, fromZ, fromLift] = [parts.last.x, parts.last.z, parts.last.y];
@@ -250,6 +260,8 @@ export function Rider() {
       const pieces = near ? Math.max(1, Math.ceil(Math.min(delta, 0.2) / FINE)) : 1;
       const storey = carried?.done ? 0 : walker.storey;
       const floorAt = (x: number, z: number) => groundAt({ x, z, storey });
+      hands.things = [null, null];
+      const grasp = !carried && !fitting ? graspOf({ x: root.x, z: root.z, yaw: body.root.yaw }, floorAt(root.x, root.z)) : null;
       for (let i = 1; i <= pieces; i++) {
         const t = i / pieces;
         stepBody(
@@ -258,12 +270,14 @@ export function Rider() {
             x: near ? fromX + (root.x - fromX) * t : root.x, z: near ? fromZ + (root.z - fromZ) * t : root.z, lift: near ? fromLift + (lift - fromLift) * t : lift,
             vx: carried ? 0 : walker.vx, vz: carried ? 0 : walker.vz, rise: walker.rise, wants, tall, broad, state: motion.state, since: motion.since, steady: fitting, facing: root.heading,
             stage: carried?.stage ?? null,
+            ...grasp,
             seated: carried?.done ? (carried.into === "car" ? live.cab.carFloor : live.cab.rideFloor) : null,
           },
           floorAt,
           Math.min(delta, 0.2) / pieces,
         );
       }
+      stepDrape(body, Math.min(delta, 0.2));
       parts.last.set(root.x, lift, root.z);
       if (board && isDone(board)) sitDown();
     } else {

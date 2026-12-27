@@ -8,11 +8,31 @@ import { hourNow } from "./clock.ts";
 import { quality } from "./pace.ts";
 import { isLowPower, useWorld } from "./world.ts";
 
-const PIXELS = isLowPower ? 128 : 256;
+const PIXELS = 256;
 /** Metres walked, or hours passed, before windows need a new picture. */
 const STALE = { metres: 7, hours: 0.25 };
 
+/**
+ * On a phone windows only mirror the sky. Drawing the street for them would need a second
+ * version of nearly every shader, and hold the game up for seconds at its start.
+ */
 export function StreetMirror() {
+  return isLowPower ? <NoMirror /> : <Mirror />;
+}
+function NoMirror() {
+  const blank = useMemo(() => new THREE.WebGLCubeRenderTarget(1), []);
+  street.value ??= blank.texture;
+  useEffect(
+    () => () => {
+      street.value = null;
+      blank.dispose();
+    },
+    [blank],
+  );
+  return null;
+}
+
+function Mirror() {
   const gl = useThree((state) => state.gl);
   const tools = useMemo(() => {
     const make = () => new THREE.WebGLCubeRenderTarget(PIXELS, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });

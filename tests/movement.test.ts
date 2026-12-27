@@ -1,3 +1,4 @@
+import { RIYADI } from "../src/game/avenue.ts";
 import { WATER_BARRIERS, waterBarriers } from "../src/game/barriers.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -26,7 +27,7 @@ import {
 import { stepCar } from "../src/game/car.ts";
 import { createRide, type Obstacle, RIDER_RADIUS, stepRide } from "../src/game/ride.ts";
 import { overlap, planCars, stepTraffic } from "../src/game/drive.ts";
-import { createPace, LEVELS } from "../src/game/pace.ts";
+import { createPace, firstLevel, LEVELS } from "../src/game/pace.ts";
 import { fromPark, PARKS } from "../src/game/parks.ts";
 import { inChannel } from "../src/game/river.ts";
 import { canReach, createWalker, curbside, groundAt, noWalls, place, planWalls, type Steps, stepWalk, stroll as turn } from "../src/game/walk.ts";
@@ -432,7 +433,9 @@ describe("walking", () => {
     const blocked = new Set<string>();
     // Barriers stand in the middle of the road on purpose; the test after this one looks beside them.
     const wallKey = ({ ax, az, bx, bz }: { ax: number; az: number; bx: number; bz: number }) => [ax, az, bx, bz].join();
-    const dividers = new Set(waterBarriers().map(wallKey));
+    const dividers = new Set(
+      [...waterBarriers(), ...RIYADI.plastic.flatMap((row) => row.slice(1).map((b, i) => ({ ax: row[i]!.x, az: row[i]!.z, bx: b.x, bz: b.z })))].map(wallKey),
+    );
     for (const [index, { path, name }] of ROADS.entries()) {
       for (let d = 0; d < path.length; d += 3) {
         const at = path.at(d);
@@ -449,7 +452,7 @@ describe("walking", () => {
 
   it("leaves both halves of a divided road open beside its barriers", () => {
     const { solid } = planTown();
-    for (const line of WATER_BARRIERS) {
+    for (const line of [...WATER_BARRIERS, ...RIYADI.plastic]) {
       const row = createPath([...line]);
       for (let d = 0; d <= row.length; d += 1.5) {
         const at = row.at(d);
@@ -462,6 +465,15 @@ describe("walking", () => {
         for (const { x, z } of lanes) expect(solid(x, z, 0.9)).toBe(false);
       }
     }
+  });
+
+  it("starts simple on weak graphics only", () => {
+    expect(firstLevel("ANGLE (Intel, Intel(R) UHD Graphics (0x00004688) Direct3D11 vs_5_0 ps_5_0, D3D11)")).toBe(3);
+    expect(firstLevel("Mali-G57 MC2")).toBe(3);
+    expect(firstLevel("Adreno (TM) 619")).toBe(3);
+    expect(firstLevel("ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU Direct3D11)")).toBe(0);
+    expect(firstLevel("Adreno (TM) 740")).toBe(0);
+    expect(firstLevel("Apple GPU")).toBe(0);
   });
 
   it("trades picture for speed on slow machines, and takes it back on quick ones", () => {

@@ -116,3 +116,28 @@ export function toFloats(geometry: THREE.BufferGeometry, keep: string[]): THREE.
   }
   return plain;
 }
+
+/**
+ * One shape for each kind of surface in a piece of a model, in metres (packing left its scale on
+ * the nodes). Paints go into the corners, and `codeOf` into the fourth channel of the colour, so
+ * a piece takes a few draw calls. `uv` keeps the places in a picture instead of the paint.
+ */
+export function fuse<K>(node: THREE.Object3D, kindOf: (name: string) => K, codeOf: (name: string, from: THREE.MeshStandardMaterial) => number, uv = false) {
+  const lists = new Map<K, THREE.BufferGeometry[]>();
+  node.updateMatrixWorld(true);
+  node.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const from = mesh.material as THREE.MeshStandardMaterial;
+    const shape = toFloats(mesh.geometry, uv ? ["position", "normal", "uv"] : ["position", "normal"]).applyMatrix4(mesh.matrixWorld);
+    const { count } = shape.getAttribute("position");
+    const colour = new Float32Array(count * 4);
+    const { r, g, b } = uv ? { r: 1, g: 1, b: 1 } : from.color;
+    const code = codeOf(from.name, from);
+    for (let i = 0; i < count; i++) colour.set([r, g, b, code], i * 4);
+    shape.setAttribute("color", new THREE.BufferAttribute(colour, 4));
+    const kind = kindOf(from.name);
+    lists.set(kind, [...(lists.get(kind) ?? []), shape]);
+  });
+  return [...lists].map(([kind, shapes]) => [kind, mergeGeometries(shapes)!] as const);
+}

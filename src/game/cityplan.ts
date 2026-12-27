@@ -1,5 +1,6 @@
 // Works out the whole town: ground, buildings, street things and trees.
 // This takes a slow computer many seconds, so scripts/bake-city.mjs does it once and saves the result.
+import { atEntrance } from "./stations.ts";
 import * as THREE from "three";
 import { type Sign, unitsOf } from "./buildings.ts";
 import { onPlot } from "./cafe.ts";
@@ -15,6 +16,7 @@ import { lit, tubeOf } from "./neon.ts";
 import { parkPosts } from "./parkShapes.ts";
 import { LIP, planPavement } from "./pavement.ts";
 import { HALL_TREES, onRing } from "./ring.ts";
+import { RIYADI_TREES } from "./avenue.ts";
 import { GAJAH_TREES, nearGajah } from "./gajahmada.ts";
 import { streetOf } from "./streets.ts";
 import { Solids } from "./solids.ts";
@@ -339,25 +341,104 @@ export function walkGeometry(kind: "plain" | "heritage" | "avenue") {
 }
 
 const WALL_PAINT = ["#efe8d8", "#d8d0bf", "#b9a68c", "#f3f0e8", "#a9b3a4", "#c98f6e"];
+type FenceStyle = "plain" | "bars" | "pillars" | "timber" | "boards" | "tall" | "green" | "slats" | "stone" | "arcs";
+/** What stands before the houses, street by street, as the owner's photographs show it (docs/photo-notes.md). */
+const FENCED: [RegExp, FenceStyle[]][] = [
+  // South of the church low white walls with pillars and pickets, timber here and there, white boards.
+  [/Ijen/, ["pillars", "tall", "pillars", "green", "timber", "pillars", "slats", "boards"]],
+  [/Semeru|Tangkuban|Kawi|Arjun/, ["stone", "stone", "pillars", "bars"]],
+  [/Lawu|Welirang|Panderman/, ["green", "boards", "green", "bars"]],
+  [/Bromo|Batok|Buring/, ["bars", "timber", "stone", "timber"]],
+  [/Slamet Riyadi|Suprapto/, ["arcs", "pillars", "boards", "arcs"]],
+  [/Guntur|Merbabu|Pahlawan|Balapan|Wilis|Retawu|Jl\. Taman|Gede|Jakarta/, ["tall", "slats", "green", "pillars", "stone"]],
+];
+const FENCE_AT: FenceStyle[] = ["plain", "bars", "bars"];
+function fenceStyle(x: number, z: number, plot: number): FenceStyle {
+  const name = nearestRoad({ x, z }, 0).road.name;
+  const styles = FENCED.find(([street]) => street.test(name))?.[1] ?? FENCE_AT;
+  return styles[(plot * 5 + (plot >> 3)) % styles.length]!;
+}
 
-/** Garden walls along the pavement: solid, or low with iron bars on top. */
+/** Garden walls along the pavement, one kind for each house. */
 export function planWallsAndBars({ fences }: Town) {
   const walls = new Solids();
   const bars = new Solids();
   for (const { ax, az, bx, bz, facing, length, plot } of fences) {
     const frame = { x: (ax + bx) / 2, y: CURB_HEIGHT, z: (az + bz) / 2, facing };
-    const paint = WALL_PAINT[(plot * 7) % WALL_PAINT.length]!;
-    const solid = plot % 3 === 0;
-    const high = solid ? 1.95 : 0.75;
-    walls.at(frame).box([length + 0.04, high, 0.16], [0, high / 2, 0], paint, "dt");
-    walls.box([length + 0.04, 0.07, 0.26], [0, high + 0.03, 0], solid ? "#8a4a30" : "#cfc8ba");
-    walls.box([0.3, solid ? 2.1 : 1.85, 0.3], [length / 2, solid ? 1.05 : 0.92, 0], paint, "d");
-    if (solid) continue;
-    const colour = plot % 2 === 0 ? "#22242a" : "#3f4a44";
-    const count = Math.round(length / 0.19);
+    const style = fenceStyle(frame.x, frame.z, plot);
+    const own = WALL_PAINT[(plot * 7) % WALL_PAINT.length]!;
+    const white = plot % 2 ? "#eeebe2" : "#e2ddd0";
+    walls.at(frame);
     bars.at(frame);
-    for (let k = 0; k < count; k++) bars.box([0.022, 0.92, 0.022], [((k + 0.5) / count - 0.5) * length, high + 0.5, 0], colour, "td");
-    for (const y of [0.16, 0.8]) bars.box([length, 0.04, 0.03], [0, high + y, 0], colour);
+    /** Upright iron from y to top, held by two rails. */
+    const iron = (y: number, top: number, colour: string, step = 0.17, thick = 0.022, spear = 0) => {
+      const count = Math.max(1, Math.round(length / step));
+      for (let k = 0; k < count; k++) {
+        const high = top - y + (k % 2 ? spear : 0);
+        bars.box([thick, high, thick], [((k + 0.5) / count - 0.5) * length, y + high / 2, 0], colour, "td");
+      }
+      for (const at of [y + 0.12, top - 0.14]) bars.box([length, 0.04, 0.03], [0, at, 0], colour);
+    };
+    const foot = (high: number, colour: string, cap?: string, thick = 0.16) => {
+      walls.box([length + 0.04, high, thick], [0, high / 2, 0], colour, "dt");
+      walls.box([length + 0.04, 0.07, thick + 0.1], [0, high + 0.03, 0], cap ?? colour);
+    };
+    const pillar = (high: number, wide: number, colour: string, cap?: string, at = length / 2) => {
+      walls.box([wide, high, wide], [at, high / 2, 0], colour, "d");
+      if (cap) walls.box([wide + 0.12, 0.1, wide + 0.12], [at, high + 0.05, 0], cap);
+    };
+    if (style === "plain") {
+      foot(1.95, own, "#8a4a30");
+      pillar(2.1, 0.3, own);
+    } else if (style === "bars") {
+      foot(0.75, own, "#cfc8ba");
+      pillar(1.85, 0.3, own);
+      iron(0.78, 1.72, plot % 2 === 0 ? "#22242a" : "#3f4a44", 0.19);
+    } else if (style === "pillars") {
+      foot(0.55, white, "#cfcabd");
+      for (const at of [0, length / 2]) pillar(1.6, 0.34, white, "#d8d3c6", at);
+      iron(0.6, 1.4, "#1f2124", 0.15, 0.024, 0.09);
+    } else if (style === "timber") {
+      foot(0.3, "#77736b");
+      pillar(1.95, 0.3, white, "#cfcabd");
+      const tone = ["#6d4a33", "#7d583d", "#5c3e2c"][plot % 3]!;
+      const count = Math.max(1, Math.round(length / 0.16));
+      for (let k = 0; k < count; k++) bars.box([0.125, 1.45, 0.03], [((k + 0.5) / count - 0.5) * length, 1.05, 0], tone, "d");
+      for (const y of [0.55, 1.55]) bars.box([length, 0.07, 0.05], [0, y, -0.04], "#4a3223");
+    } else if (style === "boards") {
+      const count = Math.max(1, Math.round(length / 0.17));
+      for (let k = 0; k < count; k++) bars.box([0.1, 1.2 + (k % 2) * 0.05, 0.025], [((k + 0.5) / count - 0.5) * length, 0.7, 0], white, "d");
+      for (const y of [0.35, 1.0]) bars.box([length, 0.07, 0.05], [0, y, -0.03], "#cfcabd");
+      pillar(1.4, 0.16, "#cfcabd");
+    } else if (style === "tall") {
+      foot(2.35, white, "#a8a297");
+      pillar(2.55, 0.36, white, "#a8a297");
+      walls.box([length + 0.02, 0.4, 0.2], [0, 0.2, 0], "#7a766d", "dt");
+      // A row of narrow slots under the coping.
+      const count = Math.max(1, Math.round(length / 0.6));
+      for (let k = 0; k < count; k++) bars.box([0.24, 0.3, 0.175], [((k + 0.5) / count - 0.5) * length, 1.95, 0], "#4b4943", "td");
+    } else if (style === "green") {
+      foot(0.4, "#8b877c", "#a8a297");
+      pillar(1.95, 0.34, white, "#d8d3c6");
+      iron(0.45, 1.8, plot % 2 ? "#2f5a45" : "#3d6b50", 0.14, 0.026);
+    } else if (style === "slats") {
+      foot(0.35, "#8d8a81");
+      pillar(1.75, 0.3, white, "#b9b5a9");
+      for (let k = 0; k < 5; k++) walls.box([length, 0.17, 0.07], [0, 0.6 + k * 0.25, 0], white);
+    } else if (style === "stone") {
+      foot(0.6, "#77726a", "#5f5b54", 0.24);
+      pillar(1.85, 0.48, "#6f6a62", "#8b867c");
+      iron(0.66, 1.62, "#1c1e20", 0.15, 0.024, 0.1);
+    } else {
+      // A wall that dips in arcs, with white iron in the hollows.
+      pillar(1.75, 0.34, white, "#cbbf9c");
+      const parts = 9;
+      for (let k = 0; k < parts; k++) {
+        const high = 1.4 - 0.65 * Math.sin((Math.PI * (k + 0.5)) / parts);
+        walls.box([length / parts + 0.005, high, 0.18], [((k + 0.5) / parts - 0.5) * length, high / 2, 0], white, "d");
+      }
+      iron(0.7, 1.55, "#b9bcbb", 0.16, 0.02);
+    }
   }
   return { walls: walls.build(), bars: bars.build() };
 }
@@ -366,7 +447,8 @@ export function planWallsAndBars({ fences }: Town) {
 /** Everything that lights the street after dark. */
 export function planLamplight({ buildings, lamps }: Town, promenade: readonly Point[]) {
   const pools = lamps.filter((p) => !(mainDistance(p.x, p.z) < 5 && onKayutangan(p, 5)) && !inTuguPark(p) && !onIjen(p, 7)).map(({ x, z }) => ({ x, z, radius: 13, colour: "#c08a50" }));
-  for (const { x, z } of promenade) pools.push({ x, z, radius: 10, colour: "#9a6c3a" });
+  // Tall lamps reach over the whole street.
+  for (const p of promenade) pools.push(onIjen(p, 7) ? { x: p.x, z: p.z, radius: 19, colour: "#c88a4c" } : { x: p.x, z: p.z, radius: 13, colour: "#a8743c" });
   for (const b of buildings) {
     for (const wall of b.walls) {
       if (wall.hidden > 0) continue;
@@ -413,12 +495,30 @@ export function planLamplight({ buildings, lamps }: Town, promenade: readonly Po
 const LEAF_TONES = ["#5d7a2a", "#48661f", "#6d8a2c", "#566f30"];
 
 
+/** Which trees stand along a street, how many of each in a hundred, and their size. docs/photo-notes.md says where each was seen. */
+const PLANTED: [RegExp, [TreeKind, number, number][]][] = [
+  // Old shade trees that close over the road.
+  [/Semeru$|Tangkuban|Kertanegara|Suropati|Tugu/, [["mahogany", 48, 0.95], ["rain", 26, 0.82], ["tall", 8, 0.9], ["bare", 7, 0.9], ["round", 11, 0.95]]],
+  [/Bromo$|Welirang|Batok|Arjuno$|Lawu|Taman Slamet|Sumbing|Merapi|Tenes/, [["mahogany", 32, 0.84], ["rain", 16, 0.8], ["round", 26, 0.92], ["bare", 13, 0.78], ["tall", 13, 0.72]]],
+  [/Buring|Majapahit|Kahuripan|Gajah Mada/, [["rain", 38, 0.68], ["mahogany", 34, 0.78], ["round", 16, 0.95], ["tall", 12, 0.74]]],
+  [/Dempo|Retawu|Wilis|Rinjani|Sindoro|Pahlawan/, [["pillar", 30, 0.95], ["mahogany", 26, 0.72], ["round", 22, 0.95], ["palm", 14, 0.82], ["pine", 8, 0.8]]],
+  [/Kawi|Terusan Ijen/, [["mahogany", 44, 0.8], ["rain", 14, 0.7], ["palm", 16, 0.72], ["round", 26, 0.88]]],
+  [/Slamet Riyadi|Suprapto|Pattimura/, [["mahogany", 38, 0.7], ["round", 32, 0.88], ["rain", 14, 0.64], ["bare", 8, 0.72], ["street", 8, 0.8]]],
+];
+function choose(near: string, roll: number): [TreeKind, number] | undefined {
+  const mix = near && PLANTED.find(([street]) => street.test(near))?.[1];
+  if (!mix) return undefined;
+  let left = roll * mix.reduce((sum, [, share]) => sum + share, 0);
+  for (const [kind, share, size] of mix) if ((left -= share) < 0) return [kind, size];
+  return undefined;
+}
+
 export function planStreet({ trees: allTrees, shrubs, lamps: allLamps, blocked }: Town) {
   // Kayutangan has lamps and trees of its own.
   const kayutangan = planKayutangan(blocked);
   const gardens = planGardens(blocked);
   const elsewhere = (p: Point) => !(mainDistance(p.x, p.z) < 5 && onKayutangan(p, 5)) && !inTuguPark(p) && !onIjen(p, 7);
-  const trees = allTrees.filter((p) => elsewhere(p) && !inForecourt(p) && !nearGajah(p));
+  const trees = allTrees.filter((p) => elsewhere(p) && !inForecourt(p) && !nearGajah(p) && !RIYADI_TREES.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 6));
   const lamps = allLamps.filter(elsewhere);
   const random = createRandom(99);
   const grown = Object.fromEntries(TREE_KINDS.map((kind) => [kind, []])) as unknown as Record<TreeKind, Copy[]>;
@@ -435,26 +535,27 @@ export function planStreet({ trees: allTrees, shrubs, lamps: allLamps, blocked }
   for (const { x, z } of trees) {
     // Royal palms are what Jalan Ijen is known for; here the other main streets have some too.
     const near = mainDistance(x, z) < 6 ? nearestRoad({ x, z }, 0).road.name : "";
-    if (/Ijen/.test(near) || (/Kawi|Suprapto|Sudirman|Basuki|Salim|Merdeka|Riyadi/.test(near) && ++turn % 5 < 3)) {
+    const own = onRing({ x, z }) ? undefined : choose(near, random());
+    if (own) plant(own[0], x, z, own[1] * (0.88 + random() * 0.26));
+    else if (/Besar Ijen/.test(near) || (/Sudirman|Basuki|Salim|Merdeka/.test(near) && ++turn % 5 < 3)) {
       // The avenue's own palms are older, and taller.
-      plant("palm", x, z, /Ijen/.test(near) ? 0.95 + random() * 0.12 : 0.62 + random() * 0.16);
+      plant("palm", x, z, /Ijen/.test(near) ? 0.9 + random() * 0.2 : 0.62 + random() * 0.16);
     } else if (onRing({ x, z })) plant("rain", x, z, 0.8 + random() * 0.16);
-    // Old rain trees arch over these streets.
-    else if (/Majapahit/.test(near) && random() < 0.75) plant("rain", x, z, 0.56 + random() * 0.16);
-    else if (/Tugu|Kertanegara|Suropati|Kahuripan/.test(near) && random() < 0.4) plant("rain", x, z, 0.54 + random() * 0.16);
     else {
       // Gardens leave room for tall crowns, shops wall to wall do not.
       const { quarter } = streetOf(near);
       const roomy = near !== "" && (quarter === "garden" || quarter === "trade");
       const pick = random();
-      if (roomy && pick < 0.3) plant("tall", x, z, 0.56 + random() * 0.2);
+      if (roomy && pick < 0.2) plant("mahogany", x, z, 0.6 + random() * 0.16);
+      else if (roomy && pick < 0.3) plant("tall", x, z, 0.56 + random() * 0.2);
       else if (roomy && pick < 0.42) plant("slim", x, z, 0.62 + random() * 0.24);
-      else if (pick < 0.74) plant("street", x, z, (roomy ? 0.78 : 0.62) + random() * 0.26);
+      else if (pick < 0.6) plant("street", x, z, (roomy ? 0.78 : 0.62) + random() * 0.26);
+      else if (pick < 0.8) plant("round", x, z, 0.66 + random() * 0.26);
       else plant("young", x, z, 0.76 + random() * 0.34);
     }
   }
   for (const { x, z, kind, size } of [...KAHURIPAN_TREES, ...HALL_TREES]) plant(kind, x, z, size * (kind === "rain" ? 0.86 : 1));
-  for (const { x, z, kind, size } of GAJAH_TREES) plant(kind, x, z, size);
+  for (const { x, z, kind, size } of [...GAJAH_TREES, ...RIYADI_TREES]) plant(kind, x, z, size);
   for (const { x, z } of kayutangan.trees) {
     // The photographs show grown trees between young tabebuyas, some in yellow blossom.
     if (random() < 0.3) plant("street", x, z, 0.6 + random() * 0.14);
@@ -497,6 +598,8 @@ export function planStreet({ trees: allTrees, shrubs, lamps: allLamps, blocked }
         last = null;
         continue;
       }
+      // The wires go on, but nobody has to drive round a pole.
+      if (atEntrance(p)) continue;
       poles.at({ ...p, y: CURB_HEIGHT, facing: at.heading });
       // Cast concrete, thicker at the foot, with steel straps.
       for (const [size, from, to] of [[0.38, 0, 2.6], [0.34, 2.6, 5.4], [0.3, 5.4, 8.6]] as const) poles.box([size, to - from, size], [0, (from + to) / 2, 0], "#a39c8f");

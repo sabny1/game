@@ -4,9 +4,11 @@
 // Axes: +x and +z in metres. The town is turned so that Jalan Basuki Rahmat runs
 // along x at the coffee shop; NORTH says where true north went.
 import { inKampung, LOT_WALLS, LOTS } from "./kampung.ts";
+import { AVENUE_GONE } from "./avenue.ts";
 import { cafeWalls, KEDAI, onPlot } from "./cafe.ts";
 import { distroWalls } from "./distro.ts";
 import { WORKSHOP_PLOT } from "../workshop/place.ts";
+import { atEntrance, STATION_PLOTS, stationWalls } from "./stations.ts";
 import { atGate, HOME_PLOT, HOME_TREES, homeWalls } from "./home.ts";
 import map from "./malang-map.json" with { type: "json" };
 import { renovate } from "./renovate.ts";
@@ -719,7 +721,7 @@ const SITES: Point[][] = [...RING_HOUSES, ...ROW.map(({ points }) => points), ..
 /** The clothes shop on the ground floor of this house has walls of its own, with a door. */
 const ENTERED = ROW.find(({ name }) => name === "dark-front")!.points;
 /** The player's own plot and the workshop take the place of what the map has there. */
-const CLEARED: Point[][] = [...SITES, HOME_PLOT, WORKSHOP_PLOT];
+const CLEARED: Point[][] = [...SITES, HOME_PLOT, WORKSHOP_PLOT, ...STATION_PLOTS];
 /** How much of an outline lies inside one of them, from 0 to 1. */
 function covered(points: readonly Point[]) {
   const [xs, zs] = [points.map(({ x }) => x), points.map(({ z }) => z)];
@@ -740,7 +742,7 @@ function covered(points: readonly Point[]) {
 /** Leaves out whatever our own houses stand in for, and shows neighbours' walls that this uncovers. */
 function makeWay(everyone: Building[]): Building[] {
   // A house the map has in the army's yard, where the photograph shows open ground.
-  const gone = everyone.filter((b) => covered(b.points) > 0.12 || inKampung(b.x, b.z) || KAHURIPAN_GONE.some((g) => Math.hypot(b.x - g.x, b.z - g.z) < g.radius) || (b.x > -106 && b.x < -87 && b.z > 8 && b.z < 31));
+  const gone = everyone.filter((b) => covered(b.points) > 0.12 || inKampung(b.x, b.z) || [...KAHURIPAN_GONE, ...AVENUE_GONE].some((g) => Math.hypot(b.x - g.x, b.z - g.z) < g.radius) || (b.x > -106 && b.x < -87 && b.z > 8 && b.z < 31));
   const kept = everyone.filter((b) => !gone.includes(b));
   for (const b of kept) {
     const near = gone.filter((g) => Math.hypot(g.x - b.x, g.z - b.z) < 70);
@@ -782,6 +784,7 @@ function createSolid(houses: Point[][], special: number, walls: Barriers): Solid
   return { walls, houses, special, solid, inside };
 }
 
+const WALLED = /Ijen|Semeru|Tangkuban|Kawi|Arjun|Lawu|Welirang|Panderman|Bromo|Batok|Buring|Slamet Riyadi|Guntur|Merbabu|Pahlawan|Balapan|Wilis|Retawu|Jl\. Taman|Gede|Jakarta/;
 function planTownNow(): Town {
   const everyone = makeWay(readBuildings());
   // On the map a few malls stand over a lane, which the game cannot show; there the lane wins.
@@ -798,7 +801,7 @@ function planTownNow(): Town {
       return renovate(b, nearestRoad({ x: (front.ax + front.bx) / 2, z: (front.az + front.bz) / 2 }, 0).road.name);
     });
   const walls = createBarriers();
-  for (const wall of [...homeWalls(), ...cafeWalls(), ...distroWalls()]) walls.add(wall);
+  for (const wall of [...homeWalls(), ...cafeWalls(), ...distroWalls(), ...stationWalls()]) walls.add(wall);
   for (const b of buildings) if (b.style !== "canopy") for (const wall of b.walls) walls.add(wall);
   for (const [a, b] of LOT_WALLS) walls.add({ ax: a.x, az: a.z, bx: b.x, bz: b.z });
   for (const wall of [...SITES.filter((site) => site !== ENTERED).flatMap(loop), ...ringBarriers(), ...rowBarriers(), ...waterBarriers()]) walls.add(wall);
@@ -809,7 +812,7 @@ function planTownNow(): Town {
   }
   for (const [name, mark] of Object.entries(LANDMARKS)) if (name !== "tugu") for (const side of loop(outlineOf(name as LandmarkName, mark))) walls.add(side);
 
-  const marks = [HOME_PLOT, WORKSHOP_PLOT, ...(Object.keys(LANDMARKS) as LandmarkName[]).map((name) => outlineOf(name))];
+  const marks = [HOME_PLOT, WORKSHOP_PLOT, ...STATION_PLOTS, ...(Object.keys(LANDMARKS) as LandmarkName[]).map((name) => outlineOf(name))];
   const special = marks.length;
   const houses = [...marks, ...SITES, ...buildings.map((b) => b.points)];
   const { solid, inside } = createSolid(houses, special, walls);
@@ -831,13 +834,22 @@ function planTownNow(): Town {
   const fences: Fence[] = [];
   const random = createRandom(58);
   buildings.forEach((b, plot) => {
-    if (!/villa|hall|house|church/.test(b.style)) return;
+    if (!/villa|hall|house|church|home/.test(b.style)) return;
+    // On these streets the photographs show a wall or a fence before every house, small ones too.
+    const { name } = nearestRoad({ x: b.x, z: b.z }, 0).road;
+    const walled = WALLED.test(name);
+    if (b.style === "home" && !walled) return;
+    const [line, deepest] = /Ijen/.test(name) ? [4.2, 24] : [2.6, walled ? 19 : 15];
     for (const wall of b.walls) {
-      if (wall.role !== 2 || wall.length < 6) continue;
+      if (wall.role !== 2 && !(walled && wall.role === 1)) continue;
+      if (wall.length < 6) continue;
       const [nx, nz] = [Math.sin(wall.facing), Math.cos(wall.facing)];
-      const gap = mainDistance((wall.ax + wall.bx) / 2, (wall.az + wall.bz) / 2);
-      const out = gap - 2.6;
-      if (gap > 15 || out < 2.4) continue;
+      const [mx, mz] = [(wall.ax + wall.bx) / 2, (wall.az + wall.bz) / 2];
+      const gap = mainDistance(mx, mz);
+      // Small houses often look at a lane, not at the street.
+      if (wall.role === 1 && (gap > deepest || mainDistance(mx + nx * 2, mz + nz * 2) > gap - 1.7)) continue;
+      const out = gap - line;
+      if (gap > deepest || out < (walled ? 1.5 : 2.4)) continue;
       const count = Math.max(2, Math.round((wall.length + 2) / 3));
       const gate = Math.floor(count / 2);
       const at = (t: number) => ({
@@ -908,7 +920,7 @@ function planTownNow(): Town {
     const [dx, dz] = [Math.cos(facing) * 0.7, -Math.sin(facing) * 0.7];
     walls.add({ ax: x - dx, az: z - dz, bx: x + dx, bz: z + dz });
   }
-  return { buildings, sites: SITES, fences, trees, shrubs, lamps, benches: parks.benches, rivers, walls, houses, special, solid, blocked };
+  return { buildings, sites: SITES, fences, trees: trees.filter((p) => !atEntrance(p)), shrubs, lamps: lamps.filter((p) => !atEntrance(p)), benches: parks.benches, rivers, walls, houses, special, solid, blocked };
 }
 
 let town: Town | undefined;

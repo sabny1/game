@@ -1,4 +1,5 @@
 // The player's own motorbike with its helmet, and the car, wherever they stand or move.
+import { sheltered, shelters } from "./shelter.ts";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -18,7 +19,7 @@ export function Rides() {
   const own = useActorShapes("/models/own-car.glb");
   const parts = useMemo(() => {
     const roll = { value: new THREE.Vector2() };
-    return { bike: painted(shapes["roadster"]!, BLACK), roll, paint: createActorMaterial({ roll }), up: new THREE.Vector3(0, 1, 0) };
+    return { bike: painted(shapes["roadster"]!, BLACK), roll, paint: sheltered(createActorMaterial({ roll }), shelters.ride), up: new THREE.Vector3(0, 1, 0) };
   }, [shapes]);
   const bike = useRef<THREE.Mesh>(null);
   const helmet = useRef<THREE.Mesh>(null);

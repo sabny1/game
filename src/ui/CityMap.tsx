@@ -1,4 +1,5 @@
 // The whole town on a sheet, north up, with the way drawn on it. A tap picks a place to go to.
+import { STATIONS } from "../game/stations.ts";
 import { useEffect, useRef } from "react";
 import { fromCafe } from "../game/cafe.ts";
 import { fromDistro } from "../game/distro.ts";
@@ -217,6 +218,7 @@ export function CityMap() {
         ...(onFoot ? ([["Your motorbike", live.ride, "#0b5a4c", true], ["Your car", live.car, "#7a1210", true]] as [string, Point, string, boolean][]) : []),
         ...Object.entries(PLACES).map(([key, text]): [string, Point, string, boolean] => [text, LANDMARKS[key as LandmarkName], "#5f452c", false]),
         ...ALSO.map(([text, at]): [string, Point, string, boolean] => [text, at, "#5f452c", false]),
+        ...STATIONS.map((s): [string, Point, string, boolean] => [s.kind === "petrol" ? "Petrol" : "Charging", s, s.kind === "petrol" ? "#0f5f59" : "#1c8f77", true]),
       ];
       ctx.font = `700 14px ${FONT}`;
       for (const [text, spot, colour, dot] of spots) {

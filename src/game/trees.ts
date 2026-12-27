@@ -2,14 +2,15 @@
 import * as THREE from "three";
 import { CURB_HEIGHT } from "./layout.ts";
 
-export const TREE_KINDS = ["rain", "street", "tall", "slim", "young", "blossom", "fig", "banyan", "coco", "palm"] as const;
+export const TREE_KINDS = ["rain", "street", "tall", "slim", "young", "blossom", "fig", "banyan", "coco", "palm", "mahogany", "bare", "round", "pine", "pillar"] as const;
 export type TreeKind = (typeof TREE_KINDS)[number];
 
 /** How each kind of tree is drawn: metres to which it is drawn in full, and the room it takes. */
 export const TREES: Record<TreeKind, { full: number; room: number; trunk: number }> = {
   rain: { full: 42, room: 17, trunk: 0.58 }, street: { full: 30, room: 12, trunk: 0.24 }, tall: { full: 36, room: 17, trunk: 0.34 }, slim: { full: 30, room: 16, trunk: 0.2 },
   young: { full: 24, room: 8, trunk: 0.14 },
-  blossom: { full: 24, room: 8, trunk: 0.14 }, fig: { full: 60, room: 16, trunk: 0.95 }, banyan: { full: 50, room: 16, trunk: 2 }, coco: { full: 30, room: 11, trunk: 0.2 }, palm: { full: 40, room: 16, trunk: 0.36 },
+  blossom: { full: 24, room: 8, trunk: 0.14 }, fig: { full: 60, room: 16, trunk: 0.95 }, banyan: { full: 50, room: 16, trunk: 2 }, coco: { full: 30, room: 11, trunk: 0.2 }, palm: { full: 40, room: 18, trunk: 0.36 },
+  mahogany: { full: 34, room: 19, trunk: 0.5 }, bare: { full: 34, room: 18, trunk: 0.48 }, round: { full: 26, room: 9, trunk: 0.2 }, pine: { full: 32, room: 16, trunk: 0.28 }, pillar: { full: 28, room: 11, trunk: 0.17 },
 };
 
 export interface Copy {

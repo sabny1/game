@@ -9,10 +9,10 @@ export const TUNE = {
   run: 4,
   sprint: 6.5,
   /** Metres per second gained each second, and lost when nothing is pressed. */
-  gainWalk: 9,
+  gainWalk: 7,
   gainRun: 7,
   gainSprint: 5,
-  brake: 12,
+  brake: 10,
   /** Radians per second that the way one goes can bend, slow and at full speed. */
   bendSlow: 13,
   bendFast: 4.4,
@@ -20,8 +20,12 @@ export const TUNE = {
   pivotSpeed: 2.6,
   pivotAngle: 2.1,
   pivotPush: 19,
-  jump: 3.5,
-  gravity: 10.5,
+  jump: 3.75,
+  gravity: 12.5,
+  gravityDown: 16.5,
+  /** Seconds the knees bend before a jump, standing and on the move. */
+  coil: 0.11,
+  coilMoving: 0.06,
 
   // ---- Body ----
   /** Radians per second the body turns at most, slow and at full speed, and turning right round. */
@@ -33,10 +37,10 @@ export const TUNE = {
   /** Seconds from one way of moving to another. */
   blend: 0.2,
   /** Forward lean for each metre per second squared, and into a bend. */
-  leanGain: 0.012,
+  leanGain: 0.017,
   leanBend: 0.011,
   /** Seconds after touching down. */
-  land: 0.26,
+  land: 0.3,
   /** Seconds to get in and out. */
   enterCar: 2.1,
   enterRide: 1.9,
@@ -62,6 +66,23 @@ export const TUNE = {
   settleTime: 0.27,
   /** Metres the hips may sink to reach the lower foot. */
   sink: 0.2,
+  /** How much one stride differs from the next. */
+  vary: 0.035,
+
+  // ---- Condition, load and ground: see mood.ts ----
+  /** Part of its length a stride loses: out of breath, tired, with a box, on wet or soft ground, and for each metre up in a metre. */
+  shortSpent: 0.16,
+  shortTired: 0.08,
+  shortBox: 0.12,
+  shortCare: 0.13,
+  shortClimb: 0.38,
+  /** Part of its time on the ground that a sore foot loses. */
+  limp: 0.27,
+  /** Metres that dizzy feet stray to the side. */
+  stray: 0.075,
+  /** At a sprint in the wet one step in so many slips, and how many metres. */
+  slipOnce: 12,
+  slipFar: 0.075,
 
   // ---- Camera on foot ----
   behind: 3.1,

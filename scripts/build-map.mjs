@@ -10,12 +10,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { RING_FENCES } from "../src/game/ring.ts";
 import { createRoadMap } from "../src/game/roads.ts";
+import { AVENUE_GONE, AVENUE_HOUSES, avenueBarriers, avenuePosts } from "../src/game/avenue.ts";
 import { ROW } from "../src/game/row.ts";
 import { inKampung, LANE, SIDE_LANE } from "../src/game/kampung.ts";
 import { streetOf } from "../src/game/streets.ts";
-import { BOX } from "./fetch-map.mjs";
+import { inBox, readMap } from "./fetch-map.mjs";
 
-const { elements, osm3s } = JSON.parse(readFileSync("assets/source/osm/malang.json", "utf8"));
+const { osm3s } = JSON.parse(readFileSync("assets/source/osm/malang.json", "utf8"));
+const elements = readMap();
 
 // ---- Metres ----
 
@@ -28,7 +30,6 @@ const flat = ({ lat, lon }) => [
   (lon - ORIGIN[1]) * Math.cos((ORIGIN[0] * Math.PI) / 180) * 111320,
   -(lat - ORIGIN[0]) * 110574,
 ];
-const inBox = ({ lat, lon }) => lat > BOX[0] && lat < BOX[2] && lon > BOX[1] && lon < BOX[3];
 
 // The game's shop faces +z on a street along x, so the whole town is turned
 // until Jalan Basuki Rahmat runs that way.
@@ -119,6 +120,7 @@ function createGrid(size) {
       }
     },
     at: (x, z) => cells.get(`${Math.floor(x / size)},${Math.floor(z / size)}`) ?? [],
+    clear: () => cells.clear(),
   };
 }
 const extent = (points) => [
@@ -203,13 +205,29 @@ const blocks = createGrid(20);
 const index = () => buildings.forEach((b) => blocks.add(b, ...extent(b.points)));
 index();
 const buildingAt = (x, z, not) => blocks.at(x, z).find((b) => b !== not && !b.gone && contains(b.points, x, z));
-const wallsNear = createGrid(20);
-buildings.forEach((b) =>
-  b.points.forEach((p, i) => {
+let wallsNear;
+/** Our own houses along the avenue replace what the map has there, as makeWay() in layout.ts does. */
+const replaced = (b) => {
+  const [bx0, bz0, bx1, bz1] = extent(b.points);
+  if (AVENUE_GONE.some((g) => Math.hypot((bx0 + bx1) / 2 - g.x, (bz0 + bz1) / 2 - g.z) < g.radius)) return true;
+  const near = AVENUE_HOUSES.filter(({ points }) => points.some(({ x, z }) => x > bx0 - 60 && x < bx1 + 60 && z > bz0 - 60 && z < bz1 + 60));
+  if (!near.length) return false;
+  let [all, taken] = [0, 0];
+  for (let x = bx0 + 0.4; x < bx1; x += 0.8) for (let z = bz0 + 0.4; z < bz1; z += 0.8) {
+    if (!contains(b.points, x, z)) continue;
+    all++;
+    if (near.some(({ points }) => contains(points, x, z))) taken++;
+  }
+  return taken > all * 0.12;
+};
+const measureWalls = () => {
+  wallsNear = createGrid(20);
+  for (const b of buildings) if (!replaced(b)) b.points.forEach((p, i) => {
     const q = b.points[(i + 1) % b.points.length];
     wallsNear.add([p, q], Math.min(p.x, q.x) - 20, Math.min(p.z, q.z) - 20, Math.max(p.x, q.x) + 20, Math.max(p.z, q.z) + 20);
-  }),
-);
+  });
+};
+measureWalls();
 
 // ---- Streets ----
 
@@ -350,6 +368,141 @@ edges = edges.filter(({ points, from, to }) => from !== to || points.length > 3)
 
 // ---- Room to drive ----
 
+const plot = turn(PLOT);
+/** Kayutangan's own street, the widest in town. */
+const PROMENADE = 19;
+/** How wide each would like to be. */
+const wish = ({ kind, width, oneWay, name }) => {
+  if (kind === 1) return 8.6;
+  if (/Tugu/.test(name)) return 10;
+  if (/Besar Ijen/.test(name)) return BOULEVARD;
+  if (/Basuki Rachmat/.test(name) && width > 12) return PROMENADE;
+  if (/Semeru/.test(name) && width > 12) return width + 2.4;
+  if (/Kahuripan/.test(name)) return width + 1.4;
+  if (/Slamet Riyadi/.test(name)) return 11.5;
+  if (width > 12) return 18;
+  return oneWay ? Math.max(11.5, width * 1.35) : 13;
+};
+/** Each half of the Ijen boulevard. They grow mostly into the wide green between them. */
+const BOULEVARD = 13;
+{
+  const halves = edges.filter((e) => /Besar Ijen/.test(e.name) && e.oneWay);
+  const moved = new Map();
+  for (const edge of halves) edge.points.forEach((p, i) => {
+    const [a, b] = [edge.points[Math.max(0, i - 1)], edge.points[Math.min(edge.points.length - 1, i + 1)]];
+    const long = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    // Traffic keeps left, so the other half is always on the right.
+    const [rx, rz] = [-(b.z - a.z) / long, (b.x - a.x) / long];
+    const far = Math.min(40, ...halves.filter((o) => o !== edge).flatMap((o) => o.points.slice(1).map((q, k) => gapTo([p.x + rx * 3, p.z + rz * 3], [o.points[k].x, o.points[k].z], [q.x, q.z]))));
+    const near = Math.max(0, Math.min(1, (far - 6) / 8)) * (far < 39 ? 1 : 0);
+    const old = moved.get(p.id) ?? { x: 0, z: 0, n: 0 };
+    moved.set(p.id, { x: old.x + rx * near, z: old.z + rz * near, n: old.n + 1 });
+  });
+  for (const edge of edges) edge.points = edge.points.map((p) => {
+    const by = moved.get(p.id);
+    return by ? { ...p, x: p.x + by.x / by.n, z: p.z + by.z / by.n } : p;
+  });
+}
+
+// Houses along a street that is to grow stand back, and those behind them close up a
+// little, so that nothing overlaps. What was built by hand stays where it is.
+{
+  const PAVEMENT = [3.3, 1.9];
+  const REACH = 34;
+  const far = [
+    ...Object.values(landmarks).map(({ at: [x, z, w, d] }) => [x, z, Math.max(w, d) / 2 + 6]),
+    [0, 0, 135], [plot.x, plot.z, 18], [-733.3, 1227.3, 24], [218.6, 908.5, 15], [138, 506.3, 16],
+  ];
+  const own = createGrid(20);
+  for (const { points } of ROW) points.forEach((p, i) => { const q = points[(i + 1) % points.length]; own.add([p, q], Math.min(p.x, q.x) - 20, Math.min(p.z, q.z) - 20, Math.max(p.x, q.x) + 20, Math.max(p.z, q.z) + 20); });
+  const ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const free = (x, z) => {
+    let share = inKampung(x, z) ? 0 : 1;
+    for (const [px, pz, r] of far) share = Math.min(share, ease(r, r + 12, Math.hypot(x - px, z - pz)));
+    for (const [p, q] of own.at(x, z)) share = Math.min(share, ease(3, 16, gapTo([x, z], [p.x, p.z], [q.x, q.z])));
+    return share;
+  };
+  // Every few metres along a street and on both of its sides: how much is missing.
+  const streets = new Map();
+  for (const edge of edges) {
+    if (edge.kind === 2) continue;
+    const half = wish(edge) / 2 + PAVEMENT[edge.kind];
+    edge.points.slice(1).forEach((b, i) => {
+      const a = edge.points[i];
+      const long = Math.hypot(b.x - a.x, b.z - a.z);
+      const count = Math.max(1, Math.round(long / 4));
+      for (let k = 0; k < count; k++) for (const side of [-1, 1]) {
+        const t = (k + 0.5) / count;
+        const [ux, uz] = [(b.x - a.x) / long, (b.z - a.z) / long];
+        const [nx, nz] = [-uz * side, ux * side];
+        const [x, z] = [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t];
+        let gap = 40;
+        for (const [p, q] of wallsNear.at(x, z)) {
+          // The nearest wall on this side, right beside this spot.
+          for (const s of [0, 0.5, 1]) {
+            const [dx, dz] = [p.x + (q.x - p.x) * s - x, p.z + (q.z - p.z) * s - z];
+            const [out, by] = [dx * nx + dz * nz, Math.abs(dx * ux + dz * uz)];
+            if (out > 0.5 && by < 7) gap = Math.min(gap, out);
+          }
+        }
+        const lacks = gap < 40 ? Math.max(0, Math.min([5.5, 2.6][edge.kind], half - gap)) : 0;
+        const key = `${edge.name}|${edge.kind}`;
+        if (!streets.has(key)) streets.set(key, { spots: [], near: createGrid(20) });
+        const street = streets.get(key);
+        const spot = { x, z, nx, nz, ux, uz, gap: Math.min(gap, half), lacks };
+        street.spots.push(spot);
+      }
+    });
+  }
+  for (const { spots, near } of streets.values()) {
+    // Neighbours stand back together.
+    const most = spots.map((s) => Math.max(...spots.filter((o) => o.nx * s.nx + o.nz * s.nz > 0.8 && Math.hypot(o.x - s.x, o.z - s.z) < 9).map((o) => o.lacks)));
+    spots.forEach((s, i) => { s.most = most[i]; near.add(s, s.x - REACH - 14, s.z - REACH - 14, s.x + REACH + 14, s.z + REACH + 14); });
+  }
+  const push = ({ x, z }) => {
+    const share = free(x, z);
+    const by = { x: 0, z: 0 };
+    if (!share) return by;
+    for (const { near } of streets.values()) {
+      let [sum, dx, dz] = [0, 0, 0];
+      for (const s of near.at(x, z)) {
+        const [px, pz] = [x - s.x, z - s.z];
+        const [out, along] = [px * s.nx + pz * s.nz, px * s.ux + pz * s.uz];
+        if (out <= 0 || out > s.gap + REACH || Math.abs(along) > 14) continue;
+        const w = (1 - (along / 14) ** 2) ** 2;
+        const go = s.most * Math.min(1, out / Math.max(1, s.gap)) * (1 - ease(s.gap + 2, s.gap + REACH, out));
+        sum += w;
+        dx += s.nx * go * w;
+        dz += s.nz * go * w;
+      }
+      if (sum > 0) {
+        by.x += dx / Math.max(sum, 1.5);
+        by.z += dz / Math.max(sum, 1.5);
+      }
+    }
+    return { x: by.x * share, z: by.z * share };
+  };
+  let [moved, most] = [0, 0];
+  for (const b of buildings) {
+    const steps = b.points.map(push);
+    // A house keeps its shape as long as its corners mostly agree.
+    const mean = steps.reduce((s, p) => ({ x: s.x + p.x / steps.length, z: s.z + p.z / steps.length }), { x: 0, z: 0 });
+    const [w, d] = [Math.max(...b.points.map((p) => p.x)) - Math.min(...b.points.map((p) => p.x)), Math.max(...b.points.map((p) => p.z)) - Math.min(...b.points.map((p) => p.z))];
+    const whole = Math.max(w, d) < 16;
+    b.points = b.points.map((p, i) => ({ x: p.x + (whole ? mean : steps[i]).x, z: p.z + (whole ? mean : steps[i]).z }));
+    if (Math.hypot(mean.x, mean.z) > 0.3) moved++;
+    most = Math.max(most, Math.hypot(mean.x, mean.z));
+  }
+  const shift = new Map();
+  for (const edge of edges) if (edge.kind === 2) for (const p of edge.points) if (!shift.has(p.id)) shift.set(p.id, push(p));
+  for (const edge of edges) if (edge.kind !== 2) for (const p of edge.points) shift.delete(p.id);
+  for (const edge of edges) edge.points = edge.points.map((p) => { const by = shift.get(p.id); return by ? { ...p, x: p.x + by.x, z: p.z + by.z } : p; });
+  console.log("houses that stand back", moved, "at most", most.toFixed(1), "m");
+  blocks.clear();
+  index();
+  measureWalls();
+}
+
 // The owner of the project wants streets wide enough for cars to race and drift, wider
 // than they really are. Each stretch grows as far as the houses, fences and the road
 // next to it allow, and a pavement always stays.
@@ -366,23 +519,34 @@ edges = edges.filter(({ points, from, to }) => from !== to || points.length > 3)
   for (const { points } of RING_FENCES) points.slice(1).forEach((q, i) => addWall(points[i], q));
 
   // Kayutangan grows towards the west only, so that the coffee shop's side stays as it is.
-  const PROMENADE = 16;
   const rise = (from, to, v) => { const t = Math.max(0, Math.min(1, (v - from) / (to - from))); return t * t * (3 - 2 * t); };
-  const aside = (x) => ((PROMENADE - 14.4) / 2) * rise(-70, 0, x) * (1 - rise(205, 270, x));
+  const aside = (x) => ((PROMENADE - 14.4) / 2) * rise(-70, 0, x) * (1 - rise(292, 332, x));
   const moved = new Map();
   for (const edge of edges) if (/Basuki Rachmat/.test(edge.name) && edge.width > 12) for (const p of edge.points) if (p.z > 440 && !moved.has(p.id)) moved.set(p.id, { ...p, z: p.z + aside(p.x) });
   for (const edge of edges) edge.points = edge.points.map((p) => moved.get(p.id) ?? p);
 
-  /** How wide each would like to be. */
-  const wish = ({ kind, width, oneWay, name }) => {
-    if (kind === 1) return 7;
-    if (/Tugu/.test(name)) return 9;
-    if (/Basuki Rachmat/.test(name) && width > 12) return PROMENADE;
-    if (/Semeru/.test(name) && width > 12) return width;
-    if (/Kahuripan/.test(name)) return width + 0.8;
-    if (width > 12) return 16;
-    return oneWay ? Math.max(9, width * 1.2) : 10.4;
-  };
+  // The widest street narrows bit by bit where a corner house stands in the way.
+  edges = edges.flatMap((edge) => {
+    if (!/Basuki Rachmat|Semeru/.test(edge.name) || edge.width <= 12) return [edge];
+    const pieces = [];
+    let piece = [edge.points[0]];
+    let left = 9;
+    edge.points.slice(1).forEach((b, i) => {
+      let a = piece.at(-1);
+      let gap = Math.hypot(b.x - a.x, b.z - a.z);
+      while (gap > left + 4) {
+        a = { id: `${edge.from}-${edge.to}-w${i}-${pieces.length}`, x: a.x + ((b.x - a.x) * left) / gap, z: a.z + ((b.z - a.z) * left) / gap };
+        pieces.push([...piece, a]);
+        piece = [a];
+        gap = Math.hypot(b.x - a.x, b.z - a.z);
+        left = 9;
+      }
+      piece.push(b);
+      left = Math.max(2, left - gap);
+    });
+    pieces.push(piece);
+    return pieces.map((points) => ({ ...edge, points, from: points[0].id, to: points.at(-1).id }));
+  });
   // Carriageways side by side keep a strip of green between them.
   const lanes = createGrid(20);
   edges.forEach((edge) => {
@@ -419,9 +583,11 @@ edges = edges.filter(({ points, from, to }) => from !== to || points.length > 3)
   // A kerb should not jump where two stretches of one street meet.
   const meets = new Map();
   edges.forEach((edge, i) => { for (const id of [edge.from, edge.to]) meets.set(id, [...(meets.get(id) ?? []), i]); });
-  for (let round = 0; round < 4; round++) {
+  for (let round = 0; round < 24; round++) {
     for (const list of meets.values()) for (const i of list) for (const j of list) {
-      if (i !== j && edges[i].name && edges[i].name === edges[j].name && edges[i].kind === edges[j].kind) widths[i] = Math.max(before[i], Math.min(widths[i], widths[j] + 1.6));
+      // Where this street splits in two, the narrow slip road does not hold back the other half.
+      if (/Slamet Riyadi/.test(edges[i].name) && list.filter((k) => edges[k].name === edges[i].name).length > 2) continue;
+      if (i !== j && edges[i].name && edges[i].name === edges[j].name && edges[i].kind === edges[j].kind) widths[i] = Math.max(before[i], Math.min(widths[i], widths[j] + (/Basuki Rachmat|Semeru/.test(edges[i].name) ? 0.7 : 1.6)));
     }
   }
   edges.forEach((edge, i) => (edge.width = widths[i]));
@@ -433,7 +599,6 @@ edges = edges.filter(({ points, from, to }) => from !== to || points.length > 3)
 }
 
 // The shop gets a node of its own on the street in front of it.
-const plot = turn(PLOT);
 {
   let best = null;
   edges.forEach((edge, e) => {
@@ -498,6 +663,22 @@ for (const b of buildings) {
     inPlot++;
   }
 }
+// A house that stood back into a lane would close it.
+let inLane = 0;
+{
+  const lanes = createGrid(20);
+  for (const { kind, points } of edges) if (kind === 2) points.slice(1).forEach((q, i) => { const p = points[i]; lanes.add([p, q], Math.min(p.x, q.x) - 2, Math.min(p.z, q.z) - 2, Math.max(p.x, q.x) + 2, Math.max(p.z, q.z) + 2); });
+  for (const b of buildings) {
+    if (b.gone || b.area > 260) continue;
+    const shut = b.points.some((p, i) => {
+      const q = b.points[(i + 1) % b.points.length];
+      const steps = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 0.5);
+      return Array.from({ length: steps }, (_, k) => [p.x + ((q.x - p.x) * k) / steps, p.z + ((q.z - p.z) * k) / steps]).some(([x, z]) => lanes.at(x, z).some(([a, c]) => gapTo([x, z], [a.x, a.z], [c.x, c.z]) < 0.8));
+    });
+    if (shut) { b.gone = true; inLane++; }
+  }
+}
+console.log("left out in a lane", inLane);
 buildings = buildings.filter((b) => !b.gone);
 console.log("buildings", buildings.length, "left out on a road", onRoad, "on the plot", inPlot);
 
@@ -569,6 +750,55 @@ const river = lines((t) => /^(river|stream)$/.test(t.waterway ?? "") && !t.tunne
       !(x > clearing[0] - 3 && x < clearing[2] + 3 && z > clearing[1] - 12 && z < clearing[3]));
   };
   let added = 0;
+  // The photographs show villas behind walls all along these streets, also where the map has only a gap:
+  // width, depth, how far back from the kerb, room between two.
+  const VILLAS = [[/Besar Ijen/, [15, 20, 13, 17, 13, 5]], [/Guntur|Buring|Pahlawan TRIP|Merbabu|Wilis|Retawu|Semeru|Tangkuban|Lawu|Welirang|Kawi|Balapan/, [12, 16, 11, 15, 7.5, 3.5]]];
+  const ours = AVENUE_HOUSES.flatMap(({ points }) => points);
+  const tried = {};
+  for (const [streets, [w0, w1, d0, d1, back, gap]] of VILLAS) for (const edge of edges) {
+    if (edge.kind !== 0 || !streets.test(edge.name)) continue;
+    for (const side of [-1, 1]) {
+      let left = 3;
+      edge.points.slice(1).forEach((b, i) => {
+        const a = edge.points[i];
+        const length = Math.hypot(b.x - a.x, b.z - a.z);
+        const [ux, uz] = [(b.x - a.x) / length, (b.z - a.z) / length];
+        const [nx, nz] = [-uz * side, ux * side];
+        while (left < length) {
+          const [w, d] = [w0 + random() * (w1 - w0), d0 + random() * (d1 - d0)];
+          const near = edge.width / 2 + back + random() * 1.5;
+          const at = (u, v) => ({ x: a.x + ux * (left + u) + nx * v, z: a.z + uz * (left + u) + nz * v });
+          const points = [at(0, near), at(w, near), at(w, near + d), at(0, near + d)];
+          if (areaOf(points) < 0) points.reverse();
+          const middle = at(w / 2, near + d / 2);
+          const open = [0.3, 0.6, 0.9].every((v) => roads.distance(at(w / 2, edge.width / 2 + back * v).x, at(w / 2, edge.width / 2 + back * v).z) > 0.3);
+          if (open && fits(points) && !ours.some((p) => Math.hypot(p.x - middle.x, p.z - middle.z) < 20)) {
+            const b2 = { points, area: w * d, kind: "yes", levels: 0, name: "", middle, ours: true, villa: true };
+            buildings.push(b2);
+            taken.add(at2(points), ...extent(at2(points)));
+            blocks.add(b2, ...extent(points));
+            tried[edge.name] = (tried[edge.name] ?? 0) + 1;
+            left += w + gap;
+          } else left += 2.5;
+        }
+        left -= length;
+      });
+    }
+  }
+  console.log("villas added after the photographs", tried);
+  // The photographs also show these quarters built up without a gap, while the map leaves lots blank.
+  const PHOTOGRAPHED = /Basuki Rahmat|Slamet Riyadi|Semeru|Bromo|Buring|Arjuno|Kawi|Welirang|Kahuripan/;
+  const seen = edges.filter((e) => PHOTOGRAPHED.test(e.name)).flatMap((e) => e.points);
+  const [fences, posts] = [avenueBarriers(), avenuePosts()];
+  const stadium = AVENUE_HOUSES.at(-1).points;
+  const blank = (points, middle) =>
+    seen.some((p) => Math.hypot(p.x - middle.x, p.z - middle.z) < 110) &&
+    !stadium.some((p) => Math.hypot(p.x - middle.x, p.z - middle.z) < 45) &&
+    [...points, middle].every(({ x, z }) =>
+      !posts.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius + 2) &&
+      !fences.some((f) => gapTo([x, z], [f.ax, f.az], [f.bx, f.bz]) < 2.5) &&
+      !AVENUE_HOUSES.some((h) => contains(h.points, x, z) || h.points.some((p, i) => { const q = h.points[(i + 1) % h.points.length]; return gapTo([x, z], [p.x, p.z], [q.x, q.z]) < 1.6; })));
+  const filled = [];
   for (const edge of [...edges].sort((a, b) => a.kind - b.kind)) {
     const [w0, w1, d0, d1, back] = [[10, 15, 12, 19, 5], [9, 13, 10, 15, 3.4], [6.5, 9.5, 8, 12, 1.3]][edge.kind];
     for (const row of [0, 1]) for (const side of [-1, 1]) {
@@ -586,7 +816,9 @@ const river = lines((t) => /^(river|stream)$/.test(t.waterway ?? "") && !t.tunne
           let points = [at(0, near), at(w, near), at(w, near + d), at(0, near + d)];
           if (areaOf(points) < 0) points.reverse();
           const middle = at(w / 2, near + d / 2);
-          if (empty(middle.x, middle.z) && fits(points)) {
+          const lot = !empty(middle.x, middle.z);
+          if ((!lot || blank(points, middle)) && fits(points)) {
+            if (lot) filled.push(middle);
             const b2 = { points, area: w * d, kind: "yes", levels: 0, name: "", middle, ours: true };
             buildings.push(b2);
             taken.add(at2(points), ...extent(at2(points)));
@@ -604,7 +836,7 @@ const river = lines((t) => /^(river|stream)$/.test(t.waterway ?? "") && !t.tunne
     const c = { x: (points[0].x + points[2].x) / 2, z: (points[0].z + points[2].z) / 2 };
     return points.map((p) => ({ x: p.x + (p.x - c.x) * 0.12, z: p.z + (p.z - c.z) * 0.12 }));
   }
-  console.log("homes added where the map is empty", added);
+  console.log("homes added where the map is empty", added, "of which on blank lots in the photographs", filled.length);
 }
 
 const nearestName = (p) => {
@@ -665,6 +897,7 @@ for (const b of buildings) {
   if (b.levels) floors = b.levels;
   if (floors > 6) style = "tower";
   if (KNOWN[b.id]) [style, floors] = KNOWN[b.id];
+  if (b.villa) [style, floors] = ["villa", roll < 0.35 ? 2 : 1];
   Object.assign(b, { style, floors });
 }
 /** Covers a building with rectangles, so each wing gets a tiled roof and they meet in valleys. */
@@ -868,10 +1101,12 @@ const parks = await sharp(
     .join("")}</svg>`),
 ).removeAlpha().raw().toBuffer();
 // Shopfronts stand on paving that runs from the kerb to the door.
+const GREEN_YARDS = new Set(["cathedral", "cream-villa", "brick-church", "white-school", "stadium", "library", "scallop-house"]);
 const PAVED = new Set(["shop", "modern", "tower"]);
 const fronts = await sharp(
   Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${wide}" height="${high}"><rect width="100%" height="100%"/>${buildings
     .filter((b) => PAVED.has(b.style))
+    .concat(AVENUE_HOUSES.filter((h) => !GREEN_YARDS.has(h.name)))
     .map((b) => `<polygon points="${shape(b.points)}" fill="#fff" stroke="#fff" stroke-width="${18 / texel}" stroke-linejoin="round"/>`)
     .join("")}</svg>`),
 ).removeAlpha().raw().toBuffer();

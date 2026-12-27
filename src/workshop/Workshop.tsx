@@ -4,13 +4,12 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { leafMaterial, useBushes } from "../game/foliage.ts";
 import { CURB_HEIGHT } from "../game/layout.ts";
 import { onLight } from "../game/light.ts";
 import type { Obstacle } from "../game/ride.ts";
 import { createRooms, WARM, WHITE } from "../game/rooms.ts";
-import { toFloats } from "../game/shapes.ts";
+import { fuse } from "../game/shapes.ts";
 import { live } from "../game/world.ts";
 import { codeOf, createMaterial, type Kind, kindOf } from "./materials.ts";
 import { SITE, toObstacles } from "./place.ts";
@@ -40,26 +39,6 @@ const inRoom = createRooms(frame, lamp, "p.x < -5.5 || p.x > 5.5 || p.z < -9.0 |
   { lamps: TUBES.map(([x, y, z]) => [x, y, z, 0.5] as const), colour: WHITE, bounce: 0.16, openings: [[-3.3, 1.55, -0.1, 9], [0.55, 1.55, -0.1, 9]] },
 ]);
 
-/** One shape for each kind of surface, in metres (packing left its scale on the nodes): paints go into the corners, so a piece takes a few draw calls. */
-function fuse(node: THREE.Object3D) {
-  const lists = new Map<Kind, THREE.BufferGeometry[]>();
-  node.updateMatrixWorld(true);
-  node.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    const from = mesh.material as THREE.MeshStandardMaterial;
-    const kind = kindOf(from.name);
-    const shape = toFloats(mesh.geometry, ["position", "normal"]).applyMatrix4(mesh.matrixWorld);
-    const count = shape.getAttribute("position").count;
-    const colour = new Float32Array(count * 4);
-    const code = codeOf(from.name, from);
-    for (let i = 0; i < count; i++) colour.set([from.color.r, from.color.g, from.color.b, code], i * 4);
-    shape.setAttribute("color", new THREE.BufferAttribute(colour, 4));
-    lists.set(kind, [...(lists.get(kind) ?? []), shape]);
-  });
-  return [...lists].map(([kind, shapes]) => [kind, mergeGeometries(shapes)!] as const);
-}
-
 function useBuilding() {
   const { scene } = useGLTF(MODEL, false, true);
   return useMemo(() => {
@@ -75,7 +54,7 @@ function useBuilding() {
     for (const node of scene.children) {
       const piece = new THREE.Group();
       const rolls = node.name.startsWith("door");
-      for (const [kind, shape] of fuse(node)) {
+      for (const [kind, shape] of fuse(node, kindOf, codeOf)) {
         const mesh = new THREE.Mesh(shape, materialOf(kind, rolls));
         mesh.castShadow = kind !== "glass" && kind !== "glow";
         mesh.receiveShadow = true;

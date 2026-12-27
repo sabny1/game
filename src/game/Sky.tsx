@@ -9,6 +9,7 @@ import { indoors, onDrive } from "./home.ts";
 import { beam, day, setLight, setWet, sky as air, weather } from "./light.ts";
 import { NORTH } from "./layout.ts";
 import { inGallery, inMuseum } from "./museum.ts";
+import { air as now } from "./weather.ts";
 import { isLowPower, live } from "./world.ts";
 
 const vertex = /* glsl */ `
@@ -210,16 +211,16 @@ export function Sky() {
     // Next to floodlights the night around them looks darker.
     const inside = inMuseum(camera.position) && !inGallery(camera.position) ? 1 - 0.42 * day.lampsOn.value : inHall(camera.position) || inDistro(camera.position) || inGallery(camera.position) ? 1.35 : !indoors(camera.position) ? 1 : onDrive(camera.position) ? 1.3 : 1.75;
     eyes.current += (inside - eyes.current) * Math.min(1, delta * 1.8);
-    gl.toneMappingExposure = beam.exposure * eyes.current;
+    gl.toneMappingExposure = beam.exposure * eyes.current * (1 + now.flash * 1.1);
     const light = sun.current;
     setWet(live.wet);
     const hour = Math.floor(hourNow() / MINUTE) * MINUTE;
     // Weather changes in steps, because painting the sky takes a moment.
-    const rain = Math.round(live.rain * 12) / 12;
+    const [rain, cloud, storm] = [live.rain, now.cloud, now.storm].map((v) => Math.round(v * 12) / 12) as [number, number, number];
     const first = tools.hour < 0 || Math.abs(hour - tools.hour) > 0.2;
-    if (light && tools.step < 0 && (hour !== tools.hour || rain !== weather.rain)) {
+    if (light && tools.step < 0 && (hour !== tools.hour || rain !== weather.rain || cloud !== weather.cloud || storm !== weather.storm)) {
       tools.hour = hour;
-      weather.rain = rain;
+      Object.assign(weather, { rain, cloud, storm });
       setLight(hour);
       tools.step = 0;
       const strength = Math.max(beam.colour.r, beam.colour.g, beam.colour.b);
@@ -227,7 +228,7 @@ export function Sky() {
       light.intensity = strength;
       const fog = scene.fog as THREE.FogExp2;
       fog.color.copy(air.haze.value);
-      fog.density = HAZE * (1 + weather.rain * 1.5);
+      fog.density = HAZE * beam.mist * (1 + weather.cloud * 0.25 + weather.rain * 1.25 + weather.storm * 0.9);
       if (first) {
         tools.view.paint(gl);
         tools.light.paint(gl);
@@ -250,6 +251,13 @@ export function Sky() {
     if (tick.current++ % quality.shadowEvery === 0) gl.shadowMap.needsUpdate = true;
     ball.current?.position.copy(camera.position);
     if (!light) return;
+    // Weak graphics only draw the shadows of what is near.
+    const half = SHADOW_REACH * (quality.reach > 0.6 ? 1 : quality.reach > 0.4 ? 0.6 : 0.42);
+    const box = light.shadow.camera;
+    if (box.right !== half) {
+      Object.assign(box, { left: -half, right: half, top: half, bottom: -half });
+      box.updateProjectionMatrix();
+    }
     // Move in whole steps so shadow edges do not shimmer.
     const x = Math.round(camera.position.x / 5) * 5;
     const z = Math.round(camera.position.z / 5) * 5;

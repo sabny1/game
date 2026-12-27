@@ -1,5 +1,6 @@
 // What became of the empty land between the houses: small parks, ball courts,
 // playgrounds and groves. park-sites.json is written by scripts/find-parks.mjs.
+import { STATION_PLOTS } from "./stations.ts";
 import sites from "./park-sites.json" with { type: "json" };
 import type { Point } from "./roads.ts";
 import { RING_YARDS } from "./ring.ts";
@@ -23,7 +24,7 @@ const all: Park[] = (sites as number[][]).map(([x, z, radius, facing, path, kind
   path: path!,
   kind: KINDS[kind!]!,
 }));
-const TAKEN = [...ROW.map(({ points }) => points), ...RING_YARDS].map((points) => {
+const TAKEN = [...ROW.map(({ points }) => points), ...RING_YARDS, ...STATION_PLOTS].map((points) => {
   const [xs, zs] = [points.map(({ x }) => x), points.map(({ z }) => z)];
   return { points, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
 });

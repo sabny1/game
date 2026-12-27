@@ -21,6 +21,8 @@ export interface Room {
   bounce: number;
   /** Openings that let in the sky: middle, and size in square metres. */
   openings: readonly (readonly [x: number, y: number, z: number, size: number])[];
+  /** Its lamps are only on after dark, as street lamps are. */
+  dark?: boolean;
   /** GLSL for the share of sky, for a terrace or a yard with lamps of its own. */
   sky?: string;
 }
@@ -52,10 +54,10 @@ export function createRooms(frame: Frame, lamp: { value: number }, outside: stri
       float open = ${outside};
       if (open >= 0.0) return vec4(0.0, 0.0, 0.0, open);
       ${rooms
-        .map(({ where, lamps, colour, bounce, openings, sky: open }) => {
+        .map(({ where, lamps, colour, bounce, openings, dark: late, sky: open }) => {
           const sky = openings.map(([x, y, z, size]) => `through(p, n, ${v3(x, y, z)}, ${size.toFixed(2)})`).join(" + ");
           const light = lamps.map(([x, y, z, power]) => `bulb(p, n, ${v3(x, y, z)}) * ${power.toFixed(2)}`).join(" + ");
-          return `${where ? `if (${where}) ` : ""}return vec4(${rgb(colour)} * (${light} + ${bounce.toFixed(2)}) * lamp, ${open ?? `min(0.85, 0.13 + ${sky})`});`;
+          return `${where ? `if (${where}) ` : ""}return vec4(${rgb(colour)} * (${light} + ${bounce.toFixed(2)}) * ${late ? "lampsOn" : "lamp"}, ${open ?? `min(0.85, 0.13 + ${sky})`});`;
         })
         .join("\n      ")}
     }
@@ -70,7 +72,9 @@ export function createRooms(frame: Frame, lamp: { value: number }, outside: stri
       // Patterned surfaces already know where the building is.
       const known = shader.fragmentShader.includes("uniform vec4 frame;") ? "" : "uniform vec4 frame;";
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", `#include <common>\n${known}\n${ROOMS}`)
+        .replace("#include <common>", `#include <common>\n${known}`)
+        // After all that light.ts declares.
+        .replace("#include <clipping_planes_pars_fragment>", `#include <clipping_planes_pars_fragment>\n${ROOMS}`)
         .replace(
           "#include <lights_fragment_end>",
           /* glsl */ `

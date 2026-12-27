@@ -1,6 +1,7 @@
 // Moving on foot. Like the ride, this is plain data and maths.
 import { CAFE_BOXES, cafeFloor, inHall } from "./cafe.ts";
 import { DISTRO_BOXES, distroFloor, inDistro } from "./distro.ts";
+import { STATION_FURNITURE, stationFloor } from "./stations.ts";
 import { homeBoxes, homeFloor, indoors, type Level, onDrive, storeyAt, upstairsBoxes, upstairsWalls } from "./home.ts";
 import {
   type Barrier,
@@ -37,6 +38,8 @@ export interface Walker extends Point {
   /** Height above the ground during a jump, and how fast it grows. */
   lift: number;
   rise: number;
+  /** Seconds left in the crouch before a jump, 0 when there is none. */
+  coil?: number;
   /** 1 is the upper floor of the player's house, 0 everywhere else. */
   storey: number;
   /** Braking to go the other way. */
@@ -58,6 +61,10 @@ export interface Steps {
   run: boolean;
   /** Faster still. */
   sprint?: boolean;
+  /** Knees bend already, for what may become a jump. */
+  ready?: boolean;
+  /** Something else moves the feet, such as hands.ts on the way to a shelf: speed and direction stay as they are. */
+  led?: boolean;
 }
 
 export const createWalker = (): Walker => ({ x: 0, z: 0, heading: 0, facing: 0, pitch: 0, vx: 0, vz: 0, travelled: 0, lift: 0, rise: 0, storey: 0, pivot: false });
@@ -156,34 +163,49 @@ function changeSpeed(walker: Walker, asked: number | null, top: number, dt: numb
   set(way + bend, Math.min(Math.max(top, speed), pace));
 }
 
+/** Nobody leaves the ground with straight legs: a jump begins by bending them. */
+export function crouch(walker: Walker) {
+  if (walker.lift === 0 && !walker.coil) walker.coil = paceOf(walker) > 1 ? TUNE.coilMoving : TUNE.coil;
+}
+
 /** Moves the walker one step and keeps them out of anything solid. */
 export function stepWalk(
   walker: Walker,
-  { steer, side, gas, brake, run, sprint, jump }: Steps,
+  { steer, side, gas, brake, run, sprint, jump, led }: Steps,
   street: Barriers,
   movers: readonly Obstacle[],
   posts: readonly Post[],
   dt: number,
+  /** Share of the usual top speed the player still has the breath for. */
+  vigour = 1,
 ) {
   walker.heading -= steer * TURN * dt;
   // Keys point along the view; the body turns to wherever it goes.
   const ahead = forward(walker.heading);
   const along = gas ? 1 : brake ? -1 : 0;
-  const top = sprint ? TUNE.sprint : run ? TUNE.run : TUNE.walk;
+  const top = (sprint ? TUNE.sprint : run ? TUNE.run : TUNE.walk) * vigour;
   const asked = along || side ? Math.atan2(-(ahead.x * along - ahead.z * side), -(ahead.z * along + ahead.x * side)) : null;
   if (asked !== null) walker.facing = asked;
-  changeSpeed(walker, asked, top, dt);
+  if (!led) changeSpeed(walker, asked, top, dt);
 
-  if (jump && walker.lift === 0) walker.rise = TUNE.jump;
+  if (jump) crouch(walker);
+  if (walker.coil) {
+    walker.coil = Math.max(0, walker.coil - dt);
+    if (walker.coil < 1e-6) {
+      walker.coil = 0;
+      walker.rise = TUNE.jump;
+    }
+  }
   walker.lift = Math.max(0, walker.lift + walker.rise * dt);
-  walker.rise = walker.lift > 0 ? walker.rise - TUNE.gravity * dt : 0;
+  // Down is quicker than up, or a jump seems to float.
+  walker.rise = walker.lift > 0 ? walker.rise - (walker.rise > 0 ? TUNE.gravity : TUNE.gravityDown) * dt : 0;
 
   let spot: Point = { x: walker.x + walker.vx * dt, z: walker.z + walker.vz * dt };
 
   furniture ??= homeBoxes();
   const away = inMuseum(walker);
   const walls = walker.storey ? upstairs().walls : street;
-  for (const list of away ? [MUSEUM_BOXES] : walker.storey ? [upstairs().boxes] : [CAFE_BOXES, DISTRO_BOXES, furniture, movers]) {
+  for (const list of away ? [MUSEUM_BOXES] : walker.storey ? [upstairs().boxes] : [CAFE_BOXES, DISTRO_BOXES, STATION_FURNITURE, furniture, movers]) {
     for (const obstacle of list) {
       if (Math.abs(obstacle.x - spot.x) > 12 || Math.abs(obstacle.z - spot.z) > 12) continue;
       spot = pushOut(spot, BODY, obstacle) ?? spot;
@@ -221,7 +243,7 @@ export function stepWalk(
 }
 
 /** The pavement is a little higher than the road. */
-export const groundAt = (p: Level): number => (inMuseum(p) ? museumGround(p) : roadDistance(p.x, p.z) > 0 ? CURB_HEIGHT + homeFloor(p) + cafeFloor(p) + distroFloor(p) : 0);
+export const groundAt = (p: Level): number => (inMuseum(p) ? museumGround(p) : roadDistance(p.x, p.z) > 0 ? CURB_HEIGHT + homeFloor(p) + cafeFloor(p) + distroFloor(p) + stationFloor(p) : 0);
 
 /**
  * Where a scooter stands clear of traffic: against the nearest kerb, facing the

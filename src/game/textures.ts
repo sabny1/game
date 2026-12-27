@@ -1,18 +1,36 @@
 // Every texture is drawn here at start-up. Nothing is downloaded.
 import * as THREE from "three";
+import { isLowPower } from "./world.ts";
 
 const loaders = [false, true].map((flip) => {
   const loader = new THREE.ImageBitmapLoader();
   loader.setOptions({ imageOrientation: flip ? "flipY" : "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
   return loader;
 });
-/** A picture from a file, unpacked away from the page. The usual loader does that while drawing. */
-export function loadTexture(url: string, flip = true): THREE.Texture {
+/** Half as wide and high takes a quarter of the memory, and on a phone nobody can tell. */
+async function halved(image: ImageBitmap): Promise<ImageBitmap> {
+  if (image.width <= 512) return image;
+  try {
+    const small = await createImageBitmap(image, { resizeWidth: image.width / 2, resizeHeight: image.height / 2, resizeQuality: "medium", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    image.close();
+    return small;
+  } catch {
+    // Older browsers cannot resize; then it stays as it is.
+    return image;
+  }
+}
+/**
+ * A picture from a file, unpacked away from the page. The usual loader does that while drawing.
+ * With `scan` it is a surface seen again and again, which phones get at half the size.
+ */
+export function loadTexture(url: string, flip = true, scan = false): THREE.Texture {
   const texture = new THREE.Texture();
   texture.flipY = false;
   loaders[Number(flip)]!.load(url, (image) => {
-    texture.image = image;
-    texture.needsUpdate = true;
+    void (scan && isLowPower ? halved(image) : Promise.resolve(image)).then((ready) => {
+      texture.image = ready;
+      texture.needsUpdate = true;
+    });
   });
   return texture;
 }

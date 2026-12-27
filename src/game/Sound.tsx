@@ -11,8 +11,9 @@ import { indoors } from "./home.ts";
 import { LANDMARKS } from "./layout.ts";
 import { calledBetween } from "./prayer.ts";
 import { talkAt } from "./recorded.ts";
-import { isMuted, openStudio, type Studio } from "./sound.ts";
+import { isMuted, openStudio, prepareStudio, type Studio } from "./sound.ts";
 import { live, useWorld, whereabouts } from "./world.ts";
+import { air } from "./weather.ts";
 
 /** Engines of passers-by that can be heard at the same time. */
 const PASSERS = 5;
@@ -50,14 +51,14 @@ function createMix(studio: Studio) {
     road: voice("road", brown, { type: "lowpass", pitch: 420 }),
     town: voice("traffic", brown, { type: "lowpass", pitch: 260 }),
     rain: voice("nature", white, { type: "lowpass", pitch: 5200, q: 0.3 }),
+    gale: voice("nature", brown, { type: "bandpass", pitch: 320, q: 0.5 }),
     scrape: voice("impact", white, { type: "bandpass", pitch: 2200, q: 3 }),
     kerb: voice("impact", brown, { type: "bandpass", pitch: 420, q: 1.2 }),
     prayer: null as ReturnType<Studio["call"]> | null,
     hour: -1,
-    thunder: 20,
     few,
     many,
-    passers: Array.from({ length: PASSERS }, () => ({ voice: engine("traffic", "car"), who: -1, kind: "car" as EngineKind, last: 0, was: 0, pull: 0, quiet: 0 })),
+    passers: Array.from({ length: PASSERS }, () => ({ voice: engine("traffic", "car"), who: -1, kind: "car" as EngineKind, last: 0, was: 0, pull: 0, quiet: 0, rest: 0 })),
     steps: 0,
     hit: 9,
     mode: "title" as string,
@@ -78,7 +79,12 @@ function crash({ hit }: Studio, hard: number, kerb: boolean) {
 }
 
 export function Sound() {
-  const heard = useMemo(() => ({ mix: undefined as ReturnType<typeof createMix> | undefined, right: new THREE.Vector3() }), []);
+  const heard = useMemo(() => ({ mix: undefined as ReturnType<typeof createMix> | undefined, on: false, right: new THREE.Vector3() }), []);
+
+  useEffect(() => {
+    const studio = prepareStudio();
+    if (studio) heard.mix ??= createMix(studio);
+  }, [heard]);
 
   // Silence behind another tab.
   useEffect(() => {
@@ -99,8 +105,9 @@ export function Sound() {
     if (mode === "title") return;
     const studio = openStudio();
     if (!studio || isMuted()) return;
-    if (!heard.mix) {
-      heard.mix = createMix(studio);
+    heard.mix ??= createMix(studio);
+    if (!heard.on) {
+      heard.on = true;
       studio.main.gain.setTargetAtTime(0.8, studio.audio.currentTime, 0.4);
     }
     const { mix, right } = heard;
@@ -141,11 +148,12 @@ export function Sound() {
       const slip = push && gear === 0 ? 0.26 + speed * 0.035 : 0;
       mix.own.bike.set(1.25 - load * 0.45, Math.max(idle, Math.max(speed / BIKE_GEARS[gear]!, slip) * top), load);
     } else mix.own.bike.set(0, ENGINES.twin.idle, 0);
-    studio.echoes.gain.setTargetAtTime(inside ? 0.05 : 0.22, studio.audio.currentTime, 0.3);
+    studio.echoing(inside ? 0.05 : 0.22, 0.3);
 
     const pace = driving ? Math.hypot(car.speed, car.slide) : riding ? Math.abs(ride.speed) : 0;
     mix.wind.set(Math.min(0.3, (pace / 45) ** 1.6 * 0.42 * (riding ? 1.7 : 1)), 1, 0, 350 + pace * 22);
-    mix.road.set(Math.min(0.2, pace * 0.008), 0.8 + pace * 0.02);
+    // Tyres hiss on a wet street.
+    mix.road.set(Math.min(0.2, pace * 0.008) * (1 + live.wet * 0.5), 0.8 + pace * 0.02, 0, 420 + live.wet * 1500);
     const squeal = driving ? Math.max(0, car.scrub - 0.18) : 0;
     mix.tyres.set(squeal * 0.5, 0.85 + squeal * 0.3, 0, 950 + squeal * 420 + Math.min(20, pace) * 12);
     mix.rubber.set(squeal * 0.9, 1, 0, 640 + Math.min(25, pace) * 14);
@@ -182,14 +190,21 @@ export function Sound() {
     const near = traffic
       .map(({ body }, who) => ({ who, far: Math.hypot(body.x - camera.position.x, body.z - camera.position.z) }))
       .filter(({ far }) => far < HEARD)
-      .sort((a, b) => a.far - b.far)
+      // Whoever is heard already stays, unless somebody else is clearly closer.
+      .sort((a, b) => a.far - b.far + (Number(mix.passers.some((p) => p.who === b.who)) - Number(mix.passers.some((p) => p.who === a.who))) * 5)
       .slice(0, PASSERS);
-    for (const passer of mix.passers) if (!near.some(({ who }) => who === passer.who)) passer.who = passer.who < 0 ? -1 : -2;
+    for (const passer of mix.passers) {
+      passer.rest -= dt;
+      if (passer.who < 0 || near.some(({ who }) => who === passer.who)) continue;
+      passer.who = -1;
+      // It fades out first. Another engine in its place at once would click.
+      passer.rest = 0.25;
+    }
     for (const { who, far } of near) {
       const { model, speed, body } = traffic[who]!;
       let passer = mix.passers.find((p) => p.who === who);
       if (!passer) {
-        passer = mix.passers.find((p) => p.who < 0);
+        passer = mix.passers.find((p) => p.who < 0 && p.rest <= 0);
         if (!passer) continue;
         Object.assign(passer, { who, last: far, was: speed, pull: 0, quiet: 0 });
         const kind = engineOf(model);
@@ -265,11 +280,19 @@ export function Sound() {
     }
     mix.rain.set(away || mapOpen ? 0 : live.rain * (inside ? 0.05 : 0.17), 1, 0, inside ? 700 : 5200, 0.6);
 
-    if (live.rain > 0.7 && !away && !mapOpen && (mix.thunder -= dt) < 0) {
-      mix.thunder = 22 + Math.random() * 45;
-      const side = Math.random() * 1.6 - 0.8;
-      for (let k = 0; k < 7; k++) studio.hit("nature", (0.5 - k * 0.05) * (inside ? 0.4 : 1), 60 + Math.random() * 60, 1.4 + Math.random() * 1.6, { side, soft: true, type: "lowpass", after: k * 0.33 + Math.random() * 0.3 });
+    // Light first, then the sound, as far off as the bolt was: near ones crack, far ones only roll.
+    if (live.thunder !== null && (live.thunder -= dt) < 0) {
+      live.thunder = null;
+      if (!away && !mapOpen) {
+        const [side, near] = [Math.random() * 1.6 - 0.8, Math.random()];
+        const loud = inside ? 0.4 : 1;
+        if (near > 0.6) studio.hit("nature", 0.2 * loud, 900, 0.5, { side, soft: true, type: "lowpass" });
+        for (let k = 0; k < 9; k++) studio.hit("nature", (0.5 - k * 0.045) * loud * (0.7 + near * 0.5), 45 + Math.random() * 70, 1.4 + Math.random() * 2, { side, soft: true, type: "lowpass", after: k * 0.36 + Math.random() * 0.4 });
+      }
     }
+    // Wind in the trees and round the corners, coming and going.
+    const blow = Math.max(0, air.wind - 0.3) * (0.75 + 0.25 * Math.sin((performance.now() / 1000) * 0.7) * Math.sin((performance.now() / 1000) * 0.23));
+    mix.gale.set(away || mapOpen ? 0 : blow * (inside ? 0.05 : 0.16), 1, 0, 260 + blow * 520, 0.8);
 
     // ---- The town around ----
     const hour = hourNow();

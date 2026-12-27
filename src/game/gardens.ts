@@ -314,7 +314,7 @@ export function planGardens(blocked: (x: number, z: number, room: number) => boo
           const tones = pick([LEAF, LEAF, RUST, PINK]);
           const q = at((random() - 0.5) * 2 * Math.max(0, half - 1.1));
           put(random() < 0.14 ? "agave" : random() < 0.14 ? "cycad" : "shrub", { ...q, facing: random() * 6, tint: pick(tones), size: 0.7 + random() * 0.6 });
-          if (wave > 0.5) post(q, 0.5);
+          if (wave > 0.5 && roadDistance(q.x, q.z) > 0.5) post(q, 0.5);
         }
       }
     }
@@ -324,19 +324,26 @@ export function planGardens(blocked: (x: number, z: number, room: number) => boo
     const middle = { x: main.reduce((sum, p) => sum + p.x, 0) / main.length, z: main.reduce((sum, p) => sum + p.z, 0) / main.length };
     const reach = Math.hypot(middle.x - tip.x, middle.z - tip.z);
     const [ix, iz] = [(middle.x - tip.x) / reach, (middle.z - tip.z) / reach];
-    let inset = 3;
-    const across = (d: number) => {
+    /** Metres of green to one side of the line through the strip. */
+    const across = (d: number, side: 1 | -1) => {
       let w = 0;
-      while (w < 12 && contains(main, tip.x + ix * d - iz * w, tip.z + iz * d + ix * w) && contains(main, tip.x + ix * d + iz * w, tip.z + iz * d - ix * w)) w += 0.25;
+      while (w < 14 && contains(main, tip.x + (ix * d - iz * w * side), tip.z + (iz * d + ix * w * side))) w += 0.25;
       return w;
     };
-    while (inset < 40 && across(inset) < 4.6) inset += 0.5;
-    const sign = { x: tip.x + ix * inset, z: tip.z + iz * inset, facing: Math.atan2(-ix, -iz) };
+    // The first place wide enough for the letters, or else the widest.
+    let [inset, best, aside] = [3, 0, 0];
+    for (let d = 3; d < 60 && best < 9.4; d += 0.5) {
+      const [right, left] = [across(d, 1), across(d, -1)];
+      if (right > 0 && left > 0 && right + left > best) [inset, best, aside] = [d, right + left, (right - left) / 2];
+    }
+    const sign = { x: tip.x + ix * inset - iz * aside, z: tip.z + iz * inset + ix * aside, facing: Math.atan2(-ix, -iz) };
     for (const thing of ["hedge", "tuft", "shrub", "agave", "cycad"] as const) {
       garden.things[thing] = garden.things[thing]?.filter((q) => Math.hypot(q.x - sign.x, q.z - sign.z) > 5 && !((q.x - sign.x) * ix + (q.z - sign.z) * iz < 1 && Math.hypot(q.x - sign.x, q.z - sign.z) < inset + 3));
     }
-    put("idjen", sign);
-    for (let u = -3.6; u <= 3.6; u += 0.6) post({ x: sign.x + Math.cos(sign.facing) * u, z: sign.z - Math.sin(sign.facing) * u }, 0.4);
+    // Letters as large as the strip allows.
+    const size = Math.min(1, (best - 0.9) / 8);
+    put("idjen", { ...sign, size });
+    for (let u = -3.6; u <= 3.6; u += 0.6) post({ x: sign.x + Math.cos(sign.facing) * u * size, z: sign.z - Math.sin(sign.facing) * u * size }, 0.4);
 
     // Both outer sides: two rows of royal palms with a pale footpath between them.
     let turn = 0;
@@ -357,7 +364,7 @@ export function planGardens(blocked: (x: number, z: number, room: number) => boo
         if (turn % 4 === 0) {
           if (clear(1.25, 0.5)) garden.palms.push({ ...at(1.25), size: 0.95 + random() * 0.25 });
           if (clear(5.6, 0.7)) garden.palms.push({ ...at(5.6), size: 0.85 + random() * 0.3 });
-        } else if (turn % 16 === 2) {
+        } else if (turn % 12 === 2) {
           if (clear(0.95, 0.4)) lamp(at(0.95), facing, "ijen-lamp");
         } else if (clear(1.2, 0.5) && random() < 0.75) {
           const plant = pick(["shrub", "agave", "tuft", "cycad", "tuft"] as const);

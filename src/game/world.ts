@@ -1,4 +1,6 @@
 // State shared between the 3D scene and the interface on top of it.
+import { paysFor } from "./paying.ts";
+import { useShop } from "../shop/store.ts";
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { create } from "zustand";
 import { readMoment, setClock, startClock } from "./clock.ts";
@@ -13,12 +15,15 @@ import { fromHome, garageBay, garageSpot, onDrive, startSpot, toHome } from "./h
 import { forward, KEDAI } from "./layout.ts";
 import { strikeGong } from "./gamelan.ts";
 import type { Film } from "./film.ts";
+import { stock } from "./fuel.ts";
+import { CARS } from "./vehicles.ts";
 import type { Moments } from "./moments.ts";
 import { createMotion } from "./motion.ts";
 import { type Exhibit, MUSEUM_OPEN, museumGate } from "./museum.ts";
 import { clearWay, createWalker, curbside, place, planWalls, type Post, type Steps, upstairs } from "./walk.ts";
 import type { Seat } from "./seats.ts";
 import type { Into, Stage } from "./stage.ts";
+import { HARD, SKIES, type Sky } from "./weather.ts";
 import { createRide, type Controls, type Obstacle } from "./ride.ts";
 
 export type Mode = "title" | "riding" | "driving" | "walking" | "counter" | "fitting";
@@ -102,6 +107,12 @@ interface WorldState {
   /** What stands in reach at the museum, and the card that is open. */
   exhibit: Exhibit | null;
   card: Exhibit | null;
+  /** What E does here besides the shops: errands.ts. */
+  errand: { id: string; text: string; does: boolean } | null;
+  /** A line that says what just happened. */
+  tip: string | null;
+  /** Behind the curtain until morning. */
+  sleeping: boolean;
   density: Density;
   /** True once the city has been drawn for the first time. */
   ready: boolean;
@@ -147,6 +158,9 @@ export const useWorld = create<WorldState>((set) => ({
   filming: false,
   exhibit: null,
   card: null,
+  errand: null,
+  tip: null,
+  sleeping: false,
   density: rememberedDensity(),
   ready: false,
   setCanPark: (canPark) => set({ canPark }),
@@ -158,7 +172,7 @@ const STILL = { steer: 0, side: 0, gas: false, brake: false, run: false, sprint:
 /** Per-frame values. Read these inside a frame loop, never while rendering. */
 export const live = {
   ride: createRide(),
-  car: createCar(garageBay()),
+  car: createCar({ ...garageBay(), spec: CARS[stock.car] }),
   walker: createWalker(),
   controls: { ...STILL } as Controls & Steps,
   /** What the player's body is doing, and its skeleton. */
@@ -214,7 +228,13 @@ export const live = {
   /** The Sunday market on Jalan Ijen is on. */
   market: false,
   /** Weather asked for by hand or by a test: null leaves it to the sky. */
-  wish: { rain: null as number | null },
+  wish: { rain: null as number | null, sky: null as Sky | null },
+  /** Seconds until the thunder of the last bolt is heard, or null. */
+  thunder: null as number | null,
+  /** At a pump or a plug, and it is running. */
+  filling: false,
+  /** During a mission the tank never runs dry. The missions set it. */
+  duty: false,
   /** For the last step of the picture: where the road leads on screen, and how fast things rush by. */
   rush: { value: new Vector3() },
   /** Tree trunks and lamp posts, which only matter on foot. */
@@ -268,11 +288,12 @@ export function startOut() {
   // "?time=sun-07" opens the game at another moment.
   const moment = readMoment(new URLSearchParams(globalThis.location?.search ?? "").get("time"));
   if (moment) setClock(moment.hour, undefined, moment.day);
-  // "?weather=rain" makes it pour, for a look at the wet street without waiting a week.
-  if (new URLSearchParams(globalThis.location?.search ?? "").get("weather") === "rain") Object.assign(live, { wish: { rain: 1 }, wet: 1 });
+  // "?weather=rain" makes it pour, for a look at the wet street without waiting a week. Any name in weather.ts will do.
+  const sky = SKIES.find((name) => name === new URLSearchParams(globalThis.location?.search ?? "").get("weather"));
+  if (sky) Object.assign(live, { wish: { rain: null, sky }, wet: HARD[sky] });
   startClock();
   Object.assign(live.ride, garageSpot(), { speed: 0, steer: 0 });
-  Object.assign(live.car, createCar(garageBay()));
+  Object.assign(live.car, createCar({ ...garageBay(), spec: CARS[stock.car] }));
   place(live.walker, startSpot(), -0.08);
   letGo();
   standUp();
@@ -355,9 +376,11 @@ export function sitDown() {
 
 /** Riders park in the yard first. Everyone ends up on foot at the till. */
 export function goToCounter() {
+  // Whoever already ordered may always come and get it.
+  if (!useShop.getState().order && !paysFor("order")) return;
   startClock();
   const { mode } = useWorld.getState();
-  if (mode === "driving") Object.assign(live.car, createCar(carBay()));
+  if (mode === "driving") Object.assign(live.car, createCar({ ...carBay(), spec: live.car.spec }));
   else if (mode !== "walking") Object.assign(live.ride, freeBay(), { speed: 0, steer: 0 });
   place(live.walker, orderSpot());
   letGo();
@@ -367,13 +390,14 @@ export function goToCounter() {
 
 /** From a rack or the mirror to the mirror, from the till to the till. */
 export function goFitting(offer: Offer) {
-  if (useWorld.getState().mode !== "walking") return;
+  if (useWorld.getState().mode !== "walking" || (offer.at === "till" && !paysFor("buy clothes"))) return;
   letGo();
   standUp();
   useWorld.setState({ mode: "fitting", offer: null, ...(offer.at === "rack" ? { product: offer.rack } : {}) });
   openPage(offer.at === "till" ? "bag" : "racks");
 }
 export function openPage(page: Page) {
+  if (page === "bag" && !paysFor("buy clothes")) return;
   live.fitting.turn = 0;
   place(live.walker, page === "racks" ? rugSpot() : tillSpot());
   useWorld.setState({ page });

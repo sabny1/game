@@ -1,0 +1,20 @@
+{
+  "swatches": ["#f4f1e8", "#1c1a19", "#c9ccd0", "#d8482f", "#1f7a4d", "#e8a11c", "#2a63b8", "#7a3b1d", "#cfe6ee", "#9a4a12", "#3a1a10", "#f08a24", "#dfe9e4", "#e7c98f", "#3aa6b9", "#5b3a86"],
+  "goods": {
+    "tempe":    { "shape": "bag",    "size": [0.172, 0.235, 0.062], "zone": "snack", "name": "Kripso tempeh chips",      "price": 9000,  "food": 0.35 },
+    "cassava":  { "shape": "bag",    "size": [0.168, 0.245, 0.066], "zone": "snack", "name": "Singkongo cassava chips",  "price": 10000, "food": 0.35 },
+    "rings":    { "shape": "bag",    "size": [0.158, 0.215, 0.07],  "zone": "snack", "name": "Gurilap seaweed rings",    "price": 8000,  "food": 0.3 },
+    "peanuts":  { "shape": "bag",    "size": [0.118, 0.158, 0.038], "zone": "snack", "name": "Kacang Jogo peanuts",      "price": 7500,  "food": 0.35 },
+    "wafers":   { "shape": "box",    "size": [0.118, 0.19, 0.045],  "zone": "snack", "name": "Lapis Rame wafers",        "price": 11000, "food": 0.4 },
+    "chocolate":{ "shape": "bar",    "size": [0.052, 0.158, 0.014], "zone": "till",  "name": "Cokmil chocolate",         "price": 12000, "food": 0.3 },
+    "bread":    { "shape": "bag",    "size": [0.165, 0.15, 0.085],  "zone": "meal",  "name": "Roti Bantal sweet bread",  "price": 9500,  "food": 0.6 },
+    "noodles":  { "shape": "cup",    "size": [0.098, 0.108, 0.07],  "zone": "meal",  "name": "Mi Seruput cup noodles",   "price": 8500,  "food": 0.7 },
+    "water":    { "shape": "bottle", "size": [0.064, 0.222, 0],     "zone": "drink", "name": "Banyu Wening water",       "price": 4000,  "drink": 0.8, "body": 8,  "cap": 6 },
+    "tea":      { "shape": "bottle", "size": [0.062, 0.196, 0],     "zone": "drink", "name": "Teh Sore jasmine tea",     "price": 5000,  "drink": 0.6, "body": 9,  "cap": 4 },
+    "orange":   { "shape": "bottle", "size": [0.064, 0.182, 0],     "zone": "drink", "name": "Jeruk Batu orange",        "price": 7000,  "drink": 0.6, "body": 11, "cap": 3 },
+    "ion":      { "shape": "bottle", "size": [0.068, 0.205, 0],     "zone": "drink", "name": "Ion Lari sports drink",    "price": 7500,  "drink": 1,   "body": 12, "cap": 6 },
+    "soda":     { "shape": "can",    "size": [0.066, 0.122, 0],     "zone": "drink", "name": "Sarsa Kawi soda",          "price": 7000,  "drink": 0.5 },
+    "coffee":   { "shape": "can",    "size": [0.053, 0.133, 0],     "zone": "drink", "name": "Kopi Melek iced coffee",   "price": 9000,  "drink": 0.5 },
+    "milk":     { "shape": "carton", "size": [0.062, 0.128, 0.042], "zone": "drink", "name": "Susu Pagi fresh milk",     "price": 6500,  "drink": 0.6 }
+  }
+}

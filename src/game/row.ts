@@ -3,26 +3,32 @@
 // matched to an outline on OpenStreetMap, or to a gap where the map has none yet.
 // docs/kayutangan.md lists which photograph shows what. scripts/blender/row.py builds
 // them; the game uses the same outlines for walls you cannot walk through.
+import { AVENUE_HOUSES, avenueBarriers, avenuePosts } from "./avenue.ts";
 import { GAJAH_HOUSES, gajahBarriers, gajahPosts } from "./gajahmada.ts";
 import { KAHURIPAN_BOARDS, KAHURIPAN_HOUSES, kahuripanBarriers, kahuripanPosts } from "./kahuripan.ts";
 import type { Point } from "./roads.ts";
 
 type Corner = readonly [number, number];
+const rise = (from: number, to: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
 /** Opposite the coffee shop the map leaves hardly two metres of pavement, while the
  * photographs show a wide one with benches. There the row stands back, each house as a whole. */
-const back = (x: number) => {
-  const rise = (from: number, to: number) => {
-    const t = Math.max(0, Math.min(1, (x - from) / (to - from)));
-    return t * t * (3 - 2 * t);
-  };
-  return Math.round(5 * rise(-2, 38) * (1 - rise(138, 172)) * 10) / 10;
-};
+const rear = (x: number) => 5 * rise(-2, 38, x) * (1 - rise(138, 172, x));
+/** The owner wants the street itself wider than it is, too: fronts make room for that, and houses get shallower. */
+const back = (x: number) => Math.round((rear(x) + 3 * rise(-72, -22, x) * (1 - rise(305, 345, x))) * 10) / 10;
 /** Moves something on the western side along with the houses around it. */
 const west = <T extends Point>(p: T): T => ({ ...p, z: p.z + back(p.x) });
 const standBack = (house: RowHouse): RowHouse => {
   const x = house.points.reduce((sum, p) => sum + p.x, 0) / house.points.length;
-  const z = Math.max(...house.points.map((p) => p.z));
-  return z < 526 || back(x) === 0 ? house : { ...house, points: house.points.map((p) => ({ x: p.x, z: p.z + back(x) })) };
+  const [front, far] = [Math.min(...house.points.map((p) => p.z)), Math.max(...house.points.map((p) => p.z))];
+  // Only the western side: it lies behind the line of the kerb there.
+  const line = 526 - Math.max(0, x - 178) * 0.42;
+  if (far < line || front < line - 14 || back(x) === 0) return house;
+  // Very shallow ones cannot give anything away.
+  const gives = far - front > 7 ? back(x) - rear(x) : 0;
+  return { ...house, points: house.points.map((p) => ({ x: p.x, z: Math.round((p.z + back(x) - (gives * (p.z - front)) / (far - front)) * 100) / 100 })) };
 };
 export interface RowHouse {
   name: string;
@@ -136,6 +142,7 @@ const HOUSES: RowHouse[] = [
   shape("row-end", [298.9, 390.4], [304, 376.1], [284.1, 369.1], [278.9, 383.3]),
   ...KAHURIPAN_HOUSES,
   ...GAJAH_HOUSES,
+  ...AVENUE_HOUSES,
 ];
 export const ROW: RowHouse[] = HOUSES.map(standBack);
 
@@ -177,5 +184,5 @@ export const PLANTER = { x: -111.4, z: 506.4, radius: 2.3 };
 
 const inwards = (points: readonly Point[]) => points.slice(1).map((b, i) => ({ ax: points[i]!.x, az: points[i]!.z, bx: b.x, bz: b.z }));
 /** What stops people and cars, besides the houses. */
-export const rowBarriers = () => [...[PANEL_WALL, HOARDING, WHITE_WALL, HOTEL_GAP, DRIVE_WALL].flatMap(inwards), ...kahuripanBarriers(), ...gajahBarriers()];
-export const rowPosts = () => [...BOARDS.map(({ x, z }) => ({ x, z, radius: 0.45 })), { ...BRIDGE.from, radius: 0.7 }, { ...BRIDGE.to, radius: 0.7 }, PLANTER, ...HEDGE, ...kahuripanPosts(), ...gajahPosts()];
+export const rowBarriers = () => [...[PANEL_WALL, HOARDING, WHITE_WALL, HOTEL_GAP, DRIVE_WALL].flatMap(inwards), ...kahuripanBarriers(), ...gajahBarriers(), ...avenueBarriers()];
+export const rowPosts = () => [...BOARDS.map(({ x, z }) => ({ x, z, radius: 0.45 })), { ...BRIDGE.from, radius: 0.7 }, { ...BRIDGE.to, radius: 0.7 }, PLANTER, ...HEDGE, ...kahuripanPosts(), ...gajahPosts(), ...avenuePosts()];

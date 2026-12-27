@@ -2,10 +2,12 @@
 // every frame; React only hears about it when the player parks.
 import { inYard, keepOnYard, YARD_BOXES } from "./cafe.ts";
 import { keepOnDrive } from "./home.ts";
+import { keepOnStation, STATION_BOXES } from "./stations.ts";
+import { CRAWL } from "./fuel.ts";
+import { TWIN } from "./vehicles.ts";
 import { forward, keepOnRoad, nearestRoad, type Point, roadDistance, SPAWN } from "./layout.ts";
 
 export const RIDER_RADIUS = 0.55;
-const TOP_SPEED = 25;
 const REVERSE_SPEED = -2.5;
 
 export interface Controls {
@@ -23,6 +25,8 @@ export interface Ride extends Point {
   /** Seconds since the last bump, for the camera shake. */
   sinceHit: number;
   hit: number;
+  /** Nothing left in the tank: it only crawls. */
+  spent?: boolean;
 }
 
 export interface Obstacle extends Point {
@@ -61,7 +65,7 @@ export function keepOnTrack(p: Point, radius = RIDER_RADIUS): Point & { hit: boo
   // Deep in a yard the map no longer knows where the road is.
   const lost = roadDistance(road.x, road.z) > 0;
   let nearest = { over: lost ? Infinity : Math.hypot(road.x - p.x, road.z - p.z), spot: road as Point };
-  for (const place of [keepOnDrive(p, radius), keepOnYard(p, radius)]) if (place.over < nearest.over) nearest = place;
+  for (const place of [keepOnDrive(p, radius), keepOnYard(p, radius), keepOnStation(p, radius)]) if (place.over < nearest.over) nearest = place;
   return nearest.over < 0.002 ? { ...p, hit: false } : { x: nearest.spot.x, z: nearest.spot.z, hit: true };
 }
 
@@ -70,22 +74,26 @@ export function stepRide(
   controls: Controls,
   obstacles: readonly Obstacle[],
   dt: number,
+  /** Share of the grip the ground offers. */
+  road = 1,
 ) {
   ride.steer = approach(ride.steer, controls.steer, dt * 4.5);
 
   if (controls.brake) {
     const target = ride.speed > 0.2 || !controls.gas ? REVERSE_SPEED : 0;
-    ride.speed = approach(ride.speed, ride.speed > 0 ? 0 : target, dt * (ride.speed > 0 ? 16 : 3));
+    ride.speed = approach(ride.speed, ride.speed > 0 ? 0 : target, dt * (ride.speed > 0 ? TWIN.brakes * road : 3));
+  } else if (controls.gas && ride.spent) {
+    ride.speed = approach(ride.speed, CRAWL, dt * (ride.speed > CRAWL ? 2.6 : 1.4));
   } else if (controls.gas) {
     // Pulls hard at first and eases off towards top speed.
-    ride.speed = approach(ride.speed, TOP_SPEED, dt * (7.5 - Math.max(0, ride.speed) * 0.27));
+    ride.speed = approach(ride.speed, TWIN.top, dt * (TWIN.pull - Math.max(0, ride.speed) * 0.27) * Math.min(1, road * 1.15));
   } else {
     ride.speed = approach(ride.speed, 0, dt * 2.6);
   }
 
   // Turns tighter when slow, and not at all when standing still.
   const pace = Math.abs(ride.speed);
-  const turnRate = Math.min(pace / 3, 1) * (1.9 / (1 + (pace / 13) ** 1.5));
+  const turnRate = Math.min(pace / 3, 1) * ((TWIN.turn * (0.45 + 0.55 * road)) / (1 + (pace / 13) ** 1.5));
   ride.heading -= ride.steer * turnRate * Math.sign(ride.speed || 1) * dt;
 
   // Hands off the bar, the scooter settles in line with the street.
@@ -100,7 +108,7 @@ export function stepRide(
   const wanted = { x: ride.x + ahead.x * ride.speed * dt, z: ride.z + ahead.z * ride.speed * dt };
 
   let { hit, ...spot }: Point & { hit: boolean } = keepOnTrack(wanted);
-  for (const list of [obstacles, YARD_BOXES]) {
+  for (const list of [obstacles, YARD_BOXES, STATION_BOXES]) {
     for (const obstacle of list) {
       if (Math.abs(obstacle.x - spot.x) > 7 || Math.abs(obstacle.z - spot.z) > 7) continue;
       const pushed = pushOut(spot, RIDER_RADIUS, obstacle);

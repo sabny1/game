@@ -10,7 +10,13 @@ import { type Garment, PIECES, useWardrobe } from "../shop/wardrobe.ts";
 import { MIRRORED } from "./distro.ts";
 import { createSkeleton } from "./film.ts";
 import { inShop } from "./distroLight.ts";
-import { createFigureMaterial, type Figure, useClothes, usePlayer, withHands } from "./people.ts";
+import { draped, LOOSE, type Loose } from "./drape.ts";
+import { closed, HAND_BONES, handShape, poseHand, wrap } from "./hand.ts";
+import { hands } from "./hands.ts";
+import { feel } from "./feel.ts";
+import { quality } from "./pace.ts";
+import { BEADS, createFigureMaterial, type Figure, useClothes, usePlayer, withHands } from "./people.ts";
+import { sheltered } from "./shelter.ts";
 import { live, useWorld } from "./world.ts";
 
 /** Closer than this the camera would look inside the head. */
@@ -25,20 +31,21 @@ const CUT: Record<Kind, { around: number; length: number; from: number; sleeve: 
 };
 
 /** Moves with the skeleton, and shows up in the mirror. */
-function Piece({ figure, skeleton, dye, fit, tight, trousers = false }: { figure: Figure; skeleton: THREE.Skeleton; dye: THREE.Color; fit?: THREE.Vector4; tight?: { value: number }; trousers?: boolean }) {
-  const uniforms = useMemo(() => ({ dye: { value: dye }, ...(fit && { fit: { value: fit } }), ...(tight && { tight }) }), [Boolean(fit), tight]);
+function Piece({ figure, skeleton, dye, fit, tight, trousers = false, loose }: { figure: Figure; skeleton: THREE.Skeleton; dye: THREE.Color; fit?: THREE.Vector4; tight?: { value: number }; trousers?: boolean; loose?: Loose }) {
+  const uniforms = useMemo(() => ({ dye: { value: dye }, ...(fit && { fit: { value: fit } }), ...(tight && { tight }), sweat }), [Boolean(fit), tight]);
   uniforms.dye.value = dye;
   if (fit && uniforms.fit) uniforms.fit.value = fit;
   const mesh = useMemo(() => {
     const shape = withHands(figure.near, trousers);
     const { skin } = shape.userData as { skin?: THREE.Vector2 };
-    const made = new THREE.SkinnedMesh(shape, inShop(createFigureMaterial(figure, { ...uniforms, ...(skin && { skin: { value: skin } }) })));
+    const plain = sheltered(createFigureMaterial(figure, { ...uniforms, ...(skin && { skin: { value: skin }, bareTo: Math.max(0.945, (loose?.[2] ?? 0) - 0.045) }) }));
+    const made = new THREE.SkinnedMesh(shape, inShop(loose ? draped(plain, loose) : plain));
     made.frustumCulled = false;
     made.castShadow = made.receiveShadow = true;
     made.layers.enable(MIRRORED);
     made.bind(skeleton, new THREE.Matrix4());
     return made;
-  }, [figure, skeleton, uniforms, trousers]);
+  }, [figure, skeleton, uniforms, trousers, loose]);
   return <primitive object={mesh} />;
 }
 
@@ -54,17 +61,73 @@ function Worn({ garment: { kind, rgb, size }, body, skeleton }: { garment: Garme
     const wider = (around / broad - cut.around) / 100 / (2 * Math.PI);
     return new THREE.Vector4(THREE.MathUtils.clamp(wider, -0.02, 0.09), THREE.MathUtils.clamp(size.length / cut.length / tall, 0.8, 1.25), cut.from, cut.sleeve);
   }, [kind, size, body]);
-  return <Piece figure={figure} skeleton={skeleton} dye={dye} fit={fit} trousers={kind === KIND.Trousers} />;
+  return <Piece figure={figure} skeleton={skeleton} dye={dye} fit={fit} trousers={kind === KIND.Trousers} loose={HANGS[kind]} />;
+}
+const HANGS: Record<Kind, Loose> = { [KIND.Tee]: LOOSE.tee, [KIND.Shirt]: LOOSE.shirt, [KIND.Sweater]: LOOSE.sweater, [KIND.Trousers]: LOOSE.trousers };
+/** How wet the player is, for the skin and the cloth. Simple pictures do without. */
+const sweat = { value: 0 };
+
+/** Both hands, on bones of their own. Their colour is that of the bare skin in the picture of the figure. */
+function Hands({ figure, size }: { figure: Figure; size: number }) {
+  const parts = useMemo(() => {
+    const { skin } = withHands(figure.near, false).userData as { skin: THREE.Vector2 };
+    const material = new THREE.MeshStandardMaterial({ envMapIntensity: 1.1 });
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { colours: { value: figure.colour }, surfaces: { value: figure.surface }, skin: { value: skin }, sweat });
+      shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;\nattribute float shine;\nvarying vec4 tone;\nvarying vec3 bare;").replace("#include <begin_vertex>", "#include <begin_vertex>\ntone = vec4(tint, shine);\nbare = position;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", `#include <common>\nuniform sampler2D colours, surfaces;\nuniform vec2 skin;\nuniform float sweat;\nvarying vec4 tone;\nvarying vec3 bare;\n${BEADS}`)
+        .replace("#include <map_fragment>", "diffuseColor.rgb *= textureLod(colours, skin, 0.0).rgb * tone.rgb;")
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(textureLod(surfaces, skin, 0.0).b, 0.3, tone.a);\nif (sweat > 0.02) roughnessFactor = mix(roughnessFactor, 0.32 - 0.14 * beads(bare * 190.0), sweat * 0.6);");
+    };
+    material.customProgramCacheKey = () => "hands";
+    const skinned = inShop(sheltered(material));
+    return ([0, 1] as const).map((side) => {
+      const bones = Array.from({ length: HAND_BONES }, () => Object.assign(new THREE.Bone(), { matrixAutoUpdate: false }));
+      const mesh = new THREE.SkinnedMesh(handShape(side), skinned);
+      mesh.frustumCulled = false;
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.layers.enable(MIRRORED);
+      mesh.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), new THREE.Matrix4());
+      return { side, bones, mesh, angles: closed(0.1), firm: 0 };
+    });
+  }, [figure]);
+  useFrame((_, delta) => {
+    const ease = 1 - Math.exp(-Math.min(delta, 0.1) * 13);
+    const { handPlaces, handTurns, closes } = live.body;
+    const wet = quality.effects ? feel.sweat : 0;
+    sweat.value += (wet - sweat.value) * ease;
+    for (const part of parts) {
+      const { side, bones, angles } = part;
+      const thing = hands.things[side];
+      const goal = thing ? wrap(thing) : closed(closes[side]);
+      goal.forEach((digit, i) => digit.forEach((angle, k) => (angles[i]![k]! += (angle - angles[i]![k]!) * ease)));
+      part.firm += ((thing || closes[side] > 0.4 ? 1 : 0) - part.firm) * ease;
+      poseHand(bones.map(({ matrix }) => matrix), side, handPlaces[side * 3]!, handTurns[side * 3]!, angles, part.firm, size);
+      for (const bone of bones) bone.matrixWorldNeedsUpdate = true;
+    }
+  });
+  return (
+    <>
+      {parts.flatMap(({ bones }) => bones).map((bone) => (
+        <primitive key={bone.uuid} object={bone} />
+      ))}
+      {parts.map(({ side, mesh }) => (
+        <primitive key={side} object={mesh} />
+      ))}
+    </>
+  );
 }
 const PLAIN = new THREE.Color("#4a4c52");
 
 export function Player() {
-  const figures = usePlayer(useAccount((s) => s.character) ?? "man");
+  const character = useAccount((s) => s.character) ?? "man";
+  const figures = usePlayer(character);
   const { body: build, top, bottom } = useWardrobe();
   const group = useRef<THREE.Group>(null);
   const skeleton = useMemo(() => createSkeleton(true), []);
   const tight = useMemo(() => ({ value: 0 }), []);
-  const own = (name: string) => <Piece figure={figures[name]!} skeleton={skeleton} dye={PLAIN} trousers={name === "own-bottom"} {...(name === "self" && { tight })} />;
+  const own = (name: string) => <Piece figure={figures[name]!} skeleton={skeleton} dye={PLAIN} trousers={name === "own-bottom"} loose={name === "own-bottom" ? LOOSE.trousers : name === "own-top" ? (character === "woman" ? LOOSE.sweater : LOOSE.tee) : undefined} {...(name === "self" && { tight })} />;
 
   useFrame(({ camera }) => {
     const mesh = group.current;
@@ -95,6 +158,7 @@ export function Player() {
         <primitive key={bone.name} object={bone} />
       ))}
       {own("self")}
+      <Hands figure={figures["own-top"]!} size={character === "woman" ? 0.93 : 1} />
       {/* The old clothes stay on until the new ones are here. */}
       <Suspense fallback={own("own-top")}>{top ? <Worn garment={top} body={build} skeleton={skeleton} /> : own("own-top")}</Suspense>
       <Suspense fallback={own("own-bottom")}>{bottom ? <Worn garment={bottom} body={build} skeleton={skeleton} /> : own("own-bottom")}</Suspense>

@@ -12,10 +12,11 @@ import { sky as air } from "./light.ts";
 import { barricadesAt, closing, createMarket } from "./market.ts";
 import { createMoments, type Kind, type Stage } from "./moments.ts";
 import { GOODS, inMarket } from "./spots.ts";
-import { planShowers, rainAt, type Shower, soak } from "./weather.ts";
+import { air as now, drift, planClouds, planShowers, type Shower, soak, weatherAt } from "./weather.ts";
+import { feel } from "./feel.ts";
 import { cityFiles } from "./tiles.ts";
 import { createHerd } from "./Traffic.tsx";
-import { isLowPower, live, useWorld } from "./world.ts";
+import { isLowPower, live, prefersStill, useWorld } from "./world.ts";
 
 const matrix = new THREE.Matrix4();
 const euler = new THREE.Euler();
@@ -40,7 +41,7 @@ function createRain() {
     ends[i * 2 + 1] = 1;
   }
   shape.setAttribute("position", new THREE.BufferAttribute(spots, 3)).setAttribute("end", new THREE.BufferAttribute(ends, 1));
-  const uniforms = { eye: { value: new THREE.Vector3() }, time: { value: 0 }, heavy: { value: 0 }, tint: { value: new THREE.Color() } };
+  const uniforms = { eye: { value: new THREE.Vector3() }, time: { value: 0 }, heavy: { value: 0 }, slant: { value: 0 }, gone: { value: 0 }, tint: { value: new THREE.Color() } };
   const material = new THREE.ShaderMaterial({
     uniforms,
     transparent: true,
@@ -48,18 +49,19 @@ function createRain() {
     vertexShader: /* glsl */ `
       attribute float end;
       uniform vec3 eye;
-      uniform float time;
+      uniform float time, heavy, slant, gone;
       varying float vFade;
       const vec3 BOX = vec3(22.0, 13.0, 22.0);
       void main() {
         vec3 at = position * BOX;
         at.y -= time * (8.5 + 2.5 * fract(position.x * 17.0));
-        at.x += time * 0.9;
+        at.x += gone;
         // The box goes along with the camera, but each drop stays where it falls.
         at = mod(at - eye, BOX) - BOX * 0.5;
         at.y += 2.0;
         vFade = (1.0 - end) * smoothstep(11.0, 6.0, length(at.xz)) * smoothstep(0.6, 1.6, length(at));
-        at += vec3(-0.04, 0.34, 0.0) * end;
+        // A drizzle is short and thin, a storm long and slanting.
+        at += vec3(-slant * 0.1, 1.0, 0.0) * mix(0.16, 0.42, heavy) * end;
         gl_Position = projectionMatrix * viewMatrix * vec4(at + eye, 1.0);
       }`,
     fragmentShader: "uniform vec3 tint; uniform float heavy; varying float vFade; void main() { gl_FragColor = vec4(tint, vFade * 0.4 * heavy); }",
@@ -121,7 +123,7 @@ export function Life() {
     const { stalls } = street.market;
     const stands = createHerd(shapes.market!, shapes["market-far"]!, material, stalls.length);
     const goods = Array.from({ length: GOODS }, (_, k) => createHerd(shapes[`goods-${k}`]!, shapes[`goods-${k}-far`]!, material, stalls.length));
-    return { things, vehicles, stands, goods, tints: stalls.map(({ tint }) => new THREE.Color(tint)), rain: createRain(), moments: createMoments(Math.floor(Math.random() * 1e6)), market: createMarket(street.market), colours: new Map<string, THREE.Color>(), seed: Math.floor(Math.random() * 1e6), showers: { week: -1, list: [] as Shower[] } };
+    return { things, vehicles, stands, goods, tints: stalls.map(({ tint }) => new THREE.Color(tint)), rain: createRain(), moments: createMoments(Math.floor(Math.random() * 1e6)), market: createMarket(street.market), colours: new Map<string, THREE.Color>(), seed: Math.floor(Math.random() * 1e6), showers: { week: -1, list: [] as Shower[], clouds: [] as Shower[] }, settled: false, bolt: 9 };
   }, [shapes, carts, rides, street]);
   const stage = useRef<Stage | null>(null);
   const last = useRef(-1);
@@ -146,8 +148,22 @@ export function Life() {
 
     // ---- Weather ----
     const { week, hours } = weekNow();
-    if (tools.showers.week !== week) tools.showers = { week, list: planShowers(week, tools.seed) };
-    const sky = live.wish.rain ?? rainAt(hours, tools.showers.list);
+    if (tools.showers.week !== week) tools.showers = { week, list: planShowers(week, tools.seed), clouds: planClouds(week, tools.seed) };
+    const { wish } = live;
+    const next = weatherAt(hours, tools.showers.list, tools.showers.clouds, wish.sky);
+    // Asked for from the start, it is simply there.
+    drift(now, next, wish.sky && !tools.settled ? 99 : dt);
+    tools.settled = true;
+    if (wish.rain !== null) Object.assign(now, { rain: wish.rain, cloud: Math.max(now.cloud, wish.rain) });
+    const sky = now.rain;
+    Object.assign(feel, { rain: sky, wind: now.wind, heat: now.heat });
+    // One soft flash, never a flicker: that would be bad for some eyes.
+    now.flash *= Math.exp(-dt * 3.2);
+    if (now.storm > 0.5 && (tools.bolt -= dt) < 0) {
+      tools.bolt = 14 + Math.random() * 26;
+      live.thunder = 0.6 + Math.random() * 3.2;
+      if (!prefersStill) now.flash = 1;
+    }
     live.wet = soak(live.wet, sky, dt);
 
     // ---- Events ----
@@ -212,6 +228,10 @@ export function Life() {
       rain.uniforms.time.value = clock.elapsedTime;
       rain.uniforms.eye.value.copy(camera.position);
       rain.uniforms.heavy.value = live.rain;
+      const slant = 0.9 + 5 * now.wind * live.rain;
+      rain.uniforms.slant.value = slant;
+      // Added up, or drops would leap sideways when the wind turns.
+      rain.uniforms.gone.value = (rain.uniforms.gone.value + slant * dt) % 2200;
       rain.uniforms.tint.value.copy(air.haze.value).lerp(WHITE, 0.25);
     }
   });

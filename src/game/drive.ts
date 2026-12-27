@@ -157,8 +157,33 @@ export function overlap(a: Obstacle, b: Obstacle): boolean {
 const SQUARE = 24;
 const squareOf = (x: number, z: number) => (Math.floor(x / SQUARE) + 512) * 1024 + Math.floor(z / SQUARE) + 512;
 
-/** Moves all of traffic one step. `people` are the player and whatever else must not be hit. */
-export function stepTraffic(cars: readonly Car[], people: readonly Obstacle[], time: number, dt: number, { strips = [], detours = [] }: Hindrances = {}) {
+/**
+ * Moves all of traffic one step. `people` are the player and whatever else must not be hit.
+ * Looking around is most of the work, and nobody at the wheel does it sixty times a second:
+ * without `look` everyone just goes on at the speed they last settled on.
+ */
+export function stepTraffic(cars: readonly Car[], people: readonly Obstacle[], time: number, dt: number, { strips = [], detours = [] }: Hindrances = {}, look = true) {
+  for (const car of cars) car.pause = Math.max(0, car.pause - dt);
+  if (look) decide(cars, people, time, strips, detours);
+  for (const car of cars) {
+    if (car.off) continue;
+    car.speed = Math.max(0, car.speed + Math.max(-BRAKES * dt, Math.min(3 * dt, (goals.get(car) ?? 0) - car.speed)));
+    car.waited = car.speed < 0.3 && car.held > 3 ? car.waited + dt : 0;
+    car.distance += car.speed * dt;
+  }
+  breakRings(cars, dt);
+  // Everyone moves at once, so nobody reacts to half a step.
+  for (const { route, distance, body, aside, off } of cars) {
+    if (off) continue;
+    const at = route.path.at(distance);
+    const left = forward(at.heading + Math.PI / 2);
+    Object.assign(body, { x: at.x + left.x * aside, z: at.z + left.z * aside, heading: at.heading });
+  }
+}
+
+/** The speed each driver has settled on. */
+const goals = new WeakMap<Car, number>();
+function decide(cars: readonly Car[], people: readonly Obstacle[], time: number, strips: NonNullable<Hindrances["strips"]>, detours: readonly Obstacle[]) {
   const squares = new Map<number, number[]>();
   cars.forEach((car, index) => {
     if (car.off) return;
@@ -184,7 +209,6 @@ export function stepTraffic(cars: readonly Car[], people: readonly Obstacle[], t
   cars.forEach((car, index) => {
     if (car.off) return;
     const { body, way } = car;
-    car.pause = Math.max(0, car.pause - dt);
     let target = car.pause > 0 ? 0 : car.held < Infinity ? Math.min(CRUISE, Math.max(0, (car.held - 0.4) * 0.9)) : CRUISE;
     car.blocker = -1;
     /** Slows down to stop with the nose `gap` metres before the point `along` metres ahead. */
@@ -249,18 +273,8 @@ export function stepTraffic(cars: readonly Car[], people: readonly Obstacle[], t
       }
     }
 
-    car.speed = Math.max(0, car.speed + Math.max(-BRAKES * dt, Math.min(3 * dt, target - car.speed)));
-    car.waited = car.speed < 0.3 && car.held > 3 ? car.waited + dt : 0;
-    car.distance += car.speed * dt;
+    goals.set(car, target);
   });
-  breakRings(cars, dt);
-  // Everyone moves at once, so nobody reacts to half a step.
-  for (const { route, distance, body, aside, off } of cars) {
-    if (off) continue;
-    const at = route.path.at(distance);
-    const left = forward(at.heading + Math.PI / 2);
-    Object.assign(body, { x: at.x + left.x * aside, z: at.z + left.z * aside, heading: at.heading });
-  }
 }
 
 /** How far each car wants to be from its line because of what lies ahead. */

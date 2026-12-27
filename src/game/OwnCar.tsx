@@ -1,7 +1,8 @@
 // The player's own coupe, inside and out: doors that open, a wheel that turns with the front
 // wheels, clocks that tell the truth, and three mirrors that show the road behind.
+import { sheltered, shelters } from "./shelter.ts";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { createActorMaterial, DENTS, painted, useActorShapes } from "./actors.ts";
 import type { Car } from "./car.ts";
@@ -14,7 +15,7 @@ import { liveTexture, SIGN_FONT } from "./textures.ts";
 import { spring } from "./tuning.ts";
 import { isLowPower, live, useWorld } from "./world.ts";
 
-const CANDY = "#4a0509";
+const PAINTS = { coupe: "#4a0509", volt: "#0d3550" };
 /** Deepest a dent gets, in metres. It stays a scrape: the car drives as before. */
 const DEEPEST = 0.17;
 /** Leaves a mark where the car was just hit. */
@@ -100,15 +101,20 @@ function clockFace(most: number, step: number, unit: string, red: number, shown 
 
 export function OwnCar() {
   const shapes = useActorShapes("/models/own-car.glb");
+  // Which of the two cars is out of the garage.
+  const [which, setWhich] = useState(live.car.spec.id);
+  useFrame(() => void (which !== live.car.spec.id && setWhich(live.car.spec.id)));
+  const { body, doors } = useMemo(() => {
+    const paint = PAINTS[which];
+    return { body: painted(shapes["body"]!, paint), doors: [painted(shapes["door-r"]!, paint), painted(shapes["door-l"]!, paint)] as const };
+  }, [shapes, which]);
   const parts = useMemo(() => {
     const roll = { value: new THREE.Vector2() };
     const dents = Array.from({ length: DENTS }, () => new THREE.Vector4());
     const target = new THREE.WebGLRenderTarget(BEHIND.width, BEHIND.height, { type: THREE.HalfFloatType });
     const across = Math.tan(THREE.MathUtils.degToRad(BEHIND.across / 2));
     return {
-      body: painted(shapes["body"]!, CANDY),
-      doors: [painted(shapes["door-r"]!, CANDY), painted(shapes["door-l"]!, CANDY)] as const,
-      paint: createActorMaterial({ roll, dents: { value: dents } }),
+      paint: sheltered(createActorMaterial({ roll, dents: { value: dents } }), shelters.car),
       // Inside, nothing rolls and nothing gets bent.
       trim: createActorMaterial({ roll: { value: new THREE.Vector2() } }),
       pane: paneMaterial(),
@@ -190,13 +196,13 @@ export function OwnCar() {
   const at = (name: string) => shapes[name]!;
   return (
     <group ref={car}>
-      <mesh geometry={parts.body} material={parts.paint} castShadow receiveShadow />
+      <mesh geometry={body} material={parts.paint} castShadow receiveShadow />
       <mesh geometry={at("cabin")} material={parts.trim} receiveShadow />
       <mesh geometry={at("pane")} material={parts.pane} renderOrder={3} />
       {([[right, 1, "pane-r"], [left, -1, "pane-l"]] as const).map(([ref, side, pane], i) => (
         <group key={side} ref={ref} position={[side * DOOR.x, 0, DOOR.z]}>
           <group position={[-side * DOOR.x, 0, -DOOR.z]}>
-            <mesh geometry={parts.doors[i]!} material={parts.paint} castShadow receiveShadow />
+            <mesh geometry={doors[i]!} material={parts.paint} castShadow receiveShadow />
             <mesh geometry={at(pane)} material={parts.pane} renderOrder={3} />
           </group>
         </group>

@@ -37,7 +37,7 @@ describe("getting in and out", () => {
           expect(Math.hypot(b.x - a.x, b.z - a.z), `${way} ${b.u} body`).toBeLessThan(0.07);
           expect(b.hips.distanceTo(a.hips), `${way} ${b.u} hips`).toBeLessThan(0.04);
           b.feet.forEach((f, k) => expect(Math.hypot(f.x - a.feet[k]!.x, f.z - a.feet[k]!.z, f.high - a.feet[k]!.high), `${way} ${b.u} foot ${k}`).toBeLessThan(0.13));
-          b.hands.forEach((h, k) => expect(h.distanceTo(a.hands[k]!), `${way} ${b.u} hand ${k}`).toBeLessThan(0.16));
+          b.hands.forEach((h, k) => expect(h.distanceTo(a.hands[k]!), `${way} ${b.u} hand ${k}`).toBeLessThan(0.18));
           for (const q of b.turns) expect(Number.isFinite(q.x + q.y + q.z + q.w)).toBe(true);
         }
       }

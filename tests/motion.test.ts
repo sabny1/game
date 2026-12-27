@@ -30,7 +30,7 @@ function play(keys: (t: number) => Keys, seconds: number, fps: number, ground = 
     });
     steady.show(walker, along, seen);
     const wants = now.gas || now.brake || Boolean(now.side);
-    stepMotion(motion, { speed: paceOf(walker), wants, lift: walker.lift, rise: walker.rise, pivot: walker.pivot, boarding: null, seated: false }, 1 / fps);
+    stepMotion(motion, { speed: paceOf(walker), wants, lift: walker.lift, rise: walker.rise, pivot: walker.pivot, coil: Boolean(walker.coil), boarding: null, seated: false }, 1 / fps);
     stepBody(body, { ...seen, vx: walker.vx, vz: walker.vz, rise: walker.rise, facing: walker.facing, state: motion.state, since: motion.since, wants, tall: 1, broad: 1 }, ground, 1 / fps);
     states.add(motion.state);
     speeds.push(paceOf(walker));
@@ -70,7 +70,7 @@ describe("moving on foot", () => {
     expect(slip).toBeLessThan(0.012);
     // A leap of the pose shows as a bone that is faster than any leg.
     expect(fastest).toBeLessThan(17);
-    for (const state of ["walk", "run", "stop", "pivot", "jump", "fall", "land"] as const) expect([...states]).toContain(state);
+    for (const state of ["walk", "run", "stop", "pivot", "coil", "jump", "fall", "land"] as const) expect([...states]).toContain(state);
   });
 
   it("goes as far at any number of frames", () => {
@@ -89,7 +89,7 @@ describe("moving on foot", () => {
   });
 
   it("has a clip for each state, and starts from the brief's speeds", () => {
-    for (const name of ["idle", "walk", "run", "sprint", "stop", "pivot", "jump", "fall", "land"]) expect(Object.keys(CLIPS)).toContain(name);
+    for (const name of ["idle", "walk", "run", "sprint", "stop", "pivot", "coil", "jump", "fall", "land", "greet", "talk", "dance"]) expect(Object.keys(CLIPS)).toContain(name);
     expect([FACTORY.walk, FACTORY.run, FACTORY.sprint, FACTORY.rate]).toEqual([1.6, 4, 6.5, 60]);
   });
 });

@@ -1,6 +1,6 @@
-# Handoff, 26 Des 2026, 12:50 WIB
+# Handoff, 27 Des 2026, 16:25 WIB
 
-**Terbaru: baca [checkpoint-cabin.md](checkpoint-cabin.md) dulu (kabin mobil, naik turun, duduk).**
+**Terbaru: baca [checkpoint-buring.md](checkpoint-buring.md) dulu (gedung dari foto), lalu [systems-plan.md](systems-plan.md) (rencana cuaca, kendaraan, kondisi tubuh, animasi; menunggu persetujuan). Kabin dan duduk: [checkpoint-cabin.md](checkpoint-cabin.md). Bagian di bawah ini dari 26 Des.**
 
 ## Posisi
 Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Repo git lokal sudah ada (cabang main, remote sabny1/game), siap deploy ke Vercel lewat vercel.json. Pemilik yang push.

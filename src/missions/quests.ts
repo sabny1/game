@@ -172,7 +172,7 @@ export const TEST_DRIVE_CHECKPOINTS: readonly CheckpointDef[] = [
   { id: "cp-1", name: "Jl. Kawi West", x: -126.1, z: 1316.0, heading: -0.732, road: "Jl. Kawi", radius: 14 },
   { id: "cp-2", name: "Jl. Buring Bend", x: -550.8, z: 666.0, heading: 2.547, road: "Jl. Buring", radius: 14 },
   { id: "cp-3", name: "Jl. Suprapto", x: -362.9, z: 423.3, heading: -2.173, road: "Jl. Jaksa Agung Suprapto", radius: 14 },
-  { id: "cp-4", name: "Kayutangan Strip", x: 77.6, z: 514.3, heading: -1.57, road: "Jl. Jend. Basuki Rahmat", radius: 15 },
+  { id: "cp-4", name: "Kayutangan Strip", x: 77.6, z: 518.5, heading: -1.57, road: "Jl. Jend. Basuki Rahmat", radius: 15 },
   { id: "cp-5", name: `${WORKSHOP_NAME} Return`, x: 230.0, z: 915.4, heading: -0.702, road: "Jl. Kawi", radius: 16 },
 ];
 
@@ -293,7 +293,7 @@ export const DELIVERY_STOPS: readonly DeliveryStopDef[] = [
     npcModel: "ahmad",
     npcColour: "#8d9a8c",
     item: "Three espresso cups",
-    spot: { x: -386.3, z: 415.8, road: "Jl. Jaksa Agung Suprapto" },
+    spot: { x: -385.1, z: 415.1, road: "Jl. Jaksa Agung Suprapto" },
     thanks: "Lifesaver — we've got posters to finish before midnight.",
   },
   {

@@ -1,4 +1,7 @@
 import { Apart } from "../ui/Apart.tsx";
+import { feel } from "./feel.ts";
+import { hands } from "./hands.ts";
+import { useAccount } from "../account/account.ts";
 import { StreetMirror } from "./StreetMirror.tsx";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { lazy, type ReactNode, Suspense, use, useRef, useState } from "react";
@@ -10,6 +13,7 @@ import { Finish, PlainFinish } from "./Finish.tsx";
 import { Home } from "./Home.tsx";
 import { Workshop } from "../workshop/Workshop.tsx";
 import { Distro } from "./Distro.tsx";
+import { Held } from "./Held.tsx";
 import { Kedai } from "./Kedai.tsx";
 import { Museum } from "./Museum.tsx";
 import { Player } from "./Player.tsx";
@@ -23,11 +27,13 @@ import { Sound } from "./Sound.tsx";
 import { Trails } from "./Trails.tsx";
 import { People } from "./Crowd.tsx";
 import { Life } from "./Life.tsx";
+import { Needs } from "./Needs.tsx";
+import { Stations } from "./Stations.tsx";
 import { Traffic } from "./Traffic.tsx";
 import { useSettings } from "./settings.ts";
 import { endFilm, startFilm } from "./film.ts";
 import { isLowPower, live, useWorld } from "./world.ts";
-import { applyLevel, pace, quality } from "./pace.ts";
+import { applyLevel, guessLevel, pace, quality } from "./pace.ts";
 import { cityFiles } from "./tiles.ts";
 import { isWarm } from "./warm.ts";
 
@@ -79,8 +85,12 @@ export function Scene() {
       onCreated={(state) => {
         const { gl } = state;
         // For measuring draw calls and frame times by hand.
-        if (import.meta.env.DEV) Object.assign(window, { scene3d: state, world: { live, useWorld, setClock, useSettings, quality, pace, startFilm, endFilm } });
+        if (import.meta.env.DEV) Object.assign(window, { scene3d: state, world: { live, useWorld, setClock, useSettings, quality, pace, startFilm, endFilm, useAccount, hands, feel } });
+        guessLevel(gl.getContext());
+        setDpr(MOST_PIXELS * quality.sharp);
         gl.toneMapping = THREE.CustomToneMapping;
+        // Asking after errors makes the page wait for every shader. Only the dev server needs to know.
+        gl.debug.checkShaderErrors = Boolean(import.meta.hot);
       }}
     >
       {/* Without its own boundary the canvas hides the whole page, title included, while models load. */}
@@ -98,6 +108,7 @@ export function Scene() {
           </Suspense>
           <StreetSigns />
           <RoadThings />
+          <Stations />
           <Kedai />
           <Distro />
           <Home />
@@ -109,6 +120,7 @@ export function Scene() {
           </Apart>
         </group>
         <StreetMirror />
+        <Needs />
         <Rider />
         <Rides />
         <Trails />
@@ -117,6 +129,9 @@ export function Scene() {
         {/* On its own, so that the town stays while somebody else is picked. */}
         <Suspense fallback={null}>
           <Player />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Held />
         </Suspense>
         {away && (
           <Suspense fallback={null}>

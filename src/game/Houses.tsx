@@ -70,7 +70,7 @@ function shineMaterial() {
 export function Houses({ path, surfaces, reach = Infinity }: { path: string; surfaces: Surfaces; reach?: number }) {
   const { scene } = useGLTF(path, false, true);
   const meshes = useMemo(() => {
-    const materials: Record<string, THREE.Material> = { wall: surfaces.plasterTinted, small: surfaces.plasterTinted, roof: surfaces.tiles, shine: shineMaterial() };
+    const materials: Record<string, THREE.Material> = { wall: surfaces.plasterTinted, small: surfaces.plasterTinted, fresh: surfaces.plasterFresh, "small-fresh": surfaces.plasterFresh, roof: surfaces.tiles, shine: shineMaterial() };
     const list: THREE.Mesh[] = [];
     scene.updateMatrixWorld(true);
     scene.traverse((object) => {
@@ -91,7 +91,7 @@ export function Houses({ path, surfaces, reach = Infinity }: { path: string; sur
   const spot = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ camera }) => {
     for (const mesh of meshes) {
-      const far = Math.min(reach, mesh.name === "small" ? 130 * quality.reach : Infinity);
+      const far = Math.min(reach, mesh.name.startsWith("small") ? 130 * quality.reach : Infinity);
       if (far === Infinity) continue;
       const box = (mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox))!;
       mesh.visible = box.distanceToPoint(spot.copy(camera.position)) < far;

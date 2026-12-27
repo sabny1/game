@@ -11,7 +11,7 @@ import { alongLanes } from "../src/game/kampung.ts";
 const SOURCE = "src/game/";
 const OUT = "public/city/";
 /** How things move and sound leaves the town as it is. */
-const MOVES = /^(body|boarding|carried|clips|engine|engine\.worklet|film|input|mend|motion|people|prayer|recorded|seats|sound|stage|steady|taps|tuning)\.ts$/;
+const MOVES = /^(body|boarding|carried|clips|engine|engine\.worklet|film|input|mend|motion|people|prayer|recorded|seats|sound|stage|steady|taps|tuning|condition|dial|drape|errands|feel|fuel|mood|shopping|goods)\.(ts|json)$/;
 const files = readdirSync(SOURCE).filter((name) => /\.(ts|json)$/.test(name) && !MOVES.test(name)).sort();
 const print = createHash("sha256").update(readFileSync(new URL(import.meta.url)));
 for (const name of files) print.update(name).update(readFileSync(SOURCE + name, "utf8").replace(/\r/g, ""));

@@ -11,6 +11,11 @@ import { useShop } from "../shop/store.ts";
 import { orderName, STEP_NAMES } from "./Ticket.tsx";
 import { MuteKey, Settings } from "./Settings.tsx";
 import { MuseumPanel } from "./MuseumPanel.tsx";
+import { Meters } from "./Meters.tsx";
+import { runErrand } from "../game/errands.ts";
+import { SignInFirst } from "./SignInFirst.tsx";
+import { feel } from "../game/feel.ts";
+import { air } from "../game/weather.ts";
 import { ARRIVED, drawPlayer, drawWay, pinSpot, roundMetres, wayToGoal } from "./way.ts";
 
 const hereText = (ride: { x: number; z: number; heading: number }, onFoot: boolean) => {
@@ -18,6 +23,8 @@ const hereText = (ride: { x: number; z: number; heading: number }, onFoot: boole
   const side = (KEDAI.x - ride.x) * Math.cos(ride.heading) - (KEDAI.z - ride.z) * Math.sin(ride.heading);
   return side < 0 || Math.abs(PARKING.x - ride.x) > 9 ? "Here, on your left" : "Here, on your right";
 };
+
+
 
 /** Road sign and round map, redrawn from the ride without re-rendering React. */
 function Guidance() {
@@ -56,7 +63,7 @@ function Guidance() {
         if (metres.current.textContent !== text) metres.current.textContent = text;
       }
       if (map.current) drawMap(map.current, points);
-      const street = `${dayText(dayNow())} ${clockText(hourNow())}\n${nearestRoad(ride).road.name || "Gang"}`;
+      const street = `${dayText(dayNow())} ${clockText(hourNow())}\n${nearestRoad(ride).road.name || "Gang"}\n${air.sky[0]!.toUpperCase() + air.sky.slice(1)} ${Math.round(feel.heat)}°C`;
       if (road.current && road.current.textContent !== street) road.current.textContent = street;
     };
     frame = requestAnimationFrame(draw);
@@ -304,6 +311,9 @@ export function Hud({ mode }: { mode: Moving }) {
   const offer = useWorld((s) => s.offer);
   const rack = useToko((s) => (offer?.at === "rack" ? s.products[offer.rack]?.name : undefined));
   const packed = useToko((s) => s.bag.length > 0);
+  const errand = useWorld((s) => s.errand);
+  const tip = useWorld((s) => s.tip);
+  const sleeping = useWorld((s) => s.sleeping);
   const canMount = useWorld((s) => s.canMount);
   const canDrive = useWorld((s) => s.canDrive);
   const canSit = useWorld((s) => s.canSit);
@@ -330,6 +340,7 @@ export function Hud({ mode }: { mode: Moving }) {
     <div className="hud" hidden={mapOpen}>
       {away ? <MuseumPanel /> : <Guidance />}
       <Wallet />
+      <SignInFirst />
       {away ? null : offer && onFoot ? (
         <button type="button" className="park" onClick={() => goFitting(offer)}>
           {offer.at === "rack" ? `Try on: ${rack ?? "this rack"}` : offer.at === "mirror" ? "Look in the mirror" : packed ? "Pay here" : "Bag and parcels"}
@@ -340,6 +351,19 @@ export function Hud({ mode }: { mode: Moving }) {
           {onFoot ? (order ? "See your order" : "Order here") : order ? "Go to the counter" : "Park and order"}
           {!isLowPower && <kbd>E</kbd>}
         </button>
+      ) : tip ? (
+        <p className="note" role="status">
+          {tip}
+        </p>
+      ) : errand ? (
+        errand.does ? (
+          <button type="button" className="park" onClick={runErrand}>
+            {errand.text}
+            {!isLowPower && <kbd>E</kbd>}
+          </button>
+        ) : (
+          <p className="note">{errand.text}</p>
+        )
       ) : order ? (
         <p className="note">
           {orderName(order.number)}: {STEP_NAMES[order.status]}
@@ -381,11 +405,15 @@ export function Hud({ mode }: { mode: Moving }) {
           Settings{!isLowPower && <kbd>O</kbd>}
         </button>
       </div>
+      {!away && <Meters />}
       {driving && <Speed />}
       <MuteKey />
       {settings && <Settings />}
       {tuning && <Suspense fallback={null}><Tuning /></Suspense>}
       {isLowPower && <TouchControls mode={mode} />}
+      <div className="curtain" data-closed={sleeping || undefined}>
+        <p>Sleeping until morning</p>
+      </div>
     </div>
   );
 }

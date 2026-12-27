@@ -5,12 +5,18 @@ import { BOUNDS } from "./layout.ts";
 import { KAMPUNG } from "./kampung.ts";
 import { WET_GLSL } from "./light.ts";
 import { loadTexture } from "./textures.ts";
+import { isLowPower } from "./world.ts";
 
+/** Dozens of materials use the same scans. Each is loaded, and kept on the graphics card, only once. */
+const tiles = new Map<string, THREE.Texture>();
 function tile(file: string, colour: boolean) {
-  const texture = loadTexture(`/textures/${file}.webp`);
+  const known = tiles.get(file);
+  if (known) return known;
+  const texture = loadTexture(`/textures/${file}.webp`, true, true);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.anisotropy = 16;
+  texture.anisotropy = isLowPower ? 4 : 16;
   if (colour) texture.colorSpace = THREE.SRGBColorSpace;
+  tiles.set(file, texture);
   return texture;
 }
 
@@ -151,6 +157,15 @@ const WEATHERED = /* glsl */ `
   paint = mix(paint, vec3(0.075, 0.09, 0.042) * (0.6 + small.b), moss * 0.55);
   diffuseColor.rgb = paint;
 `;
+/** The same wall some months after the painters left: little has faded, nothing flakes, no moss. */
+const FRESH = [
+  ["float old = smoothstep(0.44, 0.68, years);", "float old = 0.0;"],
+  ["(coat.r - 0.5) * 0.9 + (wide.r - 0.5) * 1.3;", "(coat.r - 0.5) * 0.28 + (wide.r - 0.5) * 0.3;"],
+  ["float limit = mix(0.88, 0.68, old);", "float limit = 1.6;"],
+  ["thread * 0.8 - 0.6, 0.0, 0.5);", "thread * 0.8 - 0.85, 0.0, 0.2);"],
+  ["mix(0.35, 0.85, old));", "0.3);"],
+  ["moss * 0.55);", "0.0);"],
+].reduce((code, [from, to]) => code.replace(from!, to!), WEATHERED);
 /** Paint shines a little, bare plaster not at all; oil paint on dark parts shines most. */
 const COATED = /* glsl */ `
   normal = normalize(normal + tbn * vec3((texture2D(normalMap, vNormalMapUv * 5.3).xy * 2.0 - 1.0) * 1.3 * hand, 0.0));
@@ -385,6 +400,8 @@ export function createSurfaces() {
     /** The same, for merged meshes that carry their tint per vertex. */
     plasterTinted: surface("wall", { metres: 2.4, measured: true, finish: WEATHERED, relief: COATED, settings: { vertexColors: true, normalScale: new THREE.Vector2(1.5, 1.5) } }),
     /** Oil paint on steel and timber: doors, shutters, window frames. */
+    /** The same on buildings that are kept in good paint. */
+    plasterFresh: surface("wall", { metres: 2.4, measured: true, finish: FRESH, relief: COATED, settings: { vertexColors: true, normalScale: new THREE.Vector2(1.1, 1.1) } }),
     enamel: surface("plaster", {
       metres: 1.7,
       finish: /* glsl */ `

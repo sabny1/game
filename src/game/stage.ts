@@ -1,6 +1,7 @@
 // Getting into the car, onto the motorbike and onto a chair, step by step, and what the body
 // does once it is there. Everything is seen from the vehicle or the chair itself: metres to
 // its right, up, and towards its back. Plain maths.
+import { barOf } from "./hand.ts";
 import type { Grip } from "./body.ts";
 import plan from "./own-car.json" with { type: "json" };
 
@@ -118,6 +119,8 @@ function inCar(u: number, wheel: number, brake: number, shift: number): Stage {
 const SADDLE = { z: 0.33, hip: 0.88 };
 /** Where the helmet waits, and where hands hold the bar: scripts/blender/motos.py has it there. */
 export const RESTING = [0, 0.895, 0.36] as const;
+/** So far from the palm is the middle of the bar, and nearly so far the side of the helmet. */
+const BAR_OUT = barOf(0.9).out;
 const BAR = [0.372, 1.02, -0.262] as const;
 const PEG: Foot = [0.2, 0.225, -0.235, 0.05];
 const ON_BIKE: readonly Key[] = [
@@ -135,14 +138,14 @@ const ON_BIKE: readonly Key[] = [
 function onBike(u: number, ground: number, lean: number): Stage {
   const k = between(ON_BIKE, u);
   const helmet = ramp(0.13, 0.31, u);
-  const carry = ramp(0, 0.11, u) * (1 - ramp(0.33, 0.42, u));
-  const bar = ramp(0.38, 0.5, u);
+  const carry = ramp(0, 0.11, u) * (1 - ramp(0.32, 0.4, u));
+  const bar = ramp(0.4, 0.52, u);
   const hat = helmetAt(helmet, k[0]!, k[1]!, k[2]!, lean);
   const hands = [1, -1].map((side): Grip => {
     if (u > 0.4) return { x: side * BAR[0], y: BAR[1], z: BAR[2], tx: -side, ty: 0.02, tz: -0.28, hold: bar, close: 0.9 };
     // Both palms on the sides of the helmet.
     const [c, s] = [cos(k[2]!), sin(k[2]!)];
-    return { x: hat[0] + c * side * 0.135, y: hat[1] - 0.02, z: hat[2] - s * side * 0.135, tx: -s, ty: 0.7, tz: -c, hold: carry, close: 0.25 };
+    return { x: hat[0] + c * side * 0.115, y: hat[1] - 0.02, z: hat[2] - s * side * 0.115, tx: -s, ty: 0.7, tz: -c, hold: carry, close: 0.25, out: BAR_OUT };
   }) as [Grip, Grip];
   const down = (foot: Foot, side: number): Foot => (u < 1 || ground >= 1 ? foot : (foot.map((v, i) => v * ground + (i === 0 ? side * PEG[0] : PEG[i]!) * (1 - ground)) as never));
   const [outer, inner] = [k.slice(7, 11) as never as Foot, k.slice(11, 15) as never as Foot];

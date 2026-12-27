@@ -46,7 +46,7 @@ export function useTrees() {
 }
 
 function picture(name: string, colour: boolean, repeat = false) {
-  const map = loadTexture(`/textures/${name}.webp`, false);
+  const map = loadTexture(`/textures/${name}.webp`, false, true);
   if (colour) map.colorSpace = THREE.SRGBColorSpace;
   if (repeat) map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.anisotropy = 4;
@@ -55,6 +55,8 @@ function picture(name: string, colour: boolean, repeat = false) {
 
 /** Seconds of wind; City.tsx moves it on. */
 export const sway = { value: 0 };
+/** How far leaves go with it: 1 in a breeze, about 3 in a storm. */
+export const gust = { value: 1 };
 const daylight = { value: 1 };
 onLight((lamps) => (daylight.value = 1 - lamps));
 const made = new Map<string, THREE.MeshStandardMaterial>();
@@ -74,17 +76,19 @@ export const leafMaterial = (sheet: "leaves" | "boughs") =>
     const skin = picture(`${sheet}-skin`, false);
     const material = new THREE.MeshStandardMaterial({ map: picture(`${sheet}-colour`, true), alphaMap: skin, normalMap: skin, alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.62 });
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { sway, daylight });
+      Object.assign(shader.uniforms, { sway, gust, daylight });
       const tall = sheet === "boughs" ? "0.008 * position.y" : "0.018 * position.y";
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute vec2 leaf;\nvarying vec2 vLeaf;\nuniform float sway;")
+        .replace("#include <common>", "#include <common>\nattribute vec2 leaf;\nvarying vec2 vLeaf;\nuniform float sway, gust;")
         .replace(
           "#include <begin_vertex>",
           /* glsl */ `#include <begin_vertex>
           vLeaf = leaf;
           #ifdef USE_INSTANCING
           float phase = sway + instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.4;
-          transformed.xz += vec2(sin(phase + position.y + position.z), cos(phase * 0.8 + position.x)) * ${tall};
+          transformed.xz += vec2(sin(phase + position.y + position.z), cos(phase * 0.8 + position.x)) * ${tall} * gust;
+          // Strong wind also pushes the crown over, in waves.
+          transformed.x += (gust - 1.0) * ${tall} * (1.4 + sin(phase * 0.31));
           #endif`,
         );
       shader.fragmentShader = shader.fragmentShader

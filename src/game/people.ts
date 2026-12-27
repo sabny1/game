@@ -57,12 +57,25 @@ function useFigures(file: string): Record<string, Figure> {
   }, [scene]);
 }
 
+const ROUGH = "float roughnessFactor = texture2D(normalMap, vNormalMapUv).b;";
+/** Soft round dots of different sizes, 0 to 1. */
+export const BEADS = /* glsl */ `
+float beads(vec3 p) {
+  vec3 cell = floor(p), at = fract(p);
+  float most = 0.0;
+  for (int i = 0; i < 8; i++) {
+    vec3 o = vec3(i & 1, (i >> 1) & 1, i >> 2);
+    vec3 h = fract(sin(vec3(dot(cell + o, vec3(127.1, 311.7, 74.7)), dot(cell + o, vec3(269.5, 183.3, 246.1)), dot(cell + o, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+    most = max(most, smoothstep(0.2 + 0.3 * h.x, 0.05, length(at - o - (h - 0.5) * 0.6)));
+  }
+  return most;
+}`;
 /** Cloth and skin come out of the two pictures. The first one's alpha says where the owner's colour goes. */
-function paint(shader: THREE.WebGLProgramParametersWithUniforms) {
+function paint(shader: THREE.WebGLProgramParametersWithUniforms, near = false) {
   shader.fragmentShader = shader.fragmentShader
-    .replace("#include <map_fragment>", "vec4 cloth = texture2D(map, vMapUv);\ndiffuseColor.rgb *= cloth.rgb;")
+    .replace("#include <map_fragment>", `vec4 cloth = texture2D(map, vMapUv${near ? ", -1.6" : ""});\ndiffuseColor.rgb *= cloth.rgb;`)
     .replace("#include <color_fragment>", "#if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)\ndiffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, clamp(cloth.a * 1.25 - 0.25, 0.0, 1.0));\n#endif")
-    .replace("#include <roughnessmap_fragment>", "float roughnessFactor = texture2D(normalMap, vNormalMapUv).b;")
+    .replace("#include <roughnessmap_fragment>", ROUGH)
     .replace(
       "#include <normal_fragment_maps>",
       `vec2 folds = (texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0) * normalScale;
@@ -76,9 +89,10 @@ function paint(shader: THREE.WebGLProgramParametersWithUniforms) {
  * cloth, and `fit`, which changes its size: metres wider all around, how much longer, the
  * height it hangs from, and down to where the sleeves reach. It works before the bones do.
  * `tight` presses the hair down under a helmet, and `skin` is where the picture has bare hand:
+ * `bareTo` is how high up an arm there is nothing but skin:
  * the hands lie in pieces between the cloth there, whose colour would bleed over their edges.
  */
-export function createFigureMaterial({ colour, surface }: Figure, alone?: { dye: { value: THREE.Color }; fit?: { value: THREE.Vector4 }; tight?: { value: number }; skin?: { value: THREE.Vector2 } }) {
+export function createFigureMaterial({ colour, surface }: Figure, alone?: { dye: { value: THREE.Color }; fit?: { value: THREE.Vector4 }; tight?: { value: number }; skin?: { value: THREE.Vector2 }; sweat?: { value: number }; bareTo?: number }) {
   colour.anisotropy = surface.anisotropy = 4;
   const material = new THREE.MeshStandardMaterial({ map: colour, normalMap: surface, side: THREE.DoubleSide, envMapIntensity: 1.1 });
   // The pictures come from glTF, where v runs the other way.
@@ -121,18 +135,40 @@ export function createFigureMaterial({ colour, surface }: Figure, alone?: { dye:
       }
       if (alone.skin) {
         shader.uniforms.skin = alone.skin;
+        shader.uniforms.bareTo = { value: alone.bareTo ?? 0.945 };
         shader.vertexShader = shader.vertexShader
           .replace("#include <common>", `#include <common>\n${alone.fit ? "" : "attribute vec2 rig;\n"}varying float hand;`)
-          .replace("#include <uv_vertex>", "#include <uv_vertex>\nhand = rig.x > 0.5 ? smoothstep(0.945, 0.925, position.y) : 0.0;");
+          .replace("#include <uv_vertex>", "#include <uv_vertex>\nhand = rig.x > 0.5 ? position.y : 9.0;");
       }
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", `#include <common>\nuniform vec3 dye;${alone.skin ? "\nuniform vec2 skin;\nvarying float hand;" : ""}`)
+        .replace("#include <common>", `#include <common>\nuniform vec3 dye;${alone.skin ? "\nuniform vec2 skin;\nuniform float bareTo;\nvarying float hand;" : ""}`)
         .replace("#include <color_fragment>", "diffuseColor.rgb *= mix(vec3(1.0), dye, clamp(cloth.a * 1.25 - 0.25, 0.0, 1.0));");
     }
-    paint(shader);
-    if (alone?.skin) shader.fragmentShader = shader.fragmentShader.replace("diffuseColor.rgb *= cloth.rgb;", "if (hand > 0.0) cloth = mix(cloth, textureLod(map, skin, 0.0), hand * smoothstep(0.215, 0.26, cloth.a));\ndiffuseColor.rgb *= cloth.rgb;");
+    // One seen from close by: the smaller pictures mix skin and cloth along the seams.
+    paint(shader, Boolean(alone));
+    if (alone?.sweat) {
+      shader.uniforms.sweat = alone.sweat;
+      shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 bare;").replace("#include <begin_vertex>", "#include <begin_vertex>\nbare = position;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", `#include <common>\nuniform float sweat;\nvarying vec3 bare;\n${BEADS}`)
+        // Cloth gets dark at the chest, the back and under the arms.
+        .replace(ROUGH, `${ROUGH}
+          if (sweat > 0.02) {
+            float flesh = smoothstep(1.12, 1.35, cloth.r / max(cloth.g, 0.004)) * smoothstep(0.02, 0.06, cloth.r) * (1.0 - smoothstep(0.3, 0.6, cloth.a));
+            float drops = beads(bare * 190.0) * smoothstep(0.35, 0.9, sweat);
+            roughnessFactor = mix(roughnessFactor, 0.3 - 0.14 * drops, flesh * sweat * 0.75);
+            diffuseColor.rgb *= 1.0 - flesh * sweat * 0.08;
+            float soaked = max(smoothstep(0.16, 0.03, length(vec2(bare.x * 0.8, (bare.y - 1.24) * 0.62))), smoothstep(0.1, 0.03, length(vec2(abs(bare.x) - 0.17, (bare.y - 1.25) * 0.7))));
+            soaked = smoothstep(0.25, 0.75, soaked * sweat * 1.25 + (beads(bare * 34.0) - 0.4) * 0.16);
+            diffuseColor.rgb *= 1.0 - 0.4 * soaked * smoothstep(0.3, 0.6, cloth.a);
+          }`);
+    }
+    if (alone?.skin) shader.fragmentShader = shader.fragmentShader.replace("diffuseColor.rgb *= cloth.rgb;", /* glsl */ `// Player.tsx has better hands than these.
+if (hand < 0.889) discard;
+if (hand < bareTo) cloth = mix(cloth, textureLod(map, skin, 0.0), smoothstep(bareTo, bareTo - 0.02, hand) * smoothstep(0.215, 0.26, cloth.a));
+diffuseColor.rgb *= cloth.rgb;`);
   };
-  material.customProgramCacheKey = () => `figure${alone ? "alone" : ""}${alone?.fit ? "fit" : ""}${alone?.tight ? "tight" : ""}${alone?.skin ? "skin" : ""}`;
+  material.customProgramCacheKey = () => `figure${alone ? "alone" : ""}${alone?.fit ? "fit" : ""}${alone?.tight ? "tight" : ""}${alone?.skin ? "skin" : ""}${alone?.sweat ? "sweat" : ""}`;
   return material;
 }
 

@@ -1,6 +1,7 @@
 // Everything you hear. Engines, people talking and the call to prayer are recordings, see
 // recorded.ts; engine.ts and the murmur below stand in until those have arrived. The rest is
 // worked out by the browser: wind and tyres are shaped noise. Every sound belongs to a group with its own volume: settings.ts.
+import { createDial } from "./dial.ts";
 import { createEngine, type EngineKind, ENGINES } from "./engine.ts";
 import engineModule from "./engine.worklet.ts?worker&url";
 import { createRandom } from "./layout.ts";
@@ -162,6 +163,8 @@ function build() {
     shape.Q.value = filter?.q ?? 0.7;
     shape.connect(gain).connect(pan).connect(buses[group]);
     let source: AudioBufferSourceNode;
+    const [volume, place, tune] = [createDial(gain.gain, audio), createDial(pan.pan, audio), createDial(shape.frequency, audio)];
+    let speed: ReturnType<typeof createDial>;
     const play = (what: AudioBuffer) => {
       source?.stop();
       source = audio.createBufferSource();
@@ -172,6 +175,7 @@ function build() {
         source.loopStart = 0.1;
         source.loopEnd = 0.1 + Math.floor(what.duration - 0.2);
       }
+      speed = createDial(source.playbackRate, audio, 0.004);
       source.connect(shape);
       source.start(0, Math.random() * what.duration);
     };
@@ -179,11 +183,12 @@ function build() {
     return {
       play,
       set(loud: number, rate = 1, side = 0, pitch?: number, soon = smoothly) {
-        const now = audio.currentTime;
-        gain.gain.setTargetAtTime(loud, now, soon);
-        source.playbackRate.setTargetAtTime(Math.max(0.05, rate), now, soon);
-        pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, side)), now, soon);
-        if (pitch) shape.frequency.setTargetAtTime(pitch, now, soon);
+        volume(loud, soon);
+        // What cannot be heard needs no pitch and no place.
+        if (loud < 0.0005) return;
+        speed(Math.max(0.05, rate), soon);
+        place(Math.max(-1, Math.min(1, side)), soon);
+        if (pitch) tune(pitch, soon);
       },
     };
   }
@@ -195,6 +200,7 @@ function build() {
   const echoes = audio.createGain();
   echoes.gain.value = 0;
   echo.connect(echoes).connect(buses.engine);
+  const echoing = createDial(echoes.gain, audio);
 
   // Only pages from a safe address get an audio thread: https, or this computer itself.
   const thread = audio.audioWorklet ? audio.audioWorklet.addModule(engineModule).then(() => true, () => false) : Promise.resolve(false);
@@ -210,18 +216,22 @@ function build() {
     const pan = audio.createStereoPanner();
     shape.connect(gain).connect(pan).connect(buses[group]);
     if (group === "engine") gain.connect(echo);
+    const [volume, place, tune] = [createDial(gain.gain, audio), createDial(pan.pan, audio), createDial(shape.frequency, audio)];
     let node: AudioWorkletNode | undefined;
+    let works: { rpm: ReturnType<typeof createDial>; load: ReturnType<typeof createDial>; awake: boolean } | undefined;
     let looped: AudioBufferSourceNode | undefined;
+    let turns: ReturnType<typeof createDial> | undefined;
     const repeat = () => {
       looped?.stop();
       looped = audio.createBufferSource();
       looped.buffer = buffer(engineLoop(kind));
       looped.loop = true;
+      turns = createDial(looped.playbackRate, audio, 0.004);
       looped.connect(shape);
       looped.start();
     };
     /** The recording, once it is here: one source for each cut, all of them always running. */
-    let real: { source: AudioBufferSourceNode; part: GainNode; pitch: number }[] = [];
+    let real: { source: AudioBufferSourceNode; part: GainNode; pitch: number; speed: ReturnType<typeof createDial>; share: ReturnType<typeof createDial> }[] = [];
     const record = async () => {
       const wanted = kind;
       const cuts = await recordings.engine(wanted);
@@ -236,7 +246,7 @@ function build() {
         part.gain.value = 0;
         source.connect(part).connect(shape);
         source.start(0, Math.random() * cut!.duration);
-        return { source, part, pitch: pitches[i]! };
+        return { source, part, pitch: pitches[i]!, speed: createDial(source.playbackRate, audio, 0.004), share: createDial(part.gain, audio) };
       });
       node?.disconnect();
       looped?.stop();
@@ -255,6 +265,7 @@ function build() {
       if (!ready) return repeat();
       node = new AudioWorkletNode(audio, "engine", { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { kind } });
       node.connect(shape);
+      works = { rpm: createDial(node.parameters.get("rpm")!, audio, 0.004), load: createDial(node.parameters.get("load")!, audio), awake: false };
     });
     return {
       play(next: EngineKind) {
@@ -265,31 +276,34 @@ function build() {
         else if (looped) repeat();
       },
       set(loud: number, rpm: number, load: number, { side = 0, pitch = 12000, bend = 1 } = {}) {
-        const now = audio.currentTime;
-        gain.gain.setTargetAtTime(loud, now, 0.04);
-        pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, side)), now, 0.05);
         if (real.length) {
           const spec = ENGINES[kind];
           const { idle, top } = RECORDED[kind];
+          volume(loud * (0.34 + 0.8 * load) * (0.75 + (0.5 * rpm) / spec.top), 0.05);
+          if (loud <= 0) return;
+          place(Math.max(-1, Math.min(1, side)), 0.05);
           const turning = (idle + ((top - idle) * (rpm - spec.idle)) / (spec.top - spec.idle)) * bend;
           const parts = blend(real.map((cut) => cut.pitch), turning);
           real.forEach((cut, i) => {
-            cut.source.playbackRate.setTargetAtTime(turning / cut.pitch, now, 0.025);
-            cut.part.gain.setTargetAtTime(parts[i]!, now, 0.04);
+            cut.speed(turning / cut.pitch, 0.04);
+            cut.share(parts[i]!, 0.05);
           });
           // With the throttle shut the intake is quiet and only the exhaust hums on.
-          shape.frequency.setTargetAtTime(Math.min(pitch, 900 + load * 6500 + (rpm / spec.top) * 1800), now, 0.05);
-          gain.gain.setTargetAtTime(loud * (0.34 + 0.8 * load) * (0.75 + (0.5 * rpm) / spec.top), now, 0.05);
+          tune(Math.min(pitch, 900 + load * 6500 + (rpm / spec.top) * 1800), 0.05);
           return;
         }
-        shape.frequency.setTargetAtTime(pitch, now, 0.05);
-        looped?.playbackRate.setTargetAtTime((rpm * bend) / steady(ENGINES[kind]), now, 0.06);
-        if (!node) return;
-        node.parameters.get("rpm")!.setTargetAtTime(rpm * bend, now, 0.02);
-        node.parameters.get("load")!.setTargetAtTime(load, now, 0.02);
-        // Let it fade before it stops.
-        if (loud > 0) node.parameters.get("awake")!.setValueAtTime(1, now);
-        else if (gain.gain.value < 0.001) node.parameters.get("awake")!.setValueAtTime(0, now);
+        volume(loud, 0.04);
+        if (works) {
+          // Let it fade before it stops.
+          const awake = loud > 0 || (works.awake && gain.gain.value >= 0.001);
+          if (awake !== works.awake) node!.parameters.get("awake")!.setValueAtTime(Number((works.awake = awake)), audio.currentTime);
+        }
+        if (loud <= 0) return;
+        place(Math.max(-1, Math.min(1, side)), 0.05);
+        tune(pitch, 0.05);
+        turns?.((rpm * bend) / steady(ENGINES[kind]), 0.06);
+        works?.rpm(rpm * bend, 0.04);
+        works?.load(load, 0.04);
       },
     };
   }
@@ -357,6 +371,7 @@ function build() {
       air.connect(delay).connect(part).connect(out);
     }
     out.connect(pan).connect(buses.prayer);
+    const [volume, place] = [createDial(out.gain, audio), createDial(pan.pan, audio)];
     let done = false;
     void recordings.load("adhan.mp3").then((voice) => {
       if (!voice) return void (done = true);
@@ -369,14 +384,14 @@ function build() {
     return {
       isDone: () => done,
       set(loud: number, side: number) {
-        out.gain.setTargetAtTime(loud, audio.currentTime, 0.4);
-        pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, side)), audio.currentTime, 0.3);
+        volume(loud, 0.4);
+        place(Math.max(-1, Math.min(1, side)), 0.3);
       },
       end: () => out.disconnect(),
     };
   }
 
-  return { audio, main, call, echoes, engine, white, brown, talk, voice, hit, tone, load: recordings.load };
+  return { audio, main, call, echoing, engine, white, brown, talk, voice, hit, tone, load: recordings.load };
 }
 export type Studio = ReturnType<typeof build>;
 
@@ -387,8 +402,22 @@ export const isMuted = () => muted;
 /** Browsers only allow sound after a click or a key, so this waits for the first one. */
 export function openStudio(): Studio | undefined {
   if (muted || typeof AudioContext === "undefined") return studio;
-  if (!studio && navigator.userActivation?.hasBeenActive !== false) studio = build();
-  if (studio?.audio.state === "suspended") void studio.audio.resume();
+  const allowed = navigator.userActivation?.hasBeenActive !== false;
+  if (!studio && allowed) studio = build();
+  if (studio?.audio.state === "suspended" && allowed) void studio.audio.resume();
+  return studio;
+}
+/** Opening the speakers takes up to a second, so it is done while the game still loads. It stays silent. */
+export function prepareStudio(): Studio | undefined {
+  if (muted || typeof AudioContext === "undefined") return studio;
+  if (!studio) {
+    studio = build();
+    // Some browsers only listen inside the click itself.
+    const wake = () => {
+      if (studio!.audio.state === "suspended" && !document.hidden) void studio!.audio.resume();
+    };
+    for (const kind of ["pointerup", "touchend", "keydown"]) addEventListener(kind, wake, { passive: true });
+  }
   return studio;
 }
 

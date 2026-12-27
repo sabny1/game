@@ -1,5 +1,7 @@
 import { useEffect } from "react";
-import { createTaps, LINGER, paceOfTaps, pressTap, releaseTap } from "./taps.ts";
+import { pinStation, runErrand } from "./errands.ts";
+import { crouch } from "./walk.ts";
+import { createTaps, DOUBT, LINGER, paceOfTaps, pressTap, releaseTap, settleTap } from "./taps.ts";
 import { getOff, getOn, goFitting, goToCounter, isLowPower, live, openMap, switchSettings, switchView, tryExhibit, useWorld } from "./world.ts";
 
 type Action = "left" | "right" | "turnLeft" | "turnRight" | "gas" | "brake" | "jump";
@@ -25,6 +27,7 @@ export function useKeyboard() {
     const held = new Set<Action>();
     let taps = createTaps();
     let ends = 0;
+    let doubts = 0;
     const apply = () => {
       const { controls } = live;
       const side = Number(held.has("right")) - Number(held.has("left"));
@@ -36,6 +39,7 @@ export function useKeyboard() {
       controls.gas = held.has("gas");
       controls.brake = held.has("brake") || (mode === "riding" && held.has("jump"));
       controls.jump = held.has("jump") && (mode === "driving" || (mode === "walking" && taps.jump));
+      controls.ready = mode === "walking" && taps.doubt;
       const pace = mode === "walking" ? paceOfTaps(taps, performance.now()) : "walk";
       controls.run = pace !== "walk";
       controls.sprint = pace === "sprint";
@@ -44,7 +48,7 @@ export function useKeyboard() {
       if (controls.run && !taps.held) ends = window.setTimeout(apply, LINGER + 20 - (performance.now() - taps.at));
     };
     const down = (event: KeyboardEvent) => {
-      const { mode, canPark, offer, mapOpen, away, card, travelling, filming } = useWorld.getState();
+      const { mode, canPark, offer, errand, mapOpen, away, card, travelling, filming } = useWorld.getState();
       const moving = mode === "riding" || mode === "driving" || mode === "walking";
       // Halfway into a car there is nothing to press but the way one wants to go.
       if (live.board && !KEYS[event.code]) return;
@@ -53,6 +57,8 @@ export function useKeyboard() {
       if (card && event.code === "Escape") return tryExhibit();
       if (event.code === "KeyE" && offer && !event.repeat) return goFitting(offer);
       if (event.code === "KeyE" && canPark && !event.repeat) return goToCounter();
+      if (event.code === "KeyE" && errand && !event.repeat) return runErrand();
+      if (event.code === "KeyG" && !event.repeat && mode !== "walking") return void pinStation();
       if (event.code === "KeyM" && !event.repeat) {
         release();
         // The map listens to the same key, so let this press end first.
@@ -70,7 +76,15 @@ export function useKeyboard() {
       const action = KEYS[event.code];
       if (!action) return;
       event.preventDefault();
-      if (action === "jump" && !event.repeat && mode === "walking") pressTap(taps, performance.now());
+      if (action === "jump" && !event.repeat && mode === "walking") {
+        pressTap(taps, performance.now(), held.has("gas") || held.has("brake") || held.has("left") || held.has("right"));
+        clearTimeout(doubts);
+        if (taps.doubt)
+          doubts = window.setTimeout(() => {
+            if (settleTap(taps, performance.now()) && useWorld.getState().mode === "walking") crouch(live.walker);
+            apply();
+          }, DOUBT + 4);
+      }
       held.add(action);
       apply();
     };
@@ -82,6 +96,7 @@ export function useKeyboard() {
     };
     const release = () => {
       held.clear();
+      clearTimeout(doubts);
       taps = createTaps();
       apply();
     };

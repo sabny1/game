@@ -157,7 +157,7 @@ export function planKayutangan(blocked: (x: number, z: number, room: number) => 
   // The gate, and what gathers around it.
   put("gate", GATE);
   const [gx, gz] = [GATE.x, GATE.z];
-  for (const [thing, x, z, facing] of [["cart", 4.7, -1.4, Math.PI], ["stall", -5.6, -0.9, Math.PI + 0.1]] as const) if (!blocked(gx + x, gz + z, 0.4)) put(thing, { x: gx + x, z: gz + z, facing });
+  for (const [thing, x, z, facing] of [["cart", 4.7, -1.4, Math.PI], ["stall", -5.2, -0.9, Math.PI + 0.1]] as const) if (!blocked(gx + x, gz + z, 0.4)) put(thing, { x: gx + x, z: gz + z, facing });
   for (const [x, z, facing] of [[-3.6, -3.4, 0.9], [-3.0, -3.1, -1.2], [4.4, -2.7, 0.1], [5.1, -2.8, -0.2], [3.3, -3.6, 2.6], [-5.2, -2.4, 0.2]] as const) if (roadDistance(gx + x, gz + z) > 0.35) watch(gx + x, gz + z, facing, x < -4 ? 9001 : x < 0 ? 9002 : 9003);
   put("locomotive", LOCOMOTIVE);
   put("clock", { x: LOCOMOTIVE.x - 6, z: LOCOMOTIVE.z - 6, facing: 0.6 });

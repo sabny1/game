@@ -5,7 +5,8 @@ import { use, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Houses, Pictures } from "./Houses.tsx";
 import { createCloseFacades, distantMaterial, photographKit, readKit } from "./facades.ts";
-import { barkMaterial, leafMaterial, sway, useTrees } from "./foliage.ts";
+import { air } from "./weather.ts";
+import { barkMaterial, gust, leafMaterial, sway, useTrees } from "./foliage.ts";
 import { Fountains, Furniture, KayutanganBoards } from "./Furniture.tsx";
 import { Kampung } from "./Kampung.tsx";
 import { CURB_HEIGHT, LANDMARKS } from "./layout.ts";
@@ -327,8 +328,9 @@ export function City() {
   }, [facades, files, surfaces]);
 
   const photographed = useRef<unknown>(null);
-  useFrame(({ camera, clock }) => {
-    sway.value = clock.elapsedTime * 1.3;
+  useFrame(({ camera }, delta) => {
+    sway.value += Math.min(delta, 0.1) * (0.95 + air.wind * 2.2);
+    gust.value = 0.55 + air.wind * 2.6;
     stream.update(camera);
     close.update(camera);
     if (photographed.current !== look) {

@@ -42,6 +42,21 @@ Versi pengembangan, 1920x1080, Kayutangan jam 16.00, 26 Desember.
 - 217 mobil disimulasikan 4 menit: dua pasang sempat bersentuhan saat pindah jalur, tidak ada yang macet.
 - Ukuran HP hanya **emulasi di laptop yang sama**. Kecepatannya bukan bukti untuk HP asli.
 
+### 27 Desember 2026, sore, setelah gedung baru
+
+Build uji, jam 10 pagi di game, laptop panas: kartu RTX 81 sampai 87 derajat dan menurunkan kecepatannya sendiri ke 382 sampai 622 MHz. Angka RTX di sini jadi batas bawah, bukan angka normal.
+
+| Perangkat | Tempat | FPS | Tingkat gambar (0 paling bagus, 3 paling ringan) |
+|---|---|---|---|
+| RTX | Jl. Buring | 61, lalu 127 pada ukuran ulang | 2, lalu 1 |
+| RTX | Kayutangan | 52, lalu 67 pada ukuran ulang | 3, lalu 2 |
+| Intel UHD | Jl. Buring | 40, sebelum 665 rumah kecil ditambahkan | 3 |
+| Emulasi HP 844x390 | Jl. Buring | 98, sebelum rumah ditambahkan | 1 |
+| Emulasi HP 844x390 | Kayutangan | 88 | 2 |
+
+Intel UHD di Kayutangan setelah rumah ditambahkan: pengukuran habis waktu, belum ada angka. HP asli belum diuji.
+Seluruh tes 27 Des: 216, satu gagal (`missions-engine`, satu titik antar terlalu dekat jalan, milik agent misi).
+
 ## Keamanan
 
 - Tidak ada secret key, email, atau nama pribadi di file yang akan masuk repo (dicari dengan pola).

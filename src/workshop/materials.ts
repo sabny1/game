@@ -7,7 +7,7 @@ import { surface } from "../game/materials.ts";
 export type Frame = { value: THREE.Vector4 };
 
 /** `own` is a spot in the building's own metres, `side` the way its surface faces there. */
-const OWN = /* glsl */ `
+export const OWN = /* glsl */ `
   uniform vec4 frame;
   vec3 ownPlace(vec3 p) { vec2 g = p.xz - frame.xy; return vec3(frame.z * g.x - frame.w * g.y, p.y - ${CURB_HEIGHT.toFixed(2)}, frame.w * g.x + frame.z * g.y); }
   vec3 ownSide(vec3 n) { return vec3(frame.z * n.x - frame.w * n.z, n.y, frame.w * n.x + frame.z * n.z); }
@@ -25,7 +25,7 @@ const OWN = /* glsl */ `
   }
   float rough_, metal_;
 `;
-const SHINE = "roughnessFactor = rough_;\nmetalnessFactor = metal_;";
+export const SHINE = "roughnessFactor = rough_;\nmetalnessFactor = metal_;";
 
 export type Kind = "wall" | "slab" | "floor" | "zinc" | "timber" | "plain" | "glow" | "glass";
 const KINDS: [RegExp, Kind][] = [
