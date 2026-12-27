@@ -742,7 +742,7 @@ function covered(points: readonly Point[]) {
 
 /** A big building may lie mostly outside and still run through a photographed house. */
 const cutsInto = (b: Building) =>
-  PHOTO_HOUSES.some(({ points: [p, q, r] }) => {
+  [...PHOTO_HOUSES.map(({ points }) => points), WORKSHOP_PLOT].some(([p, q, r]) => {
     if (Math.hypot(p!.x - b.x, p!.z - b.z) > 90) return false;
     let inside = 0;
     for (let i = 1; i < 20; i++) for (let j = 1; j < 20; j++) if (contains(b.points, p!.x + ((q!.x - p!.x) * i + (r!.x - q!.x) * j) / 20, p!.z + ((q!.z - p!.z) * i + (r!.z - q!.z) * j) / 20)) inside++;

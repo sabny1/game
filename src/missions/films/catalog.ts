@@ -357,7 +357,7 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     shots: [
       { start: 0, end: 4, fov: 33, from: [-1.0, 1.45, 4.5], aim: "raka", low: 0.34, lamp: { side: -1, colour: "#ffb9a4", power: 1.7 } },
       { start: 4, end: 8, fov: 33, from: [0.62, 1.45, 4.75], aim: "darmo", low: 0.34, lamp: { colour: "#ffcf98", power: 1.7 } },
-      { start: 8, end: 12, fov: 33, from: [1.7, 1.45, 4.5], aim: "sari", low: 0.34, lamp: { colour: "#d9f2ec", power: 1.7 } },
+      { start: 8, end: 12, fov: 33, from: [1.7, 1.45, 4.5], aim: "sari", low: 0.34, lamp: { colour: "#d9f2ec", power: 0.7 } },
     ],
     lines: [
       { t: 0, end: 4, who: "raka", speaker: "Raka · Track and night tuning", text: "Red neon, slick tyres, a home for every night driver in Malang!", mood: "excited" },
@@ -404,7 +404,7 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
       }),
     ],
     shots: [
-      { start: 0, end: 4.05, fov: 33, fovTo: 30, from: [1.45, 1.5, 1.5], to: [1.5, 1.5, 1.35], aim: "darmo", low: 0.17, lamp: { side: -1, power: 3 } },
+      { start: 0, end: 4.05, fov: 33, fovTo: 30, from: [1.45, 1.5, 1.5], to: [1.5, 1.5, 1.35], aim: "darmo", low: 0.17, lamp: { side: -1, power: 1.2 } },
       { start: 4.05, end: 6.6, fov: 50, fovTo: 46, from: [3.6, 1.15, 10.6], to: [3.0, 1.45, 9.4], aim: [0.2, 2.5, 0], aimTo: [0, 3.0, 0] },
       { start: 6.6, end: 8.9, fov: 44, from: [-1.7, 0.65, 3.4], to: [-1.5, 0.75, 4.2], aim: "project", low: 0 },
       { start: 8.9, end: 11.4, fov: 38, fovTo: 34, from: [2.9, 1.45, 5.2], to: [2.75, 1.45, 5.35], aim: "raka", low: 0.22 },
