@@ -3,6 +3,15 @@ import { contract, hash, Operation, rpc, TransactionBuilder } from "@stellar/ste
 import { readFileSync } from "node:fs";
 import { NETWORK } from "../src/chain/network.ts";
 import { prepareWallet, USDC } from "../src/chain/wallet.ts";
+import { localKey } from "./lib.mjs";
+
+/** The project's own wallet, which gets one percent of every sale. Made once, ready to take the token. */
+export async function openKas() {
+  const kas = localKey("kas");
+  await prepareWallet(kas, 0n);
+  console.log("Fees go to", kas.publicKey());
+  return kas.publicKey();
+}
 
 /** The shops start with the token they accept; `start` is for a contract that wants something else. */
 export async function deployContract(name, owner, start) {
@@ -30,7 +39,7 @@ export async function deployContract(name, owner, start) {
 
   const tokenId = USDC.contractId(NETWORK.passphrase);
   const deployTx = await contract.Client.deploy(
-    start === undefined ? { token: tokenId } : start,
+    { ...(start?.admin ? {} : { token: tokenId }), ...start },
     { wasmHash, ...network, publicKey: owner.publicKey(), ...contract.basicNodeSigner(owner, NETWORK.passphrase) },
   );
   const deployed = await deployTx.signAndSend();

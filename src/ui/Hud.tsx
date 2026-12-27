@@ -6,7 +6,8 @@ import { inHall } from "../game/cafe.ts";
 import { KEDAI, nearestRoad, PARKING, type Point, ROADS } from "../game/layout.ts";
 import { DISTRO } from "../game/distro.ts";
 import { useToko } from "../shop/toko.ts";
-import { getOff, getOn, goFitting, goToCounter, isLowPower, live, openMap, setPin, switchSettings, switchView, useWorld, whereabouts } from "../game/world.ts";
+import { goFitting } from "../game/shopping.ts";
+import { getOff, getOn, goToCounter, isLowPower, live, openMap, setPin, switchSettings, switchView, useWorld, whereabouts } from "../game/world.ts";
 import { useShop } from "../shop/store.ts";
 import { orderName, STEP_NAMES } from "./Ticket.tsx";
 import { MuteKey, Settings } from "./Settings.tsx";
@@ -14,6 +15,8 @@ import { MuseumPanel } from "./MuseumPanel.tsx";
 import { Meters } from "./Meters.tsx";
 import { runErrand } from "../game/errands.ts";
 import { SignInFirst } from "./SignInFirst.tsx";
+import { PhoneButton } from "./Online.tsx";
+import { others } from "../online/town.ts";
 import { feel } from "../game/feel.ts";
 import { air } from "../game/weather.ts";
 import { ARRIVED, drawPlayer, drawWay, pinSpot, roundMetres, wayToGoal } from "./way.ts";
@@ -64,7 +67,12 @@ function Guidance() {
       }
       if (map.current) drawMap(map.current, points);
       const street = `${dayText(dayNow())} ${clockText(hourNow())}\n${nearestRoad(ride).road.name || "Gang"}\n${air.sky[0]!.toUpperCase() + air.sky.slice(1)} ${Math.round(feel.heat)}°C`;
-      if (road.current && road.current.textContent !== street) road.current.textContent = street;
+      if (road.current && road.current.textContent !== street) {
+        road.current.textContent = street;
+        // A long street name takes two lines; the meters below it move down.
+        const { offsetTop, offsetHeight } = road.current;
+        document.documentElement.style.setProperty("--below-road", `${offsetTop + offsetHeight + 6}px`);
+      }
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
@@ -115,6 +123,16 @@ function drawMap(canvas: HTMLCanvasElement, way: readonly Point[]) {
   ctx.fillStyle = "#d9d5cb";
   for (const car of vehicles) ctx.fillRect(car.x - 1.3, car.z - 1.3, 2.6, 2.6);
 
+  // Other players: a dot with a white edge.
+  for (const { now } of others.tracks.values()) {
+    ctx.beginPath();
+    ctx.arc(now.x, now.z, 4.2, 0, Math.PI * 2);
+    ctx.fillStyle = "#4f8dff";
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+  }
   for (const [own, colour] of [[live.ride, "#19a08c"], [live.car, "#d0392b"]] as const) {
     if (own === ride) continue;
     ctx.fillStyle = colour;
@@ -343,7 +361,7 @@ export function Hud({ mode }: { mode: Moving }) {
       <SignInFirst />
       {away ? null : offer && onFoot ? (
         <button type="button" className="park" onClick={() => goFitting(offer)}>
-          {offer.at === "rack" ? `Try on: ${rack ?? "this rack"}` : offer.at === "mirror" ? "Look in the mirror" : packed ? "Pay here" : "Bag and parcels"}
+          {offer.at === "rack" ? `Take ${rack ?? "one"} off the rail` : offer.at === "mirror" ? "Look in the mirror" : packed ? "Pay here" : "Till and parcels"}
           {!isLowPower && <kbd>E</kbd>}
         </button>
       ) : canPark ? (
@@ -398,6 +416,7 @@ export function Hud({ mode }: { mode: Moving }) {
             {!isLowPower && <kbd>F</kbd>}
           </button>
         )}
+        {!away && <PhoneButton />}
         <button type="button" className="mount view" onClick={switchView}>
           View{!isLowPower && <kbd>V</kbd>}
         </button>

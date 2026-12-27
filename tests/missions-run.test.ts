@@ -151,9 +151,19 @@ describe("the chase", () => {
     expect(run.time).toBeGreaterThan(CATCH.seconds + 5);
     expect(run.time).toBeLessThan(100);
   });
+  it("waits until somebody is right behind him, and lets himself be caught by whoever only cruises", () => {
+    const run = createChase(sari);
+    for (let i = 0; i < 300; i++) stepChase(run, { ...sari, speed: 9 }, true, [], DT);
+    expect(run.going).toBe(false);
+    for (const most of [8, 12, 16]) {
+      const slow = chase(0.8, most);
+      expect(slow.phase, `${most} m/s`).toBe("caught");
+      expect(slow.time, `${most} m/s`).toBeLessThan(130);
+    }
+  });
   it("is lost by whoever stays behind", () => {
     const run = createChase(sari);
-    stepChase(run, { ...sari, speed: 5 }, true, [], DT);
+    stepChase(run, { ...chaseTrack().path.spot(run.runner.distance - 15), speed: 5 }, true, [], DT);
     for (let i = 0; i < 6000 && run.phase === "run"; i++) stepChase(run, { ...sari, speed: 0 }, true, [], DT);
     expect(run.phase).toBe("lost");
   });

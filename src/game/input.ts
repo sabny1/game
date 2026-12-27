@@ -2,7 +2,9 @@ import { useEffect } from "react";
 import { pinStation, runErrand } from "./errands.ts";
 import { crouch } from "./walk.ts";
 import { createTaps, DOUBT, LINGER, paceOfTaps, pressTap, releaseTap, settleTap } from "./taps.ts";
-import { getOff, getOn, goFitting, goToCounter, isLowPower, live, openMap, switchSettings, switchView, tryExhibit, useWorld } from "./world.ts";
+import { useOpen } from "../online/open.ts";
+import { goFitting } from "./shopping.ts";
+import { getOff, getOn, goToCounter, isLowPower, live, openMap, switchSettings, switchView, tryExhibit, useWorld } from "./world.ts";
 
 type Action = "left" | "right" | "turnLeft" | "turnRight" | "gas" | "brake" | "jump";
 const KEYS: Record<string, Action> = {
@@ -52,7 +54,7 @@ export function useKeyboard() {
       const moving = mode === "riding" || mode === "driving" || mode === "walking";
       // Halfway into a car there is nothing to press but the way one wants to go.
       if (live.board && !KEYS[event.code]) return;
-      if (!moving || mapOpen || travelling || filming || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!moving || mapOpen || travelling || filming || useOpen.getState().office || useOpen.getState().garage || event.ctrlKey || event.metaKey || event.altKey) return;
       if (away && event.code === "KeyE") return event.repeat ? undefined : tryExhibit();
       if (card && event.code === "Escape") return tryExhibit();
       if (event.code === "KeyE" && offer && !event.repeat) return goFitting(offer);

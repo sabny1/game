@@ -64,7 +64,7 @@ const WALL = /* glsl */ `
   coat *= 0.82 + 0.18 * grain;
   // Old paint chalks, and flakes where the damp climbs up.
   float damp = 1.0 - smoothstep(0.05, inside ? 0.5 : 0.85, own.y + (cloud(vec2(q.x * 1.7, 4.0)) - 0.5) * 0.9);
-  float flake = smoothstep(0.57, 0.62, cloud(q * 3.3 + 9.0) * 0.72 + damp * 0.33 + (grain - 1.0) * 0.12);
+  float flake = 0.75 * smoothstep(0.62, 0.69, cloud(q * 3.3 + 9.0) * 0.72 + damp * 0.33 + (grain - 1.0) * 0.12);
   vec3 bare = vec3(0.31, 0.29, 0.255) * (0.65 + 0.35 * grain);
   coat = mix(coat, bare, flake * (kind > 3.5 ? 0.35 : 0.9));
   // Rain leaves threads of black below copings and ledges; soot gathers under the roof indoors.
@@ -197,7 +197,7 @@ const PLAIN = /* glsl */ `
   coat = mix(coat, vec3(0.21, 0.185, 0.15), dust * 0.62);
   // Paint gives way in small sharp spots, first near the floor, and rusts around them.
   float spot = soft(q * 26.0) * 0.5 + soft(q * 61.0 + 2.0) * 0.26 + cloud(q * 4.0 + 1.0) * 0.36 + low * 0.1;
-  float edge = chips * smoothstep(0.69, 0.72, spot), halo = chips * smoothstep(0.61, 0.72, spot);
+  float edge = chips * smoothstep(0.76, 0.79, spot) * 0.8, halo = chips * smoothstep(0.68, 0.79, spot) * 0.7;
   coat = mix(coat, coat * 0.55 + vec3(0.05, 0.018, 0.006), halo * 0.6);
   coat = mix(coat, mix(vec3(0.13, 0.055, 0.026), vec3(0.2, 0.19, 0.18), step(0.55, soft(q * 7.0))), edge);
   // Scratches, thin and mostly level.

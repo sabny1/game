@@ -1,4 +1,5 @@
-import { quality } from "./pace.ts";
+import { createAmbient } from "./ambient.ts";
+import { pace, quality } from "./pace.ts";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -29,12 +30,15 @@ const fragment = /* glsl */ `
   uniform float stars;
   uniform float overcast;
   uniform float north;
+  uniform float grounded;
   varying vec3 vDir;
-  float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  uniform sampler2D specks;
   float soft(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
+    vec2 f = fract(p);
     f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    return mix(mix(speck(i), speck(i + vec2(1, 0)), f.x), mix(speck(i + vec2(0, 1)), speck(i + 1.0), f.x), f.y);
+    // Four neighbours in one look.
+    vec4 v = texelFetch(specks, ivec2(floor(p)) & 255, 0);
+    return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y);
   }
   float billows(vec2 p) {
     float sum = 0.0, size = 0.5;
@@ -110,21 +114,35 @@ const fragment = /* glsl */ `
     vec3 slope = mix(rim * 0.62, top * 0.9 + 0.02 * low, clamp(dir.y * 6.0, 0.0, 0.65));
     colour = mix(colour, slope, smoothstep(height + 0.0022, height - 0.0022, dir.y));
     // Only the ambient light sees this part: asphalt and walls in the sun.
-    colour = mix(colour, ground, smoothstep(0.0, -0.08, dir.y) * GROUND);
+    colour = mix(colour, ground, smoothstep(0.0, -0.08, dir.y) * grounded);
     gl_FragColor = vec4(colour, 1.0);
   }
 `;
 
+/** Chance, thrown once: each dot with those to its right, above it, and across. */
+function createSpecks() {
+  const N = 256;
+  let seed = 7;
+  const chance = Uint8Array.from({ length: N * N }, () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 24);
+  const data = new Uint8Array(N * N * 4);
+  const at = (x: number, y: number) => chance[(y % N) * N + (x % N)]!;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) data.set([at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)], (y * N + x) * 4);
+  const texture = new THREE.DataTexture(data, N, N);
+  texture.needsUpdate = true;
+  return texture;
+}
+const specks = { value: null as THREE.DataTexture | null };
+
 /**
  * Clouds take many steps to compute, so the sky is drawn onto a cube, once in a while: one
- * face in each frame on a spare cube, which then takes the place of the one in use.
+ * piece in each frame on a spare cube, which then takes the place of the one in use.
  */
-function createPainter(size: number, ground: boolean) {
+function createPainter(size: number, ground: boolean, across: number) {
+  specks.value ??= createSpecks();
   const cubes = [0, 1].map(() => new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })) as [THREE.WebGLCubeRenderTarget, THREE.WebGLCubeRenderTarget];
   const box = new THREE.BoxGeometry(10, 10, 10);
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...air, north: { value: NORTH }, sunGlow: day.sunGlow, sunward: day.sunward },
-    defines: { GROUND: ground ? "1.0" : "0.0" },
+    uniforms: { ...air, specks, grounded: { value: ground ? 1 : 0 }, north: { value: NORTH }, sunGlow: day.sunGlow, sunward: day.sunward },
     vertexShader: vertex,
     fragmentShader: fragment,
     side: THREE.BackSide,
@@ -140,14 +158,23 @@ function createPainter(size: number, ground: boolean) {
       camera.renderTarget = cubes[shown]!;
       camera.update(gl, scene);
     },
-    face(gl: THREE.WebGLRenderer, side: number) {
+    /** How many pieces make the whole sky. */
+    pieces: 6 * across * across,
+    piece(gl: THREE.WebGLRenderer, k: number) {
       const spare = cubes[1 - shown]!;
       const before = gl.getRenderTarget();
-      // Smaller copies are made once, after the last face.
-      spare.texture.generateMipmaps = side === 5;
+      const [side, part, edge] = [Math.floor(k / across / across), k % (across * across), size / across];
+      // Smaller copies are made once, after the last piece.
+      spare.texture.generateMipmaps = k === 6 * across * across - 1;
+      spare.scissorTest = true;
+      spare.scissor.set((part % across) * edge, Math.floor(part / across) * edge, edge, edge);
+      const { autoClear } = gl;
+      gl.autoClear = false;
       gl.setRenderTarget(spare, side);
       gl.render(scene, camera.children[side] as THREE.PerspectiveCamera);
+      spare.scissorTest = false;
       gl.setRenderTarget(before);
+      gl.autoClear = autoClear;
     },
     swap: () => void (shown = 1 - shown),
     dispose: () => [...cubes, box, material].forEach((thing) => thing.dispose()),
@@ -182,7 +209,8 @@ export function Sky() {
   const ball = useRef<THREE.Mesh>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
   const tools = useMemo(
-    () => ({ view: createPainter(isLowPower ? 512 : 1024, false), light: createPainter(128, true), generator: new THREE.PMREMGenerator(gl), ambient: null as THREE.WebGLRenderTarget | null, spare: null as THREE.WebGLRenderTarget | null, hour: -1, step: -1 }),
+    () => ({ // Weak graphics paint a smaller sky, in smaller pieces.
+      view: isLowPower || pace.level > 2 ? createPainter(512, false, 2) : createPainter(1024, false, 1), light: createPainter(128, true, 1), generator: createAmbient(gl), ambient: null as THREE.WebGLCubeRenderTarget | null, spare: null as THREE.WebGLCubeRenderTarget | null, hour: -1, step: -1 }),
     [gl],
   );
   const uniforms = useMemo(() => ({ sky: { value: tools.view.texture() } }), [tools]);
@@ -217,6 +245,7 @@ export function Sky() {
     const hour = Math.floor(hourNow() / MINUTE) * MINUTE;
     // Weather changes in steps, because painting the sky takes a moment.
     const [rain, cloud, storm] = [live.rain, now.cloud, now.storm].map((v) => Math.round(v * 12) / 12) as [number, number, number];
+    const last = tools.view.pieces + tools.light.pieces;
     const first = tools.hour < 0 || Math.abs(hour - tools.hour) > 0.2;
     if (light && tools.step < 0 && (hour !== tools.hour || rain !== weather.rain || cloud !== weather.cloud || storm !== weather.storm)) {
       tools.hour = hour;
@@ -232,21 +261,29 @@ export function Sky() {
       if (first) {
         tools.view.paint(gl);
         tools.light.paint(gl);
-        tools.step = 12;
+        tools.step = last;
       }
     }
     if (tools.step >= 0) {
-      // Twelve faces and one last step: never two of them in a frame.
-      if (tools.step < 6) tools.view.face(gl, tools.step);
-      else if (tools.step < 12) tools.light.face(gl, tools.step - 6);
+      // Piece by piece, then the light of it size by size: never two of them in a frame.
+      const { view, light: glow, generator } = tools;
+      if (tools.step < view.pieces) view.piece(gl, tools.step++);
+      else if (tools.step < last) glow.piece(gl, tools.step++ - view.pieces);
       else {
-        if (!first) for (const cube of [tools.view, tools.light]) cube.swap();
-        uniforms.sky.value = tools.view.texture();
-        const next = tools.generator.fromCubemap(tools.light.texture(), tools.spare as THREE.WebGLCubeRenderTarget | null);
-        [tools.spare, tools.ambient] = [tools.ambient, next];
-        scene.environment = next.texture;
+        if (tools.step === last) {
+          if (!first) for (const cube of [view, glow]) cube.swap();
+          generator.begin(glow.texture(), tools.spare);
+        }
+        tools.step++;
+        let next = generator.step();
+        while (first && !next) next = generator.step();
+        if (next) {
+          uniforms.sky.value = view.texture();
+          [tools.spare, tools.ambient] = [tools.ambient, next];
+          scene.environment = next.texture;
+          tools.step = -1;
+        }
       }
-      tools.step = tools.step === 12 ? -1 : tools.step + 1;
     }
     if (tick.current++ % quality.shadowEvery === 0) gl.shadowMap.needsUpdate = true;
     ball.current?.position.copy(camera.position);

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { Houses, Pictures, type Surfaces } from "./Houses.tsx";
 import art from "./kampung-art.json" with { type: "json" };
 import { LANES } from "./kampung.ts";
+import { readyFor } from "./warm.ts";
 
 /** The middle of the kampung, and from how far it is fetched and drawn, in metres. */
 const MIDDLE = { x: 118, z: 592 };
@@ -68,8 +69,8 @@ function pave() {
 export function Kampung({ surfaces }: { surfaces: Surfaces }) {
   const [near, setNear] = useState(false);
   const paving = useMemo(() => (near ? pave() : null), [near]);
-  useFrame(({ camera }) => {
-    if (!near && Math.hypot(camera.position.x - MIDDLE.x, camera.position.z - MIDDLE.z) < FETCH) setNear(true);
+  useFrame(({ camera, gl }) => {
+    if (!near && (readyFor(gl, 1) || Math.hypot(camera.position.x - MIDDLE.x, camera.position.z - MIDDLE.z) < FETCH)) setNear(true);
   });
   if (!paving) return null;
   return (

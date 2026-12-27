@@ -5,6 +5,7 @@ import { Document, Logger, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, meshopt, prune } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
+import { execFileSync } from "node:child_process";
 import { statSync } from "node:fs";
 import { createShade } from "./shade.mjs";
 import { hubs, lighter, pack, read } from "./vehicles.mjs";
@@ -54,3 +55,5 @@ for (const [name, data] of parts) {
 await target.transform(prune({ keepAttributes: true }), dedup(), meshopt({ encoder: MeshoptEncoder, level: "medium", quantizeTexcoord: 14, quantizePosition: 16 }));
 await io.write(TO, target);
 console.log(`${TO} ${(statSync(TO).size / 1024).toFixed(0)} KB`);
+// Lighter copies for further away.
+execFileSync(process.execPath, ["scripts/lod.mjs", "own-car"], { stdio: "inherit" });

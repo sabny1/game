@@ -7,7 +7,7 @@ import { live, useWorld } from "../src/game/world.ts";
 import { fromWorkshop, STREET } from "../src/missions/bengkel.ts";
 import { collectPart, createInitialState, lossesOf, meetWorkshop, type MissionState, perksOf, syncCoffeeOrder } from "../src/missions/engine.ts";
 import { useFilms } from "../src/missions/films/store.ts";
-import { backOnTrack, beginChase, beginDrift, beginExpress, beginLoom, beginRace, beginShutter, giveUp, play, pull, stepPlay, stop, usePlay } from "../src/missions/play.ts";
+import { backOnTrack, busyElsewhere, beginChase, beginDrift, beginExpress, beginLoom, beginRace, beginShutter, giveUp, play, pull, stepPlay, stop, usePlay } from "../src/missions/play.ts";
 import { DELIVERY_ORIGIN, DELIVERY_STOPS, SPARE_PARTS } from "../src/missions/quests.ts";
 import { chaseTrack, nearestAlong, offBeat, raceTrack } from "../src/missions/run.ts";
 import { useMissions } from "../src/missions/store.ts";
@@ -58,6 +58,43 @@ beforeEach(() => {
   useFilms.setState({ active: null });
 });
 
+describe("a race against another player", () => {
+  it("keeps its flags while no mission is on, and missions lower only their own", () => {
+    Object.assign(live, { duty: true, clear: true });
+    for (let i = 0; i < 60; i++) stepPlay(DT);
+    stop();
+    expect([live.duty, live.clear, busyElsewhere()]).toEqual([true, true, true]);
+    Object.assign(live, { duty: false, clear: false });
+    useMissions.setState({ state: at("coffee") });
+    beginRace();
+    stepPlay(DT);
+    expect([live.duty, live.clear, busyElsewhere()]).toEqual([true, true, false]);
+    giveUp();
+    expect([live.duty, live.clear, busyElsewhere()]).toEqual([false, false, false]);
+  });
+});
+
+describe("beginning anew", () => {
+  it("ends whatever was being played, in a tuned car too", () => {
+    const plain = live.car.spec;
+    const tuned = { ...plain };
+    live.car.spec = tuned;
+    for (const [stage, start] of [["parts", beginChase], ["parts", beginDrift], ["parts", beginLoom], ["coffee", beginRace]] as const) {
+      useWorld.setState({ mode: "driving" });
+      useMissions.setState({ state: at(stage) });
+      start();
+      stepPlay(DT);
+      expect(play.now, start.name).not.toBe(null);
+      expect(live.car.spec).toBe(tuned);
+      useMissions.getState().reset();
+      stepPlay(DT);
+      quiet();
+      expect([live.clear, useWorld.getState().pin, state().main.stage]).toEqual([false, null, "meet"]);
+    }
+    live.car.spec = plain;
+  });
+});
+
 describe("the door", () => {
   it("goes up with five pulls in time and leads into the first scene and the parts", () => {
     useMissions.setState({ state: createInitialState() });
@@ -87,6 +124,7 @@ describe("the courier", () => {
     let d = nearestAlong(track, spot);
     Object.assign(live.car, createCar(track.path.at(d)));
     beginChase();
+    expect(live.clear).toBe(true);
     let duty = true;
     run(() => state().main.parts.manifold, () => {
       d = progressOn(track, live.car, d).distance;
@@ -96,14 +134,19 @@ describe("the courier", () => {
     expect(duty).toBe(true);
     expect(useMissions.getState().dialog?.speaker).toBe("Courier");
     stepPlay(DT);
-    expect(live.duty).toBe(false);
+    expect([live.duty, live.clear]).toEqual([false, false]);
     expect(live.placed).toEqual([]);
   });
   it("gets away from who stands still, and can be chased again at once", () => {
-    Object.assign(live.car, createCar({ ...spot, heading: 0 }));
     beginChase();
-    live.car.speed = 5;
-    run(() => usePlay.getState().card !== null, () => void (live.car.speed = play.now?.kind === "chase" && play.now.chase.going ? 0 : 5));
+    if (play.now?.kind !== "chase") throw new Error("no chase");
+    const { x, z } = chaseTrack().path.spot(play.now.chase.runner.distance - 15);
+    Object.assign(live.car, createCar({ x, z, heading: 0 }));
+    run(() => usePlay.getState().card !== null, () => {
+      // All the while the pin is where he is, not where he was.
+      const [{ pin }, { now }] = [useWorld.getState(), play];
+      if (now?.kind === "chase") expect(Math.hypot(pin!.x - now.box.x, pin!.z - now.box.z)).toBeLessThan(10);
+    });
     expect(usePlay.getState().card?.won).toBe(false);
     quiet();
     usePlay.getState().card!.again!();

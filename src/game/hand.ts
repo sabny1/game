@@ -45,15 +45,50 @@ function turnTo(into: Quaternion, along: Vector3, inner: Vector3): Quaternion {
 const MOST = [1.5, 1.75, 1.15];
 const LOOSE = [[0.12, 0.2, 0.16], [0.14, 0.28, 0.18], [0.2, 0.34, 0.2], [0.26, 0.38, 0.22], [0.32, 0.4, 0.24]] as const;
 
+/** How far the thumb leans to the front, joint by joint: free, against something thick, and straight across from the fingers to pinch something thin. */
+const LEAN = { free: [0.644, 0.62, 0.6], held: [0.62, 0.2, 0.02], pinch: [0.1, -0.06, -0.12] };
+/** Thinner than this lies between the tips, and is not in the fist. */
+const THIN = 0.0155;
+const leanOf = ({ r, flat: pressed }: Thing) => (pressed || r < THIN ? LEAN.pinch : LEAN.held);
+
+/** Bends a finger so that its pad comes to lie at `u`, `v`: the first joint, and the other two together. */
+function curl({ root, parts }: (typeof DIGITS)[number], u: number, v: number): number[] {
+  let [best, angles] = [Infinity, [0, 0, 0]];
+  for (let a = 0; a <= 1.35; a += 0.045)
+    for (let b = 0.1; b <= 1.7; b += 0.045) {
+      const now = [a, a + b, a + b * 1.6];
+      let [x, y] = [-root.x, -root.y];
+      parts.forEach((part, k) => ((x += sin(now[k]!) * part), (y += cos(now[k]!) * part)));
+      const off = hypot(x - u, y - v);
+      if (off < best) [best, angles] = [off, now];
+    }
+  return angles;
+}
+const known = new Map<string, number[][]>();
+/** The same as `lay`, worked out once for each thing. The thumb has three more numbers: how far each joint leans. */
+export function wrap(thing: Thing): number[][] {
+  const key = `${thing.r} ${thing.out} ${thing.down} ${thing.flat ?? ""}`;
+  let angles = known.get(key);
+  if (!angles) known.set(key, (angles = lay(thing)));
+  return angles;
+}
+
 /** The angles, each from straight on, that lay every digit round this thing. A finger is a chain of straight parts, and each lies against it if it can. */
-export function wrap({ r, out, down, flat: pressed }: Thing): number[][] {
-  return DIGITS.map(({ root, parts, thick }, digit) => {
+function lay(thing: Thing): number[][] {
+  const { r, out, down, flat: pressed } = thing;
+  const lean = leanOf(thing);
+  return DIGITS.map((finger, digit) => {
+    const { root, parts, thick } = finger;
+    // Something thin: the pads meet the thumb from the other side.
+    if (digit && !pressed && r < THIN) return curl(finger, out + (r + thick[3]!) * 0.94, down + (r + thick[3]!) * 0.34);
     // Seen from the front of the hand: u to the inside of the palm, v towards the tips.
     let [u, v] = [-root.x, -root.y];
     // The thumb comes from the side of the wrist, the fingers go round the far side.
     const way = digit === 0 ? 1 : -1;
     let heading = digit === 0 ? 0.42 : 0;
-    return parts.map((part, k) => {
+    const bends = parts.map((full, k) => {
+      // What leans to the front is shorter seen from here.
+      const part = digit === 0 ? full * cos(lean[k]!) : full;
       const [toU, toV] = [out - u, down - v];
       const far = hypot(toU, toV);
       const round = r + (thick[k]! + thick[k + 1]!) / 2;
@@ -67,6 +102,7 @@ export function wrap({ r, out, down, flat: pressed }: Thing): number[][] {
       v += cos(heading) * part;
       return heading;
     });
+    return digit === 0 ? [...bends, ...lean] : bends;
   });
 }
 /** The bar that a grip means when it only says how far the fingers close. */
@@ -75,11 +111,8 @@ export const barOf = (close: number): Thing => round(0.012 + 0.03 * max(0, 0.95 
 export function closed(close: number): number[][] {
   if (close > 0.4) return wrap(barOf(close));
   const more = max(0, close - 0.1) * 1.4;
-  return LOOSE.map(([a, b, c], digit) => (digit === 0 ? [0.42, 0.36, 0.3] : [a + more, a + b + more * 2, a + b + c + more * 2.6]));
+  return LOOSE.map(([a, b, c], digit) => (digit === 0 ? [0.42, 0.36, 0.3, ...LEAN.free] : [a + more, a + b + more * 2, a + b + c + more * 2.6]));
 }
-
-/** How far the thumb leans to the front, joint by joint: free, and against something. */
-const LEAN = { free: [0.644, 0.62, 0.6], held: [0.62, 0.2, 0.02] };
 
 /**
  * Places every bone. `angles` are those of `wrap` or `closed`, `firm` is 1 with the thumb
@@ -94,7 +127,7 @@ export function poseHand(bones: readonly Matrix4[], side: 0 | 1, wrist: Vector3,
     const spread = along.z * (1 - 0.5 * firm);
     for (let k = 0; k < 3; k++) {
       const heading = angles[digit]![k]!;
-      const lean = digit === 0 ? LEAN.free[k]! + (LEAN.held[k]! - LEAN.free[k]!) * firm : 0;
+      const lean = digit === 0 ? angles[0]![3 + k]! : 0;
       const way = new Vector3(-sin(heading) * cos(lean), -cos(heading) * cos(lean), digit === 0 ? -sin(lean) : spread * cos(heading)).normalize();
       // Fingers touch with their inside. The thumb turns its pad towards what it holds.
       const inner = digit === 0 ? e3.set(cos(heading) * (0.35 - 1.35 * firm) - (1 - firm), sin(heading) * -(0.35 - 1.35 * firm), 0.95 * (1 - firm) + 0.25 * firm) : e3.set(-cos(heading), sin(heading), 0);

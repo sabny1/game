@@ -7,6 +7,8 @@
 - Tingkat gambar kelima untuk perangkat lemah (`pace.ts`), bayangan dipersempit (`Sky.tsx`).
 - FPS terukur: Intel UHD dekat SPBU 25 jadi 36 (median satu ukuran lain 21,8 ms); RTX ukuran HP 103-117. HP asli belum dites.
 
+> **28 Des 2026:** nomor 1, 2, dan 5 selesai, begitu juga suara mobil listrik dan pilihan kualitas gambar. Posisi terbaru ada di [handoff.md](handoff.md).
+
 ## Belum
 1. Bengkel sudah pindah ke SITE { x: 186.8, z: 934.5 } dengan halaman aspal sampai jalan (`APRON` di `src/workshop/place.ts`). Agent 4 masih harus mengubah WORKSHOP_SITE dan WORKSHOP_MEET_SPOT di `src/missions/quests.ts`.
 2. Adegan dan misi baru agent 4 belum digabung ke folder ini. `live.duty` juga dipasang di sana.

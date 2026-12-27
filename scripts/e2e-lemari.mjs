@@ -27,7 +27,7 @@ const { hash } = await lemari.buy(player, piece, price);
 console.log("bought for the game  ", txUrl(hash));
 assert.deepEqual(await lemari.piecesOf(me), [piece]);
 assert.equal(await usdcBalance(me), mine - price);
-assert.ok((await usdcBalance(seller)) >= theirs + price, "the seller has the money at once");
+assert.ok((await usdcBalance(seller)) >= theirs + price - price / 100n, "the seller has the money at once");
 assert.equal((await toko.getShop(shop)).order_count, orders, "no parcel was made");
 
 await assert.rejects(lemari.buy(player, piece, price), /already yours/i);

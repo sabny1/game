@@ -1,58 +1,66 @@
 {
-  "contractId": "CACDYVNEMEE47B4SIG6X5CO4KPCNHXWAQCECDOADRROG34RUYG6MDOTU",
-  "ranAt": "2026-12-25T09:33:50.351Z",
+  "contractId": "CBFKC3HSCJ2MQIDJYHY5ZR5GETLIJFK3IZMC2KHBKNRB4SDBRKYHUY5O",
+  "ranAt": "2026-12-27T16:43:43.471Z",
   "steps": [
     {
       "name": "open shop",
-      "tx": "306a3b90e8abbabda7c5a9af2e98ae8c167986f9a03147a260c6e2cc80bedf86"
+      "tx": "6cdf6bad182f57544299bca05ab0f6e0b8855328763e79106d78cbb89be9caa9"
     },
     {
       "name": "add latte",
-      "tx": "394bbfc04406d1acf971e72deb69f22bbc788e2e59065e1548e6524e1627f913"
+      "tx": "5d46db37b3c19e6fe9acfcd99e205a9a736d350e408f2fe87d5f24c0ec313e69"
     },
     {
       "name": "add americano",
-      "tx": "3a326f0e0f1733babbdd194477f0eadee39eabdabd1a501830b245b683050b07"
+      "tx": "ba4f94e970ed3a5cd43da4b6fbe341d6564c655504b9fa50a7030c9acd2a8367"
     },
     {
       "name": "pickup: place",
-      "tx": "48f0a410f808cdd073d21d80e4095718f423d9dd31a1b0817ec151cd80783117"
+      "tx": "fe0ea1fd4d329f843a430bf69507cdf464c791d0f83a0d8446a19eda7bf94baa"
     },
     {
       "name": "pickup: accept",
-      "tx": "58ac7d29e3fff45ec8f138f878ae627c98ba41b3c17aa009d73152dfed82a1c2"
+      "tx": "85b8d68159abe691ef7a348ed6a1d806f39805a6ea4cd8768ed9679d0c566bc4"
     },
     {
       "name": "pickup: ready",
-      "tx": "50dd031278cd9076d89541b62f1739ffad73cc01861732317354f63899a4a99a"
+      "tx": "456fbbed5f0486a3b016ba4c2582543fe5fd55d6f6cb6553476b844e4109414e"
     },
     {
       "name": "pickup: complete with code",
-      "tx": "940f407129adb1d23e3038341886306ea99646fa4b8806f1bea90a1bac9ffc77"
+      "tx": "3031a53eba136f93d970d8644918a9e686c3156c587d76af8e8719d39638575c"
     },
     {
       "name": "confirm: place",
-      "tx": "7364f8eefc19897e245159b7abe41f5d1a487e13445ac5e280204d1bad6cc288"
+      "tx": "d2f7e72559de36c8c1e572dd19714d1ea08235fd4ae773adb5e20c67cccceff8"
     },
     {
       "name": "confirm: accept",
-      "tx": "4278a7ff772fcae9975f2c531f4ad1107999b4eddba7c49ee095c3102b21fcec"
+      "tx": "65312abfb8dc4516b6c30115e9194e0267bc4f93fb33f3d3914d57fc2caf2d1c"
     },
     {
       "name": "confirm: ready",
-      "tx": "645f64eea6a596e66191e6b14d6f421a185de894f68521923b6ecbe95e07d5c7"
+      "tx": "8b3a6588cfe7520a46031639e4374d5257eff67c494aa4794ed9a6a4ce76e9e8"
     },
     {
       "name": "confirm: buyer confirms",
-      "tx": "3622a6b252d6e38901a366821d4bc646840c63dd1177463dbfdb0fec087d6559"
+      "tx": "f0510b10741c237fba4ebf8a2820198dfd920d9ce31f6851c3ee28da19cae9fa"
     },
     {
       "name": "reject: place",
-      "tx": "a9b53c9abd68591d48560ed63e4b826dc214c527c39572d9a2183e852142f755"
+      "tx": "12c57215748dd3e6a3657bf224e814365264dd998ccaa7bc3cf96116642d3be3"
     },
     {
       "name": "reject: merchant declines",
-      "tx": "0a4092a9cea070fb25e8b2ad858ad899201bca1dcfff0b2813c0b7dcc183860f"
+      "tx": "6cc42c4c6494bd444bda660aba0252c0c77ed7790ab966a8118d10ad5fc81489"
+    },
+    {
+      "name": "cancel: place",
+      "tx": "e414081132ea76a5a3715be3c7f4bb0258f813908f755631adefdef01f2fe8bb"
+    },
+    {
+      "name": "cancel: buyer cancels",
+      "tx": "dbedf48ccb29def4b1749bcd1152dcbe11f815296d9aff71c63bc64be2cf736a"
     }
   ]
 }

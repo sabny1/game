@@ -194,6 +194,14 @@ export function finishMission(number: number) {
   note();
 }
 
+/** For whoever works on the game: every mission can be played again. Their places and clothes stay. */
+export async function forgetMissions(): Promise<void> {
+  set({ missions: 0 });
+  note();
+  // Written down at once: the two memories are joined when the game opens, and the old one would win.
+  await save();
+}
+
 /** Runs while the game is open. */
 export function watchMemory(): () => void {
   let asked: string | null = null;

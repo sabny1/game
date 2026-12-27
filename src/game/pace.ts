@@ -43,6 +43,7 @@ export function createPace(start: number) {
   let frames = 0;
   let clock = 0;
   let good = 0;
+  let held: number | null = null;
   const failed = LEVELS.map(() => -Infinity);
   return {
     get level() {
@@ -52,8 +53,18 @@ export function createPace(start: number) {
     ease(least: number) {
       level = Math.max(level, least);
     },
+    /** The player chose a picture themselves; null lets the game choose again. */
+    hold(chosen: number | null) {
+      held = chosen;
+      time = frames = good = 0;
+    },
     /** Call it every frame. True when the level just changed. */
     step(delta: number): boolean {
+      if (held !== null) {
+        const changed = level !== held;
+        level = held;
+        return changed;
+      }
       // A pause, such as another tab in front, says nothing about speed.
       if (delta > 0.6) return false;
       time += delta;
@@ -79,6 +90,28 @@ export function createPace(start: number) {
 }
 
 export const pace = createPace(remembered());
+
+/** What a player may choose in the settings. Automatic follows the graphics card. */
+export const PICTURES = { auto: null, low: 4, medium: 2, high: 0 } as const satisfies Record<string, number | null>;
+export type Picture = keyof typeof PICTURES;
+const CHOICE = "mampir.picture";
+export const pictureOf = (text: string | null): Picture => (text && Object.hasOwn(PICTURES, text) ? (text as Picture) : "auto");
+export function chosenPicture(): Picture {
+  try {
+    return pictureOf(localStorage.getItem(CHOICE));
+  } catch {
+    return "auto";
+  }
+}
+export function choosePicture(name: Picture) {
+  pace.hold(PICTURES[name]);
+  try {
+    localStorage.setItem(CHOICE, name);
+  } catch {
+    // Not allowed to remember: it holds for this visit.
+  }
+}
+pace.hold(PICTURES[chosenPicture()]);
 /** What the picture may cost right now. */
 export const quality: Level = { ...LEVELS[pace.level]! };
 /**

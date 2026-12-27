@@ -140,7 +140,7 @@ const inHolder = (kind: Kind, i: number, turned: boolean) => {
   const [x, y, z] = turned ? [new THREE.Vector3(side, 0, 0), THREE.Object3D.DEFAULT_UP, new THREE.Vector3(0, 0, side)] : [new THREE.Vector3(0, 0, side), new THREE.Vector3(side, 0, 0), THREE.Object3D.DEFAULT_UP];
   return new THREE.Matrix4().makeBasis(x!, y!, z!).setPosition(at[0]!, at[1]!, at[2]!);
 };
-export const FUEL_COLOURS: Record<string, string> = { green: "#1f8a45", red: "#c0271f", teal: "#1fa389" };
+export const FUEL_COLOURS: Record<string, string> = { green: "#1f8a45", red: "#c0271f", teal: "#1fa389", mint: "#5fd0b0" };
 export const rubber = () => new THREE.MeshStandardMaterial({ color: "#141516", roughness: 0.62 });
 
 function useNear(kind: Kind) {

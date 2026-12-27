@@ -11,6 +11,8 @@ import { useShop } from "../shop/store.ts";
 import { useToko } from "../shop/toko.ts";
 import { preloadMuseum } from "../game/Museum.tsx";
 import { MUSEUM_OPEN } from "../game/museum.ts";
+import { nameOfPlayer, others } from "../online/town.ts";
+import { OFFICE } from "../online/open.ts";
 import { drawPlayer, drawWay, pinSpot, reachable, roundMetres, streetAt, wayToGoal } from "./way.ts";
 
 const FONT = '"Overpass Variable", system-ui, sans-serif';
@@ -215,6 +217,8 @@ export function CityMap() {
       const { pin } = useWorld.getState();
       const spots: [string, Point, string, boolean][] = [
         ["Home", HOME, "#8a3b1e", true],
+        [OFFICE.name, OFFICE, "#0b4a3f", true],
+        ...[...others.tracks].map(([id, { now }]): [string, Point, string, boolean] => [nameOfPlayer(id), { x: now.x, z: now.z }, "#2f6fe0", true]),
         ...(onFoot ? ([["Your motorbike", live.ride, "#0b5a4c", true], ["Your car", live.car, "#7a1210", true]] as [string, Point, string, boolean][]) : []),
         ...Object.entries(PLACES).map(([key, text]): [string, Point, string, boolean] => [text, LANDMARKS[key as LandmarkName], "#5f452c", false]),
         ...ALSO.map(([text, at]): [string, Point, string, boolean] => [text, at, "#5f452c", false]),

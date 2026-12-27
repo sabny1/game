@@ -125,8 +125,10 @@ pub struct Lemari;
 
 #[contractimpl]
 impl Lemari {
-    /// `token` is the only asset accepted, `toko` the contract whose shops may sell here.
-    pub fn __constructor(env: Env, token: Address, toko: Address) {
+    /// `token` is the only asset accepted, `toko` the contract whose shops may sell here,
+    /// and `kas` gets one percent of every sale.
+    pub fn __constructor(env: Env, token: Address, toko: Address, kas: Address) {
+        kas::open(&env, &kas);
         env.storage().instance().set(&Key::Token, &token);
         env.storage().instance().set(&Key::Toko, &toko);
     }
@@ -195,11 +197,23 @@ impl Lemari {
         Bought { buyer: buyer.clone(), shop: shop_id, product, colour, price }.publish(&env);
 
         let token: Address = env.storage().instance().get(&Key::Token).unwrap();
-        token::TokenClient::new(&env, &token).transfer(&buyer, &shop.owner, &price);
+        kas::pay(&env, &token::TokenClient::new(&env, &token), &buyer, &shop.owner, price);
         Ok(())
     }
 
     // ---- Reading ----
+
+    /// Where the project's share goes, and how much it is in hundredths of a percent.
+    pub fn kas(env: Env) -> Address {
+        kas::address(&env)
+    }
+    pub fn fee_bps(_env: Env) -> i128 {
+        kas::FEE_BPS
+    }
+    /// The kas moves to another wallet. Only the present one can say so.
+    pub fn move_kas(env: Env, to: Address) {
+        kas::hand_over(&env, &to);
+    }
 
     /// Zero when it is not sold for the game.
     pub fn price_of(env: Env, shop_id: u32, product: u32) -> i128 {

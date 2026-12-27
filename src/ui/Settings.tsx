@@ -1,6 +1,7 @@
 // Volumes, camera shake and how busy the streets are.
 import { useEffect, useState } from "react";
 import { AccountPanel } from "../account/AccountPanel.tsx";
+import { choosePicture, chosenPicture, PICTURES, type Picture } from "../game/pace.ts";
 import { GROUP_NAMES, GROUPS, setShake, setVolume, useSettings } from "../game/settings.ts";
 import { isMuted, setMuted } from "../game/sound.ts";
 import { DENSITIES, isLowPower, setDensity, switchSettings, useWorld } from "../game/world.ts";
@@ -25,6 +26,7 @@ export function MuteKey() {
 export function Settings() {
   const { volumes, shake } = useSettings();
   const density = useWorld((s) => s.density);
+  const [picture, setPicture] = useState(chosenPicture);
   const [off, setOff] = useState(isMuted);
   useEffect(() => {
     const tell = () => setOff(isMuted());
@@ -60,6 +62,23 @@ export function Settings() {
         {DENSITIES.map((name) => (
           <label key={name}>
             <input type="radio" name="density" checked={density === name} onChange={() => setDensity(name)} />
+            <span>{name}</span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Picture</legend>
+        {(Object.keys(PICTURES) as Picture[]).map((name) => (
+          <label key={name}>
+            <input
+              type="radio"
+              name="picture"
+              checked={picture === name}
+              onChange={() => {
+                choosePicture(name);
+                setPicture(name);
+              }}
+            />
             <span>{name}</span>
           </label>
         ))}

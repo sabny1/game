@@ -7,6 +7,7 @@ import type { Body } from "../../game/body.ts";
 import { endFilm, type Film, startFilm } from "../../game/film.ts";
 import { ACTOR_MODELS, useActorShapes } from "../../game/actors.ts";
 import { onLight } from "../../game/light.ts";
+import { patience } from "../../game/patient.ts";
 import { useSettings } from "../../game/settings.ts";
 import { groundAt } from "../../game/walk.ts";
 import { live, prefersStill } from "../../game/world.ts";
@@ -163,6 +164,7 @@ function Scene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
     const heard = new Set<number>();
     const happened = new Set<number>();
     let calm = 0;
+    let waited = patience.skipped;
     readyVoices(def.lines.map(({ text }) => text));
     let begun = 0;
     const sound = def.sound && sceneSound(def.sound);
@@ -186,9 +188,11 @@ function Scene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
       const dt = Math.min(delta, 0.05);
       // Dark until everybody is there: their materials are made for the first picture, which takes a moment.
       if (!begun) {
-        calm = delta < 0.09 ? calm + 1 : 0;
+        // Whatever still waits for its shader is left out of the picture, so nobody may see it yet.
+        calm = delta < 0.09 && patience.skipped === waited ? calm + 1 : 0;
+        waited = patience.skipped;
         clear(true, 0);
-        if (calm < 5 && performance.now() - opened < 3500) return stepStage(stage, 0);
+        if (calm < 5 && performance.now() - opened < 6000) return stepStage(stage, 0);
         begun = performance.now();
         if (stage.skins.size) settle(stage);
         films.setDark(false);

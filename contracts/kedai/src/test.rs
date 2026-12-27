@@ -13,6 +13,7 @@ struct World {
     kedai: KedaiClient<'static>,
     token: token::TokenClient<'static>,
     merchant: Address,
+    kas: Address,
     buyer: Address,
     shop: u32,
     code: Bytes,
@@ -27,7 +28,8 @@ fn world() -> World {
     env.ledger().set_timestamp(1_000_000);
     let asset = env.register_stellar_asset_contract_v2(Address::generate(&env));
     let token = token::TokenClient::new(&env, &asset.address());
-    let kedai = KedaiClient::new(&env, &env.register(Kedai, (asset.address(),)));
+    let kas = Address::generate(&env);
+    let kedai = KedaiClient::new(&env, &env.register(Kedai, (asset.address(), kas.clone())));
     let merchant = Address::generate(&env);
     let buyer = Address::generate(&env);
     token::StellarAssetClient::new(&env, &asset.address()).mint(&buyer, &(100 * USDC));
@@ -38,7 +40,7 @@ fn world() -> World {
 
     let code = Bytes::from_slice(&env, b"a-long-random-pickup-code");
     let hash = env.crypto().sha256(&code).to_bytes();
-    World { env, kedai, token, merchant, buyer, shop, code, hash }
+    World { env, kedai, token, merchant, kas, buyer, shop, code, hash }
 }
 
 impl World {
@@ -76,11 +78,11 @@ impl World {
         self.kedai.get_item(&self.shop, &item).stock
     }
 
-    /// (buyer, merchant, contract) balances in whole USDC.
+    /// (buyer, merchant with the project's share, contract) balances in whole USDC.
     fn balances(&self) -> (i128, i128, i128) {
         (
             self.token.balance(&self.buyer) / USDC,
-            self.token.balance(&self.merchant) / USDC,
+            (self.token.balance(&self.merchant) + self.token.balance(&self.kas)) / USDC,
             self.token.balance(&self.kedai.address) / USDC,
         )
     }
@@ -314,4 +316,38 @@ fn recent_orders_are_newest_first() {
     assert_eq!(orders.len(), 2);
     assert_eq!(orders.get(0).unwrap().number, 2);
     assert_eq!(orders.get(1).unwrap().number, 1);
+}
+
+#[test]
+fn one_percent_of_a_sale_goes_to_the_project() {
+    let w = world();
+    let n = w.place();
+    // Nothing is taken while the order can still be called off.
+    assert_eq!(w.token.balance(&w.kas), 0);
+    w.kedai.accept(&w.shop, &n);
+    w.kedai.ready(&w.shop, &n);
+    w.kedai.complete(&w.shop, &n, &w.code);
+    assert_eq!(w.token.balance(&w.kas), 1_100_000);
+    assert_eq!(w.token.balance(&w.merchant), 11 * USDC - 1_100_000);
+    assert_eq!(w.token.balance(&w.buyer), 89 * USDC);
+}
+
+#[test]
+fn a_refund_costs_nobody_anything() {
+    let w = world();
+    let n = w.place();
+    w.kedai.reject(&w.shop, &n);
+    assert_eq!(w.token.balance(&w.kas), 0);
+    assert_eq!(w.token.balance(&w.buyer), 100 * USDC);
+}
+
+#[test]
+fn only_the_kas_moves_the_kas() {
+    let w = world();
+    let next = Address::generate(&w.env);
+    w.kedai.move_kas(&next);
+    assert_eq!(w.env.auths()[0].0, w.kas);
+    assert_eq!(w.kedai.kas(), next);
+    w.env.set_auths(&[]);
+    assert!(w.kedai.try_move_kas(&w.merchant).is_err());
 }

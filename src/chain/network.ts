@@ -1,6 +1,6 @@
 // Shared by the browser and the Node scripts, so keep DOM and Vite out of here.
 
-/** Mampir runs on testnet only. There is no mainnet switch on purpose. */
+/** Ngalamverse runs on testnet only. There is no mainnet switch on purpose. */
 export const NETWORK = {
   passphrase: "Test SDF Network ; September 2015",
   rpcUrl: "https://soroban-testnet.stellar.org",

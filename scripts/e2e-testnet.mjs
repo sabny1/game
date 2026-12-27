@@ -32,7 +32,8 @@ async function expectBalances(spent, earned) {
     usdcBalance(merchant.publicKey()),
   ]);
   assert.equal(formatUsdc(b), formatUsdc(START - spent), "buyer balance");
-  assert.equal(formatUsdc(m), formatUsdc(earned), "merchant balance");
+  // One percent of every sale goes to the project.
+  assert.equal(formatUsdc(m), formatUsdc(earned - earned / 100n), "merchant balance");
 }
 
 const START = 500_000_000n;

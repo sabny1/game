@@ -102,6 +102,16 @@ export function splitByPlace(source: THREE.BufferGeometry, size = 130): THREE.Bu
   });
 }
 
+/** Sends only the copies in use to the graphics card, not the whole list. */
+export function sendFirst(mesh: THREE.InstancedMesh) {
+  for (const values of [mesh.instanceMatrix, mesh.instanceColor]) {
+    if (!values) continue;
+    values.clearUpdateRanges();
+    values.addUpdateRange(0, mesh.count * values.itemSize);
+    values.needsUpdate = true;
+  }
+}
+
 /** Compressed models store small integers. Merging and transforming need floats. */
 export function toFloats(geometry: THREE.BufferGeometry, keep: string[]): THREE.BufferGeometry {
   const plain = new THREE.BufferGeometry();

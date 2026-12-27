@@ -32,7 +32,7 @@ import {
   WORKSHOP_STYLES,
   type WorkshopStyle,
 } from "./quests.ts";
-import { play, usePlay } from "./play.ts";
+import { busyElsewhere, play, usePlay } from "./play.ts";
 import { RunWorld } from "./RunWorld.tsx";
 import { type PromptInfo, useMissions } from "./store.ts";
 import { keepQuiet } from "./street.ts";
@@ -219,8 +219,8 @@ function MissionLoop() {
       }
     }
 
-    // Whoever plays a mission is not asked to begin another.
-    const busy = play.now !== null && !(play.now.kind === "load" && play.now.stop);
+    // Whoever plays a mission, or races another player, is not asked to begin another.
+    const busy = busyElsewhere() || (play.now !== null && !(play.now.kind === "load" && play.now.stop));
     if (!moving || busy || store.dialog || store.journalOpen || usePlay.getState().card) {
       if (store.prompt) store.setPrompt(null);
       if (store.photoFrame) store.setPhotoFrame(null);

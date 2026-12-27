@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { STATUS, type MenuItem, type Order } from "../chain/kedai.ts";
-import { formatUsdc, parseUsdc } from "../chain/money.ts";
+import { afterFee, formatUsdc, parseUsdc } from "../chain/money.ts";
 import { txUrl } from "../chain/network.ts";
 import { missedDeadline, openOrders, pastOrders, useMerchant } from "../shop/merchant.ts";
 import { usePolling } from "../shop/polling.ts";
@@ -59,6 +59,7 @@ function RailTicket({ order }: { order: Order }) {
         <h3>{orderName(order.number)}</h3>
         <span>{formatUsdc(order.total)} USDC</span>
       </header>
+      <p className="fine">You get {formatUsdc(afterFee(order.total))} USDC, after our 1% fee.</p>
       <ul>
         {order.lines.map(({ item, qty }) => (
           <li key={item}>
@@ -218,7 +219,7 @@ export default function Merchant() {
   return (
     <main className="merchant">
       <nav>
-        <a href="/">Mampir</a>
+        <a href="/">Ngalamverse</a>
         <span>{online ? "Stellar testnet" : "No connection, retrying"}</span>
       </nav>
 
@@ -294,6 +295,7 @@ export default function Merchant() {
                 </tbody>
               </table>
               <AddItem />
+              <p className="fine">Ngalamverse keeps 1% of every sale, out of your price. An order you give back costs you nothing.</p>
             </section>
             <div>
               <Share shopId={shopId} />
@@ -305,7 +307,7 @@ export default function Merchant() {
                       <li key={order.number}>
                         <span>{orderName(order.number)}</span>
                         <span>{STEP_NAMES[order.status]}</span>
-                        <span>{formatUsdc(order.total)}</span>
+                        <span>{formatUsdc(order.status === STATUS.Completed || order.status === STATUS.NoShow ? afterFee(order.total) : 0n)}</span>
                       </li>
                     ))}
                   </ul>

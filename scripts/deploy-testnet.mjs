@@ -4,11 +4,12 @@
 //   npm run deploy:testnet
 import { mkdirSync } from "node:fs";
 import { createKedai } from "../src/chain/kedai.ts";
-import { deployContract } from "./deploy.mjs";
+import { deployContract, openKas } from "./deploy.mjs";
 import { DEMO_MENU, DEPLOYMENT_FILE, localKey, SPEC_FILE, writeJson } from "./lib.mjs";
 
 const merchant = localKey("merchant");
-const { contractId, tokenId, wasmHash, deployTx, spec } = await deployContract("kedai", merchant);
+const kas = await openKas();
+const { contractId, tokenId, wasmHash, deployTx, spec } = await deployContract("kedai", merchant, { kas });
 
 const kedai = createKedai(contractId, spec);
 const { value: shopId } = await kedai.openShop(merchant, "Kedai Mampir");
@@ -22,5 +23,6 @@ writeJson(DEPLOYMENT_FILE, {
   shopId,
   wasmHash,
   deployTx,
+  kas,
 });
 console.log("Shop", shopId, "is open with", (await kedai.getMenu(shopId)).length, "items");

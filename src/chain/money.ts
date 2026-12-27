@@ -1,6 +1,11 @@
 /** Stellar assets have seven decimals. Amounts stay bigint everywhere. */
 const UNIT = 10_000_000n;
 
+/** Our share of a paid order in hundredths of a percent, as in contracts/kas. */
+export const FEE_BPS = 100n;
+/** What the seller gets of it. The contract rounds the fee down. */
+export const afterFee = (total: bigint) => total - (total * FEE_BPS) / 10_000n;
+
 /** 42500000n -> "4.25". Always two decimals, more only when they matter. */
 export function formatUsdc(amount: bigint): string {
   const sign = amount < 0n ? "-" : "";

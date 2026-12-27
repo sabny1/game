@@ -43,11 +43,21 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 /** Thinner things than this may stand in the picture: they fade. */
 const THICK = 0.45;
+/** Thousands stand in town; only those around the player are looked at, and picked again after a few metres. */
+const around = { of: null as readonly Post[] | null, count: 0, x: 0, z: 0, near: [] as Post[] };
+function postsNear({ x, z }: Point, posts: readonly Post[]): readonly Post[] {
+  if (posts.length < 60) return posts;
+  if (around.of !== posts || around.count !== posts.length || Math.abs(x - around.x) > 4 || Math.abs(z - around.z) > 4)
+    Object.assign(around, { of: posts, count: posts.length, x, z, near: posts.filter((post) => Math.abs(post.x - x) < 24 && Math.abs(post.z - z) < 24) });
+  return around.near;
+}
+
 /**
  * Moves a camera at `at` out of trunks and posts. `from` is who it looks at: things too thick
  * to see through bring it closer, as walls do. Gives the free part of the way as well.
  */
-export function keepClear(from: Point, at: Point, posts: readonly Post[], room = 0.32) {
+export function keepClear(from: Point, at: Point, all: readonly Post[], room = 0.32) {
+  const posts = postsNear(from, all);
   const [dx, dz] = [at.x - from.x, at.z - from.z];
   const long = Math.hypot(dx, dz) || 1;
   let free = 1;

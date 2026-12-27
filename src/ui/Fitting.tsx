@@ -1,10 +1,12 @@
-// The clothes shop's panel: try things on in front of the mirror, then buy them for the
-// character only, or order the real ones and follow the parcel. The camera moves along, see Rider.tsx.
+// The clothes shop's panel. It goes along with shopping.ts: something off the rail, on in front of
+// the mirror, to the till, and only there a price to pay, for the character only or for a real one
+// that is sent. The parcels are here as well.
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { formatUsdc } from "../chain/money.ts";
 import { type Address, checkAddress, FIELDS } from "../chain/slip.ts";
 import { isDone, KIND, MAX_LINES, MAX_QTY, PARCEL, type Product, stockOf } from "../chain/toko.ts";
-import { leaveFitting, live, openPage, type Page, useWorld } from "../game/world.ts";
+import { browse, choose, type Chosen, chosenGarment, leave, putBack, sayThanks, showBag, showParcels, skip, takeFrom, toTill, tryOn, useShopping } from "../game/shopping.ts";
+import { live, useWorld } from "../game/world.ts";
 import { bestSize, type Body, guessBody, isBody, RANGES, room, sits } from "../shop/fit.ts";
 import { useShop } from "../shop/store.ts";
 import { bagTotal, inBag, isDemoToko, isYours, useToko } from "../shop/toko.ts";
@@ -71,19 +73,9 @@ function Measure() {
   );
 }
 
-/** The colour and size being worn right now, if it is this product. */
-interface Choice {
-  colour: number;
-  size: number;
-}
-const firstChoice = (product: Product, body: Body): Choice => {
-  const size = Math.max(0, bestSize(product, body));
-  const colour = product.colours.findIndex((_, c) => stockOf(product, { colour: c, size }) > 0);
-  return { colour: Math.max(0, colour), size };
-};
-
 /** Bought for the character: paid at once, worn at once, and no address. */
-function ForGame({ product, index, colour, size }: { product: Product; index: number } & Choice) {
+function ForGame({ product, chosen }: { product: Product; chosen: Chosen }) {
+  const { product: index, colour, size } = chosen;
   const { gamePrices, pieces, shop, busy, buyForGame } = useToko();
   const { owned, wear } = useWardrobe();
   const balance = useShop((s) => s.balance);
@@ -98,7 +90,7 @@ function ForGame({ product, index, colour, size }: { product: Product; index: nu
     if (yours) {
       const wearing = owned.some((other) => sameGarment(other, garment));
       return (
-        <button type="button" className="main" disabled={wearing} onClick={() => wear(garment)}>
+        <button type="button" className="main" disabled={wearing} onClick={() => (wear(garment), leave())}>
           {wearing ? "Yours, and you have it on" : `Yours. Wear it in ${garment.size.name}`}
         </button>
       );
@@ -110,8 +102,8 @@ function ForGame({ product, index, colour, size }: { product: Product; index: nu
         </button>
       );
     return (
-      <button type="button" className="main" disabled={!!busy || balance === null || !shop?.open} onClick={() => void buyForGame(variant)}>
-        {busy === "dressing" ? "Paying…" : !shop?.open ? "The shop is closed" : balance === null ? "Filling your test wallet…" : "Buy it for the game"}
+      <button type="button" className="main" disabled={!!busy || balance === null || !shop?.open} onClick={() => void buyForGame(variant).then((ok) => ok && sayThanks("done"))}>
+        {busy === "dressing" ? "Paying…" : !shop?.open ? "The shop is closed" : balance === null ? "Filling your test wallet…" : `Pay ${formatUsdc(price)} USDC`}
       </button>
     );
   };
@@ -120,35 +112,59 @@ function ForGame({ product, index, colour, size }: { product: Product; index: nu
       <h3>
         Game only {!yours && <span className="price">{formatUsdc(price)} USDC</span>}
       </h3>
-      <p>{yours ? "Your character can wear this colour in any size." : "Your character wears it right away, in any size. Nothing is sent, so there is no address to fill in and no refund."}</p>
+      <p>{yours ? "Your character can wear this colour in any size." : "Your character wears it from now on, in any size. Nothing is sent, so there is no address to fill in and no refund."}</p>
       {button()}
     </section>
   );
 }
 
-function TryOn({ product, index }: { product: Product; index: number }) {
+function Colours({ product, colour }: { product: Product; colour: number }) {
+  return (
+    <fieldset className="colours">
+      <legend>Colour: {product.colours[colour]!.name}</legend>
+      {product.colours.map(({ name, rgb }, i) => (
+        <label key={name} title={name}>
+          <input type="radio" name="colour" checked={i === colour} onChange={() => choose({ colour: i })} aria-label={name} />
+          <span style={{ background: css(rgb) }} />
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** On its hanger, in the player's hand. */
+function OnHanger({ product, chosen }: { product: Product; chosen: Chosen }) {
+  const game = useToko((s) => s.gamePrices[chosen.product] ?? 0n);
+  return (
+    <div className="tryon">
+      <header>
+        <h2>{product.name}</h2>
+        <span className="price">{formatUsdc(product.price)} USDC</span>
+      </header>
+      <Colours product={product} colour={chosen.colour} />
+      {game > 0n && <p className="verdict">Or {formatUsdc(game)} USDC for your character only.</p>}
+      <div className="steps">
+        <button type="button" className="main" onClick={tryOn}>
+          Try it on
+        </button>
+        <button type="button" onClick={putBack}>
+          Put it back
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AtMirror({ product, chosen }: { product: Product; chosen: Chosen }) {
+  const { colour, size } = chosen;
   const body = useWardrobe((s) => s.body);
   const measured = useWardrobe((s) => s.measured);
-  const putOn = useWardrobe((s) => s.putOn);
-  const bag = useToko((s) => s.bag);
-  const open = useToko((s) => s.shop?.open ?? false);
-  const setBag = useToko((s) => s.setBag);
-  const [choice, setChoice] = useState(() => firstChoice(product, body));
-  const { colour, size } = choice;
   const best = bestSize(product, body);
   // Following the advice until someone picks a size of their own.
   const [own, setOwn] = useState(false);
   useEffect(() => {
-    if (!own && best >= 0) setChoice((now) => ({ ...now, size: best }));
+    if (!own && best >= 0) choose({ size: best });
   }, [best, own]);
-  useEffect(() => {
-    putOn({ kind: product.kind, rgb: product.colours[colour]!.rgb, size: product.sizes[size]! });
-  }, [putOn, product, colour, size]);
-
-  const variant = { product: index, colour, size };
-  const left = stockOf(product, variant);
-  const held = inBag(bag, variant);
-  const full = held === 0 && bag.length >= MAX_LINES;
   const chart = product.sizes[size]!;
   const about = product.kind === KIND.Trousers ? "waist" : "chest";
   return (
@@ -156,15 +172,7 @@ function TryOn({ product, index }: { product: Product; index: number }) {
       <header>
         <h2>{product.name}</h2>
       </header>
-      <fieldset className="colours">
-        <legend>Colour: {product.colours[colour]!.name}</legend>
-        {product.colours.map(({ name, rgb }, i) => (
-          <label key={name} title={name}>
-            <input type="radio" name="colour" checked={i === colour} onChange={() => setChoice({ colour: i, size })} aria-label={name} />
-            <span style={{ background: css(rgb) }} />
-          </label>
-        ))}
-      </fieldset>
+      <Colours product={product} colour={colour} />
       <fieldset className="sizes">
         <legend>Size</legend>
         {product.sizes.map(({ name }, i) => {
@@ -177,7 +185,7 @@ function TryOn({ product, index }: { product: Product; index: number }) {
                 checked={i === size}
                 onChange={() => {
                   setOwn(true);
-                  setChoice({ colour, size: i });
+                  choose({ size: i });
                 }}
                 aria-label={`${name}${stock === 0 ? ", sold out" : ""}${measured && i === best ? ", advised for you" : ""}`}
               />
@@ -193,60 +201,139 @@ function TryOn({ product, index }: { product: Product; index: number }) {
         {chart.around} cm around the {about}, {room(product.kind, chart, body)} cm more than you. {chart.length} cm long.
         {measured ? best < 0 && " No size here fits your numbers." : " This is for the numbers below, so put in your own first."}
       </p>
+      <div className="steps">
+        <button type="button" className="main" onClick={toTill}>
+          Take it to the till
+        </button>
+        <button type="button" onClick={putBack}>
+          Put it back
+        </button>
+      </div>
+      <p className="fine">You can wear it outside once it is paid for.</p>
+      <Measure />
+    </div>
+  );
+}
+
+/** In front of the mirror with empty hands: what there is, and what is theirs already. */
+function Browse() {
+  const products = useToko((s) => s.products);
+  const { owned, top, bottom, wear, takeOff } = useWardrobe();
+  if (!products.length) return <p className="fine">Reading the racks from Stellar…</p>;
+  return (
+    <>
+      <p className="verdict lead">Take something off a rail to try it on.</p>
+      <nav className="rail-names" aria-label="Racks">
+        {products.map(({ name }, i) => (
+          <button key={i} type="button" onClick={() => takeFrom(i)}>
+            {name}
+          </button>
+        ))}
+      </nav>
+      {owned.length > 0 && (
+        <section className="yours">
+          <h2>Yours</h2>
+          <ul>
+            {owned.map((garment) => {
+              const item = products.find(({ kind, colours }) => kind === garment.kind && colours.some(({ rgb }) => rgb === garment.rgb));
+              const on = [top, bottom].some((worn) => worn && sameGarment(worn, garment));
+              return (
+                <li key={`${garment.kind} ${garment.rgb} ${garment.size.name}`}>
+                  <span className="dot" style={{ background: css(garment.rgb) }} />
+                  {item?.name ?? "From another shop"}, {garment.size.name}
+                  <button type="button" className="small" onClick={() => (on ? takeOff(garment.kind) : wear(garment))}>
+                    {on ? "Take off" : "Wear"}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      <Measure />
+    </>
+  );
+}
+
+function Racks() {
+  const { step, chosen } = useShopping();
+  const products = useToko((s) => s.products);
+  const product = chosen && products[chosen.product];
+  if (!product || step === "browse") return <Browse />;
+  return step === "rail" ? <OnHanger product={product} chosen={chosen} /> : <AtMirror key={chosen.product} product={product} chosen={chosen} />;
+}
+
+/** Folded on the counter: for the character only, or the real one. */
+function OnCounter({ product, chosen }: { product: Product; chosen: Chosen }) {
+  const { bag, setBag } = useToko();
+  const open = useToko((s) => s.shop?.open ?? false);
+  const { colour, size } = chosen;
+  const left = stockOf(product, chosen);
+  const held = inBag(bag, chosen);
+  const full = held === 0 && bag.length >= MAX_LINES;
+  return (
+    <div className="tryon">
+      <header>
+        <h2>{product.name}</h2>
+        <span>
+          {product.colours[colour]!.name}, {product.sizes[size]!.name}
+        </span>
+      </header>
       <div className="ways">
-        <ForGame product={product} index={index} colour={colour} size={size} />
+        <ForGame product={product} chosen={chosen} />
         <section>
           <h3>
             The real one <span className="price">{formatUsdc(product.price)} USDC</span>
           </h3>
           <p>Goes to an address you give, and your character gets it too.{isDemoToko && " This is a demo shop, so nothing is really sent."}</p>
-          <button type="button" className="main" disabled={left === 0 || held >= Math.min(left, MAX_QTY) || full || !open} onClick={() => setBag(variant, held + 1)}>
-        {!open ? "The shop is closed" : left === 0 ? "Sold out in this colour and size" : full ? `The bag holds ${MAX_LINES} different things` : held ? `${held} in the bag. Add another` : "Put it in the bag"}
+          <button type="button" className="main" disabled={left === 0 || held >= Math.min(left, MAX_QTY) || full || !open} onClick={() => setBag(chosen, held + 1)}>
+            {!open ? "The shop is closed" : left === 0 ? "Sold out in this colour and size" : full ? `The bag holds ${MAX_LINES} different things` : held ? `${held} in the bag. Add another` : "Put it in the bag"}
           </button>
           {left > 0 && left <= 5 && <p className="fine">Only {left} left.</p>}
         </section>
+      </div>
+      <button type="button" className="small back" onClick={tryOn}>
+        Back to the mirror
+      </button>
+    </div>
+  );
+}
+
+/** Paid, packed and in their hand. */
+function Done() {
+  const chosen = useShopping((s) => s.chosen);
+  const products = useToko((s) => s.products);
+  const product = chosen && products[chosen.product];
+  return (
+    <div className="tryon">
+      <header>
+        <h2>{product ? `${product.name} is yours` : "All paid"}</h2>
+      </header>
+      <p className="verdict">You have it on. It stays with your account, so it is there the next time you play.</p>
+      <div className="steps">
+        <button type="button" className="main" onClick={leave}>
+          Walk out
+        </button>
+        <button type="button" onClick={browse}>
+          Look at more
+        </button>
       </div>
     </div>
   );
 }
 
-function Racks() {
-  const products = useToko((s) => s.products);
-  const chosen = useWorld((s) => s.product);
-  const top = useWardrobe((s) => s.top);
-  const bottom = useWardrobe((s) => s.bottom);
-  const takeOff = useWardrobe((s) => s.takeOff);
-  const index = Math.min(chosen, products.length - 1);
-  const product = products[index];
-  if (!product) return <p className="fine">Reading the racks from Stellar…</p>;
+/** While everybody moves. */
+function Acting() {
+  const { step, chosen, says } = useShopping();
+  const name = useToko((s) => (chosen ? s.products[chosen.product]?.name : undefined));
+  const what = step === "rail" ? (name ?? "") : step === "mirror" ? "Putting it on" : step === "till" ? "Folding it at the till" : (says ?? "Paid. Packing it for you");
   return (
-    <>
-      <nav className="rail-names" aria-label="Racks">
-        {products.map(({ name }, i) => (
-          <button key={i} type="button" aria-pressed={i === index} onClick={() => useWorld.setState({ product: i })}>
-            {name}
-          </button>
-        ))}
-      </nav>
-      {/* A new product starts with a fresh choice. */}
-      <TryOn key={index} product={product} index={index} />
-      <Measure />
-      {(top || bottom) && (
-        <p className="fine worn">
-          What you try on stays on while you walk around.
-          {top && (
-            <button type="button" className="small" onClick={() => takeOff(KIND.Tee)}>
-              Own top back on
-            </button>
-          )}
-          {bottom && (
-            <button type="button" className="small" onClick={() => takeOff(KIND.Trousers)}>
-              Own trousers back on
-            </button>
-          )}
-        </p>
-      )}
-    </>
+    <div className="acting">
+      <p role="status">{what}</p>
+      <button type="button" className="small" onClick={skip}>
+        Skip
+      </button>
+    </div>
   );
 }
 
@@ -277,7 +364,7 @@ function Bag({ address, setAddress, onPaid }: { address: Address; setAddress(add
     return (
       <div className="empty">
         <p>Your bag is empty. It is for real clothes, which are sent to an address.</p>
-        <button type="button" className="main" onClick={() => openPage("racks")}>
+        <button type="button" className="main" onClick={browse}>
           Try something on
         </button>
       </div>
@@ -367,7 +454,9 @@ function Bag({ address, setAddress, onPaid }: { address: Address; setAddress(add
 
 export function Fitting() {
   const page = useWorld((s) => s.page);
+  const { step, acting, chosen } = useShopping();
   const name = useToko((s) => s.shop?.name ?? "Clothes");
+  const products = useToko((s) => s.products);
   const error = useToko((s) => s.error);
   const dismiss = useToko((s) => s.dismissError);
   const inBagNow = useToko((s) => s.bag.reduce((sum, { qty }) => sum + qty, 0));
@@ -378,51 +467,84 @@ export function Fitting() {
   const sheet = useRef<HTMLDivElement>(null);
   useEffect(() => {
     heading.current?.focus();
-    const leave = (event: KeyboardEvent) => event.key === "Escape" && leaveFitting();
-    addEventListener("keydown", leave);
-    return () => removeEventListener("keydown", leave);
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (useShopping.getState().acting) skip();
+      else leave();
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
   }, []);
   useEffect(() => {
     // Newer browsers answer with a promise, which an effect must not return.
     void sheet.current?.scrollTo(0, 0);
-  }, [page, error]);
+  }, [page, error, step]);
 
-  const tab = (to: Page, text: string, extra?: string) => (
-    <button type="button" role="tab" aria-selected={page === to} onClick={() => page !== to && openPage(to)}>
+  const tab = (to: typeof page, text: string, go: () => void, extra?: string) => (
+    <button type="button" role="tab" aria-selected={page === to} disabled={acting} onClick={() => page !== to && go()}>
       {text}
       {extra && <b>{extra}</b>}
     </button>
   );
+  const product = chosen && products[chosen.product];
   return (
     <>
-      <section className="counter fitting" aria-labelledby="toko-name">
+      <section className="counter fitting" aria-labelledby="toko-name" data-acting={acting || undefined}>
         <header className="board">
           <h1 id="toko-name" ref={heading} tabIndex={-1}>
             {name}
           </h1>
-          <button type="button" onClick={leaveFitting}>
+          <button type="button" onClick={leave}>
             Step away
           </button>
         </header>
-        <div className="tabs" role="tablist">
-          {tab("racks", "Try on")}
-          {tab("bag", "Bag", inBagNow ? String(inBagNow) : undefined)}
-          {tab("parcels", "Parcels", arrived ? "!" : waiting ? String(waiting) : undefined)}
-        </div>
-        <div className="sheet" ref={sheet}>
-          <Wallet />
-          {error && (
-            <p className="error" role="alert">
-              {error}
-              <button type="button" onClick={dismiss} aria-label="Dismiss">
-                ×
-              </button>
-            </p>
-          )}
-          {page === "racks" ? <Racks /> : page === "bag" ? <Bag address={address} setAddress={setAddress} onPaid={() => { setAddress(EMPTY); openPage("parcels"); }} /> : <Parcels />}
-        </div>
+        {acting ? (
+          <Acting />
+        ) : (
+          <>
+            <div className="tabs" role="tablist">
+              {tab("racks", "Try on", browse)}
+              {tab("bag", "Till", showBag, inBagNow ? String(inBagNow) : undefined)}
+              {tab("parcels", "Parcels", showParcels, arrived ? "!" : waiting ? String(waiting) : undefined)}
+            </div>
+            <div className="sheet" ref={sheet}>
+              <Wallet />
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                  <button type="button" onClick={dismiss} aria-label="Dismiss">
+                    ×
+                  </button>
+                </p>
+              )}
+              {page === "parcels" ? (
+                <Parcels />
+              ) : step === "done" ? (
+                <Done />
+              ) : page === "racks" ? (
+                <Racks />
+              ) : (
+                <>
+                  {product && <OnCounter product={product} chosen={chosen} />}
+                  {(inBagNow > 0 || !product) && (
+                    <Bag
+                      address={address}
+                      setAddress={setAddress}
+                      onPaid={() => {
+                        setAddress(EMPTY);
+                        const garment = chosenGarment();
+                        if (garment) useWardrobe.getState().wear(garment);
+                        sayThanks("parcels");
+                      }}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          </>
+        )}
       </section>
-      {page === "racks" && (
+      {page === "racks" && !acting && step !== "rail" && (
         <div className="turning" role="group" aria-label="Turn around">
           <button type="button" aria-label="Turn left" onClick={() => (live.fitting.turn -= Math.PI / 4)}>
             ⟲

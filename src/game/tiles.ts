@@ -100,7 +100,7 @@ const BUSY = 6;
 type Tier = keyof typeof FETCH;
 
 /** False until the player's surroundings are there. */
-export const arrival = { done: false };
+export const arrival = { done: false, here: false };
 
 interface Square {
   key: string;
@@ -143,6 +143,7 @@ export function createStream(
       const mesh = name === "wires" ? new THREE.LineSegments(geometry, materials[name]) : new THREE.Mesh(geometry, materials[name]);
       mesh.castShadow = layer.shadow ?? false;
       mesh.receiveShadow = name !== "tubes" && name !== "bulbs" && name !== "wires";
+      mesh.name = name;
       mesh.userData.range = layer.range;
       // Nothing in the town moves, so its place needs no working out.
       mesh.matrixAutoUpdate = false;
@@ -194,6 +195,7 @@ export function createStream(
         if (square.state === "away" && square.gap < reach && now > square.rest) wanted.push(square);
       }
     }
+    arrival.here = ready;
     if (ready) arrival.done = true;
     // What is under the player's feet comes first, then the view, then the rest.
     const turn = (s: Square) => s.gap * (s.tier === "near" ? 2.5 : 1);

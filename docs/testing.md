@@ -69,6 +69,46 @@ Build uji, jam 10 pagi di game. Tingkat gambar: 0 paling bagus, 4 paling ringan.
 
 HP asli belum diukur.
 
+### 28 Desember 2026, 03:00, setelah dibuat lebih ringan
+
+Build uji, Intel UHD, tingkat gambar 4 (paling ringan), 1440x810, ngebut otomatis satu rute. Angka "sebelum" diukur waktu browser agent lain kadang ikut jalan, jadi bandingannya kasar.
+
+| Yang diukur | Sebelum | Sesudah |
+|---|---|---|
+| Ngebut di Jl. Besar Ijen | 38 FPS, macet terlama 0,44 detik | 50 FPS, macet terlama 0,13 detik |
+| Ngebut di Kayutangan | 32 FPS, macet terlama 5,5 detik | 41 FPS, macet terlama 0,16 detik |
+| Kerja kartu grafis per gambar, Ijen | 34 ms | 19 ms |
+| Kerja kartu grafis per gambar, Kayutangan | 61 ms | 23 ms |
+| Segitiga per gambar di Kayutangan | 1,81 juta | 0,90 juta |
+
+Adegan misi di emulasi HP 844x390 dengan Intel UHD: 53 FPS (pintu), 54 (malam), 63 (garis start, enam orang dan dua mobil), 60 (mobil terpasang), 58 (antar paket). Angka "sebelum" tidak sempat diukur.
+
+### 28 Desember 2026, dini hari: sisa checkpoint, di browser lokal
+Build uji, RTX 3050. Server main bareng jalan di komputer ini, belum di Cloudflare.
+
+| Yang dicoba | Hasil |
+|---|---|
+| Isi bensin di Jl. KH Hasyim Asy'ari, malam: turun, ambil selang, colok, penuh, cabut, gantung | Jalan sampai selesai |
+| Cas mobil listrik di Jl. Urip Sumoharjo, malam, urutan yang sama | Jalan sampai selesai |
+| Balapan online pemain lawan bot: ajakan, garis start, tiga gerbang, menang | Hadiah 20 OJIR masuk, saldo 50 jadi 70 di testnet |
+| Telepon antara dua browser dengan mikrofon tiruan | Tersambung, suara sampai di sisi lawan, bisu dan tutup jalan |
+| Muat ulang halaman saat menyetir di Ijen | Mobil di tempat semula, pemain berdiri di sampingnya |
+| Logout di Kayutangan, lalu masuk lagi | Pemain dan mobil di titik yang sama persis |
+| Tamu di kasir minimarket | Diminta masuk dulu, tidak bisa bayar |
+| Keluar minimarket tanpa membayar | Barangnya tinggal di toko |
+| Pilihan kualitas gambar | Low memakai tingkat 4, High tingkat 0 |
+
+Belum: dua orang sungguhan yang balapan, telepon di dua jaringan berbeda, SPBU Jl. Panglima Sudirman, dan HP asli.
+
+Yang diubah:
+- Gedung foto, kampung, dan kendaraan punya salinan ringan untuk jarak jauh (`scripts/lod.mjs`, `src/game/lod.ts`). Salinan dipakai kalau bedanya di bawah satu titik layar, jadi kartu kencang tetap menggambar bentuk penuh lebih jauh. **Jalankan `node scripts/lod.mjs` lagi setiap model-model itu dibuat ulang.**
+- Benda yang shader-nya belum siap menunggu, bukan pemainnya (`src/game/patient.ts`). Adegan misi baru dibuka setelah semuanya siap.
+- Langit dan cahayanya dihitung sedikit per gambar (`Sky.tsx`, `ambient.ts`).
+- Bengkel dan kampung disiapkan selagi layar judul masih tampil.
+- Cuma salinan yang dipakai yang dikirim ke kartu grafis (`sendFirst`).
+
+HP asli belum diuji.
+
 ## Keamanan
 
 - Tidak ada secret key, email, atau nama pribadi di file yang akan masuk repo (dicari dengan pola).
@@ -166,3 +206,27 @@ HP asli belum diukur.
 - Sesudah kalah, kontrak Memori menyimpan 31 (nomor 0 sampai 4). Sesudah menang, 63 (nomor 5 ikut). Token nomor 36.
 - Wallet yang sama dibuka di browser kedua yang kosong: cerita kembali ke tahap memilih arah bengkel.
 - Belum diuji dalam satu jalan: menyetir balapannya sendiri di kota 3D sampai tersimpan, akun Google, wallet Stellar sendiri, dan HP asli.
+
+## Fee 1% di halaman penjual, dan App ID Privy (27 Des 2026)
+
+- Toko kopi baru di testnet lewat `/merchant`: pesanan 4.50 USDC, layar menulis "You get 4.455 USDC", saldo penjual sesudah diserahkan 4.455 USDC.
+- `/seller` dilihat dengan data contoh (bukan pesanan asli); pembagian uangnya diperiksa `npm run e2e:toko`.
+- `tests/money.test.ts` memastikan angka fee di web sama dengan `contracts/kas`.
+- App ID Privy terpasang di `.env` (tidak ikut git). Google dinyalakan di dashboard; 28 Des 00:00 tombolnya sampai ke halaman masuk Google. Login Google, wallet otomatis, dan PIN dengan akun Google asli belum teruji.
+
+## Toko Baselo: alur belanja dan kaus pemilik (28 Des 2026)
+
+- Toko nomor 2 dibuka di testnet dengan `node scripts/open-shop.mjs`: tujuh produk, harga khusus game 1 USDC.
+- `tests/shopping.test.ts`: 6 lolos. Gantungan, cermin, kasir, terima kasih, kembalikan baju, keluar di tengah jalan (baju lama kembali), toko dengan produk lebih sedikit atau lebih banyak dari gantungan.
+- Di browser dengan kota 3D dan data toko asli dari testnet: ambil baju, coba, bawa ke kasir, bayar 1 USDC testnet (transaksi asli, saldo 20.00 menjadi 19.00), dibungkus, terima kasih, keluar dengan baju terpakai. Wallet uji dipakai sebagai pengganti akun; layar masuk akun dilewati untuk tes ini.
+- HP dites di landscape 844x390 sesuai permintaan pemilik; panel, tombol, dan form alamat muat tanpa geser ke samping. Laptop: 1120x665. Portrait 390x844 juga dilihat sekali.
+- Landscape, transaksi testnet asli: batalkan pesanan (11 USDC kembali), beli **The real one** 14 USDC dengan alamat karangan, muncul di **Parcels** sebagai "Paid, waiting to be packed".
+- Saldo kurang: tombolnya menawarkan 20 USDC testnet lagi, tidak ada ucapan terima kasih.
+- Internet diputus saat membayar: pesan galat muncul, baju tetap di kasir dan belum jadi milik. Sesudah tersambung, bayar lagi berhasil.
+- FPS di kasir, Intel UHD, browser tes 844x390, sekali ukur sambil laptop dipakai: 50 di kualitas terendah (pilihan otomatis), 18 di kualitas tertinggi.
+- **Belum diuji:** akun Google dengan PIN, wallet Stellar asli, dan HP asli.
+
+### 28 Desember 2026, dini hari: muncul lagi di tempat terakhir
+- Logout dan masuk lagi sebagai tamu lewat tombol aslinya: posisi pemain dan mobil sama.
+- Pilihan mulai di rumah: dicoba dengan daftar kepemilikan tiruan di build uji, di laptop dan emulasi HP 844x390. Pemain berdiri di depan gerbang, motor di sampingnya. Belum dicoba dengan akun yang benar-benar membeli rumah.
+- Kota penuh, dengan 24 pemain bot di server lokal: pemain berikutnya melihat "The town is full right now", tidak bisa bergerak, `Esc` tidak menutupnya, dan **Try again** langsung memasukkannya begitu satu pemain keluar. Dicek di laptop dan emulasi HP 844x390.

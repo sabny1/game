@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { GLASS_GLSL, wearGlass } from "./glass.ts";
 import { CURB_HEIGHT } from "./layout.ts";
 import { onLight } from "./light.ts";
+import { copyOf, HOUSE_ERRORS, lightness, screen } from "./lod.ts";
 import type { createSurfaces } from "./materials.ts";
 import { quality } from "./pace.ts";
 import { toFloats } from "./shapes.ts";
@@ -69,35 +70,49 @@ function shineMaterial() {
 /** Houses built one by one: around the Tugu, along Kayutangan and in the kampung behind it. */
 export function Houses({ path, surfaces, reach = Infinity }: { path: string; surfaces: Surfaces; reach?: number }) {
   const { scene } = useGLTF(path, false, true);
-  const meshes = useMemo(() => {
+  const parts = useMemo(() => {
     const materials: Record<string, THREE.Material> = { wall: surfaces.plasterTinted, small: surfaces.plasterTinted, fresh: surfaces.plasterFresh, "small-fresh": surfaces.plasterFresh, roof: surfaces.tiles, shine: shineMaterial() };
-    const list: THREE.Mesh[] = [];
+    const all = new Map<string, { mesh: THREE.Mesh; box: THREE.Box3; copies: THREE.BufferGeometry[] }>();
     scene.updateMatrixWorld(true);
+    const found: { mesh: THREE.Mesh; of: string; lod: number }[] = [];
     scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
-      if (!mesh.isMesh) return;
+      if (mesh.isMesh) found.push({ mesh, ...copyOf(mesh.geometry, mesh.uuid) });
+    });
+    // The full shapes first: their copies share the corners.
+    for (const { mesh, of, lod } of found.sort((a, b) => a.lod - b.lod)) {
+      const full = all.get(of)?.copies[0];
+      if (full) {
+        const copy = new THREE.BufferGeometry().setIndex(mesh.geometry.index);
+        for (const [name, corners] of Object.entries(full.attributes)) copy.setAttribute(name, corners);
+        copy.boundingBox = full.boundingBox;
+        copy.boundingSphere = full.boundingSphere;
+        all.get(of)!.copies[lod] = copy;
+        continue;
+      }
       const name = (mesh.material as THREE.Material).name;
       const geometry = toFloats(mesh.geometry, ["position", "normal", "color", "_shut"]).applyMatrix4(mesh.matrixWorld);
       geometry.setAttribute("shut", geometry.getAttribute("_shut")).deleteAttribute("_shut");
+      geometry.computeBoundingBox();
+      geometry.computeBoundingSphere();
       const placed = new THREE.Mesh(geometry, materials[name]);
       placed.name = name;
       placed.position.y = CURB_HEIGHT;
       placed.castShadow = name !== "shine";
       placed.receiveShadow = true;
-      list.push(placed);
-    });
-    return list;
+      all.set(of, { mesh: placed, box: geometry.boundingBox!, copies: [geometry] });
+    }
+    return [...all.values()];
   }, [scene, surfaces]);
-  const spot = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ camera }) => {
-    for (const mesh of meshes) {
+    for (const { mesh, box, copies } of parts) {
+      const away = box.distanceToPoint(camera.position);
       const far = Math.min(reach, mesh.name.startsWith("small") ? 130 * quality.reach : Infinity);
-      if (far === Infinity) continue;
-      const box = (mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox))!;
-      mesh.visible = box.distanceToPoint(spot.copy(camera.position)) < far;
+      mesh.visible = away < far;
+      if (copies.length > 1) mesh.geometry = copies[Math.min(copies.length - 1, lightness(HOUSE_ERRORS, away, screen.dots))]!;
     }
   });
-  return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />);
+  return parts.map(({ mesh }) => <primitive key={mesh.uuid} object={mesh} />);
 }
 
 /** Signs, murals and advertisements on those houses: scripts/build-row-art.mjs drew them. */

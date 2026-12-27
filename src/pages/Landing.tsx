@@ -105,7 +105,7 @@ export default function Landing() {
           <a href="/merchant">Open a shop</a>
         </nav>
         <div>
-          <h1>Mampir</h1>
+          <h1>Ngalamverse</h1>
           <p>Walk, ride or drive through the centre of Malang in 3D. Stop for a coffee on the way.</p>
           <a className="play-now" href="/play">
             Play in your browser
@@ -171,7 +171,7 @@ export default function Landing() {
           <img src={SHOP.image} alt={SHOP.alt} style={{ objectPosition: SHOP.focus }} width={1920} height={1080} loading="lazy" />
           <div>
             <h2 id="own-title">Put your name over the door</h2>
-            <p>Open a shop, set a menu and share the link. Whoever follows it finds your counter in the city, and you work the orders.</p>
+            <p>Open a shop, set a menu and share the link. Whoever follows it finds your counter in the city, and you work the orders. Ngalamverse keeps 1% of each sale.</p>
             <a className="play-now" href="/merchant">
               Open a shop
             </a>
@@ -200,7 +200,7 @@ export default function Landing() {
       </main>
 
       <footer>
-        <p>Mampir means “stop by” in Indonesian.</p>
+        <p>Ngalam is Malang said backwards, in the city’s own slang.</p>
         <p>
           Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Trees, street lamps and surfaces from{" "}
           <a href="https://polyhaven.com">Poly Haven</a> (CC0).

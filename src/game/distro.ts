@@ -25,6 +25,29 @@ export const RACKS = [
   { side: 1, z0: -4.85, z1: -2.05 },
   { side: 1, z0: -8.2, z1: -5.4 },
 ] as const;
+/** Height of the rails above the pavement, where the hangers hook on. */
+export const HOOK = 1.815;
+/** In the middle hangs what has a print, one behind the other with its front to the door: where each arm is, and its first and last hanger. */
+export const STAND = { arms: [-0.88, 0, 0.88], front: -6.93, back: -7.38 } as const;
+const STAND_BOX = [-1.3, -7.5, 1.3, -6.86] as const;
+export const PLACES = RACKS.length + STAND.arms.length;
+/** Where hanger `k` of `count` of a product is, and how it is turned. The products hang in their order, first on the walls. */
+export function hangerAt(product: number, k: number, count: number): { x: number; z: number; turn: number } | null {
+  const rack = RACKS[product];
+  if (rack) {
+    const gap = Math.min(0.13, (rack.z1 - rack.z0) / Math.max(1, count));
+    // Nobody hangs things back quite straight.
+    return { x: rack.side * (ROOM.side - 0.5), z: (rack.z0 + rack.z1) / 2 + (k - (count - 1) / 2) * gap, turn: (((k * 7) % 5) - 2) * 0.05 + (rack.side > 0 ? 0 : Math.PI) };
+  }
+  const x = STAND.arms[product - RACKS.length];
+  return x === undefined ? null : { x, z: STAND.front + ((STAND.back - STAND.front) * k) / Math.max(1, count - 1), turn: Math.PI + (((k * 7) % 5) - 2) * 0.025 };
+}
+/** Where one stands to take that hanger off, and which way one looks then, in the room's own directions. */
+export function reachFor(product: number, at: { x: number; z: number }): { x: number; z: number; turn: number } {
+  const rack = RACKS[product];
+  return rack ? { x: rack.side * 3.18, z: at.z, turn: (-rack.side * Math.PI) / 2 } : { x: at.x, z: STAND.front + 0.6, turn: 0 };
+}
+
 /** Dress forms in the window. */
 export const FORMS = [[-3.5, -0.95], [-2.35, -1.05], [3.5, -0.95]] as const;
 export const MIRROR = { x: -ROOM.side + 0.11, z: -9.95, width: 2, height: 2.3 };
@@ -45,7 +68,7 @@ export const distroWalls = () =>
     const [a, b] = [fromDistro(x0, z0), fromDistro(x1, z1)];
     return { ax: a.x, az: a.z, bx: b.x, bz: b.z };
   });
-export const DISTRO_BOXES = (plan.boxes as unknown as Rect[]).map(([x0, z0, x1, z1]) => ({
+export const DISTRO_BOXES = [...(plan.boxes as unknown as Rect[]), STAND_BOX].map(([x0, z0, x1, z1]) => ({
   ...fromDistro((x0 + x1) / 2, (z0 + z1) / 2),
   heading: DISTRO.facing,
   halfWidth: (x1 - x0) / 2,
@@ -72,6 +95,7 @@ export function offerAt(p: Point): Offer | null {
   const { x, z } = toDistro(p);
   const rack = RACKS.findIndex(({ side, z0, z1 }) => x * side > 2 && z > z0 - 0.3 && z < z1 + 0.3);
   if (rack >= 0) return { at: "rack", rack };
+  if (z > STAND_BOX[3] && z < STAND_BOX[3] + 0.95 && Math.abs(x) < 1.35) return { at: "rack", rack: RACKS.length + (x < -0.44 ? 0 : x > 0.44 ? 2 : 1) };
   if (Math.hypot(x - RUG.x, z - RUG.z) < 1.45) return { at: "mirror" };
   return x > 0.9 && z < -8.5 && z > -10.1 ? { at: "till" } : null;
 }

@@ -8,6 +8,7 @@ import { leafMaterial, useBushes } from "./foliage.ts";
 import type { Planted } from "./gardens.ts";
 import { GATE, type Onlooker, type Thing } from "./kayutangan.ts";
 import { CURB_HEIGHT, LANDMARKS, type Point } from "./layout.ts";
+import { sendFirst } from "./shapes.ts";
 import { onLight } from "./light.ts";
 import { quality } from "./pace.ts";
 import { createFigureMaterial, useTownsfolk } from "./people.ts";
@@ -174,8 +175,7 @@ function Standing({ groups }: { groups: readonly Group[] }) {
       }
       for (const mesh of meshes) {
         mesh.visible = mesh.count > 0;
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        if (mesh.visible) sendFirst(mesh);
       }
     }
   });

@@ -3,6 +3,7 @@
 //   npm run assets:fetch && npm run assets:city
 //
 // Everything is simplified, and textures become WebP.
+import { execFileSync } from "node:child_process";
 import { Document, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import {
@@ -468,6 +469,7 @@ const jobs = {
   kampung: () => buildPlaces(["kampung"], "kampung"),
   actors: async () => {
     await buildVehicles(io, `${MODELS}/vehicles.glb`);
+    execFileSync(process.execPath, ["scripts/lod.mjs", "vehicles"], { stdio: "inherit" });
   },
   kayutangan: () => buildActors([`${ACTORS}/kayutangan/kayutangan.glb`], "kayutangan", { near: { ratio: 1, error: 0.0001 }, far: { ratio: 0.16, error: 0.03 } }),
   gardens: () => buildActors([`${ACTORS}/gardens/gardens.glb`], "gardens", { near: { ratio: 1, error: 0.0001 }, far: { ratio: 0.2, error: 0.03 } }),

@@ -10,6 +10,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 export const BOX = [-7.987, 112.6185, -7.97, 112.64];
 /** The north of Jalan Ijen with its church, up to Jalan Bandung. */
 export const NORTH_BOX = [-7.97, 112.6185, -7.9615, 112.629];
+/** Jalan Bandung, Bogor, Veteran, Jakarta, Slamet Riyadi and Mayjen Panjaitan, with the campuses. Not used by the game yet. */
+export const WEST_BOX = [-7.9745, 112.6075, -7.9525, 112.6305];
 /** What the game uses of it: as far as the roundabout of Simpang Balapan. */
 const NORTH_USED = [-7.97, 112.6185, -7.9645, 112.6297];
 const within = ({ lat, lon }, [south, west, north, east]) => lat > south && lat <= north && lon > west && lon < east;
@@ -39,7 +41,7 @@ const query = (box) => `[out:json][timeout:90][bbox:${box.join()}];
 out body geom qt;`;
 
 if (process.argv[1]?.endsWith("fetch-map.mjs")) {
-for (const [name, box] of [["malang", BOX], ["north", NORTH_BOX]]) {
+for (const [name, box] of [["malang", BOX], ["north", NORTH_BOX], ["west", WEST_BOX]]) {
 if (existsSync(`assets/source/osm/${name}.json`)) continue;
 const response = await fetch("https://overpass-api.de/api/interpreter", {
   method: "POST",

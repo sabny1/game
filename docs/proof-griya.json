@@ -1,0 +1,46 @@
+{
+  "contractId": "CBZJBPYKXHMJNLT65E2B3EABMGKJBOZFGM3WMI64SOFX7HH2PQNTAN4B",
+  "akteId": "CDBCCJIDEOA2Z5UTDFRVIZSF7ENEKNHV2XLHYZB3VTMFPDAEDJSV7NAZ",
+  "ranAt": "2026-12-27T17:41:38.310Z",
+  "player": "GBND2XEWTAZ3RLI2AJ7M36VISMP7DSZOF63RDGKBWAAGA6DHABIFGLBL",
+  "friend": "GD77OERB6AJRIKGVAGY3GP56JITITN6CSOKTZYGHG6BGFMFGZOH6PKZD",
+  "house": 913239,
+  "steps": [
+    {
+      "name": "join: 50 OJIR",
+      "tx": "15b8008d73401434d7e3e37ae5b4b9c1f83c9de637c42dc540fb0989595e94d2"
+    },
+    {
+      "name": "a mission",
+      "tx": "163b80345f5483edf881c2bf7924b0dbd4869bed1148bc9b2a77eb26a37dccca"
+    },
+    {
+      "name": "won a race",
+      "tx": "8f98253ee9723a0ddd734dbeffcea9bd4f017805b82bfc4d3375735feefe1b6f"
+    },
+    {
+      "name": "bought Test house 1",
+      "tx": "0701d58b07f09d0d99f91bfbc86e73a4cd995da703c97f5c198050c773eb6c7c"
+    },
+    {
+      "name": "big brakes for the car",
+      "tx": "5cbd5c9c7a2e419ebfa7fa1bf9cdff78d986619d0f46c01921cb7a4cfc1eebf2"
+    },
+    {
+      "name": "deed given to a friend",
+      "tx": "573d4cc96e663d9d226ff5099c45fe1e191ce307ab1bd4ffd0d29c9be919476f"
+    },
+    {
+      "name": "friend puts a name on it",
+      "tx": "bb8da5d497645963167a826ba7aca39cd1735df534a47d9e532e1e211f8229e3"
+    },
+    {
+      "name": "a developer signs up",
+      "tx": "a40b4327629365b4bce5aede9fc7979abe6cc318603c9ad32e9f8dcb101e1f29"
+    },
+    {
+      "name": "a house for nothing",
+      "tx": "fdf247718ec36b0237e146cd874c5d587150385681cc2df5b40b866c74994297"
+    }
+  ]
+}

@@ -47,14 +47,14 @@ export function Loading({ progress, touch = false, ready = false, children }: { 
   const at = turn % SLIDES.length;
   const tips = touch ? TIPS.touch : TIPS.keys;
   return (
-    <section className="loading-screen" aria-label="Loading Mampir" data-card={children ? true : undefined}>
+    <section className="loading-screen" aria-label="Loading Ngalamverse" data-card={children ? true : undefined}>
       {SLIDES.map(({ image, focus }, index) =>
         // The first two at once; the rest one turn ahead, so the game's own files go first.
         index <= Math.max(1, turn + 1) ? (
           <img key={image} src={image} alt="" data-on={index === at || undefined} data-way={index % 2 ? "in" : "out"} style={{ objectPosition: focus }} fetchPriority={index ? "low" : "high"} />
         ) : null,
       )}
-      <h1>Mampir</h1>
+      <h1>Ngalamverse</h1>
       {!stuck && children}
       <div className="foot">
         {stuck ? (

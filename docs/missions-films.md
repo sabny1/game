@@ -20,7 +20,7 @@
 
 **Sumber:** [model](https://huggingface.co/hexgrad/Kokoro-82M), [daftar suara](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md), [versi ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), [pustaka](https://github.com/hexgrad/kokoro). Skrip pembuatnya ada di `assets/build/missions/voice-tools.tar.gz` (tidak masuk git).
 
-# Mampir Mission Cutscenes (M7)
+# Ngalamverse Mission Cutscenes (M7)
 
 Dibuat sendiri 100% secara prosedural di Blender 5.3 (tanpa motion capture / tanpa Mixamo), diekspor sebagai armature 16 tulang (`src/game/body.ts`) + kamera kosong (`shot`, `aim`) ke `public/missions/anim/*.glb`, lalu diputar langsung secara *real-time* di dalam game lewat `src/game/film.ts` dan `src/game/Actor.tsx`.
 

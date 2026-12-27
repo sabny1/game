@@ -3,8 +3,8 @@
 ## Pembeli
 1. Halaman depan `/`, tekan **Play in your browser**.
 2. Selagi kota dimuat: login Google, hubungkan wallet Stellar, atau main sebagai tamu. Login Google membuat wallet dan meminta PIN 6 angka. Lalu pilih karakter. Yang pernah main tidak memilih lagi: karakter, baju, dan tempatnya dipulihkan dari NFT memori di wallet-nya, juga di perangkat lain. Kunjungan berikutnya langsung ke layar judul ([rincian](login-and-characters.md)).
-   Layar judul: **Start** (mulai di rumah sendiri di Jl. Besar Ijen; motor dan mobil ada di garasi) atau **Go straight to the shop**.
-3. Ikuti papan hijau, sekitar 1,7 km, jadi enaknya naik motor atau mobil. Klik gambarnya lalu gerakkan mouse untuk melihat (`Esc` melepas mouse). `W A S D` jalan, `Space` sekali lompat, `Space` ditekan berulang (spam) lari dan kalau diteruskan sprint, `F` naik atau turun motor dan mobil, `Space` di mobil untuk drift, `N` suara, `M` peta kota, `V` ganti pandangan (dari belakang karakter atau dari matanya). Di HP: posisi miring (landscape), stik untuk jalan (didorong penuh = lari), geser gambar untuk melihat, Jump, dan pedal saat berkendara. HP yang tegak diminta diputar, tapi tetap bisa main.
+   Layar judul: **Start** (mulai di halaman Kedai Mampir; motor dan mobil sudah di sana. Yang masuk lagi dengan akun dan browser yang sama kembali ke tempat terakhirnya bersama kendaraannya, juga setelah logout. Yang punya rumah boleh memilih mulai di depan rumahnya) atau **Go straight to the shop**.
+3. Kedai ada di depan mata. Papan hijau di atas layar menunjukkan arah ke sana dari mana saja. Klik gambarnya lalu gerakkan mouse untuk melihat (`Esc` melepas mouse). `W A S D` jalan, `Space` sekali lompat, `Space` ditekan berulang (spam) lari dan kalau diteruskan sprint, `F` naik atau turun motor dan mobil, `Space` di mobil untuk drift, `N` suara, `M` peta kota, `V` ganti pandangan (dari belakang karakter atau dari matanya). Di HP: posisi miring (landscape), stik untuk jalan (didorong penuh = lari), geser gambar untuk melihat, Jump, dan pedal saat berkendara. HP yang tegak diminta diputar, tapi tetap bisa main.
 4. Masuk kedai, di depan kasir tekan `E`. Dari motor: parkir di halaman kedai. Menu, harga, dan stok dibaca dari kontrak.
 5. Pilih, bayar. Yang login Google mengisi PIN, yang memakai wallet sendiri menyetujui di wallet-nya. Uang ditahan kontrak, kode ambil muncul.
 6. Status berubah sendiri: Paid, Making, Ready.
@@ -18,4 +18,18 @@ Jalan keluar: batal sebelum diterima, ambil uang kembali kalau penjual telat, ua
 3. Pesanan masuk: terima, tandai siap, masukkan kode pembeli, dibayar. Atau tolak.
 
 ## Toko baju
-Pembeli: peta, pilih Toko Longgar, coba baju di cermin. **Game only:** bayar, langsung dipakai karakter, tanpa alamat. **The real one:** masuk Bag, isi alamat, bayar, pantau paket. Penjual: `/seller`. Langkah lengkapnya di [clothes-shop.md](clothes-shop.md).
+Pembeli: peta, pilih Baselo, ambil baju dari gantungan, coba di cermin, bawa ke kasir. Menu bayar baru keluar di kasir. **Game only:** bayar, dibungkus, langsung dipakai karakter, tanpa alamat. **The real one:** masuk Bag, isi alamat, bayar, pantau paket. Penjual: `/seller`. Langkah lengkapnya di [clothes-shop.md](clothes-shop.md).
+
+## HP di dalam game
+Tombol `P`, atau **Phone** di layar. Isinya peta, misi, pemain online, properti, dan OJIR. Untuk chat dan telepon, tekan **Switch on** dan tanda tangani sekali dengan wallet (berlaku 30 hari); nomor 8 angkanya dihitung dari alamat publik wallet. Tamu harus login dulu.
+
+## Balapan dan rumah
+- **Balap:** dekati pemain lain atau pilih namanya di HP, ajak, dan yang diajak menerima. Dua-duanya pindah ke garis start. Hasilnya dari server, hadiahnya diambil dengan tombol di layar hasil.
+- **Rumah:** kantor properti di sebelah kiri kedai. Pilih rumah, bayar OJIR, aktenya jadi NFT di wallet. Paling banyak tiga rumah.
+
+## Bengkel, bensin, dan cas
+- **Bengkel** di Jl. Kawi: parkir di halaman, tekan `E`, pilih part ([rincian](workshop.md)).
+- **SPBU** (tiga) dan **tempat cas** (dua): berhenti di samping pompa, `E` untuk turun, ambil selang, colok, tunggu penuh, cabut, gantung lagi. Dibayar uang mainan, bukan USDC. Tamu harus login dulu.
+
+## Setelan
+Tombol `O`: suara, goyangan kamera, keramaian jalan, dan kualitas gambar (Auto, Low, Medium, High). Auto mengikuti kekuatan perangkat.

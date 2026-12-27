@@ -16,6 +16,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "akte"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "allocator-api2"
 version = "0.2.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -824,6 +831,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "griya"
+version = "0.1.0"
+dependencies = [
+ "akte",
+ "ed25519-dalek",
+ "kas",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "group"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1118,6 +1135,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "kas"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "keccak"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1140,6 +1164,7 @@ dependencies = [
 name = "kedai"
 version = "0.1.0"
 dependencies = [
+ "kas",
  "soroban-sdk",
 ]
 
@@ -1147,6 +1172,7 @@ dependencies = [
 name = "lemari"
 version = "0.1.0"
 dependencies = [
+ "kas",
  "soroban-sdk",
  "toko",
 ]
@@ -2049,6 +2075,7 @@ dependencies = [
 name = "toko"
 version = "0.1.0"
 dependencies = [
+ "kas",
  "soroban-sdk",
 ]
 

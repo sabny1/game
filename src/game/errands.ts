@@ -5,15 +5,17 @@ import { hourNow, dayNow, setClock } from "./clock.ts";
 import { createCar } from "./car.ts";
 import { eat, sleep, snack } from "./condition.ts";
 import { feel } from "./feel.ts";
+import { isDeveloper } from "./perks.ts";
 import { keepStock, type Owned, PRICE, rupiah, stock, tankOf } from "./fuel.ts";
 import { paysFor } from "./paying.ts";
 import { GOODS } from "./goods.ts";
 import { consume, fillerOf, hands, hangNozzle, HOSE, HUNG, nearestHung, type Nozzle, plug, showGood, SLOTS, slotSpot, type Taken, takeGood, takeNozzle, type V3 } from "./hands.ts";
 import { indoors, onDrive } from "./home.ts";
 import { fromStation, martAt, nearestStation, STATION_NAMES, stationNear, STATIONS, toStation } from "./stations.ts";
-import { CARS } from "./vehicles.ts";
+import { carSpec } from "./car-parts.ts";
 import { groundAt } from "./walk.ts";
-import { SITE } from "../workshop/place.ts";
+import { atOffice, OFFICE, openGaragePanel, openOffice } from "../online/open.ts";
+import { onApron, SITE } from "../workshop/place.ts";
 import { canEnter, getOff, live, setPin, useWorld } from "./world.ts";
 
 const MEAL = 20_000;
@@ -45,7 +47,9 @@ const FULL = 0.985;
 function onWheels(): Offered | null {
   const id = ownedNow();
   const at = vehicleOf(id);
-  if (Math.abs(at.speed) > 0.8 || !stationNear(at, 14)) return null;
+  if (Math.abs(at.speed) > 0.8) return null;
+  if (id !== "twin" && onApron(at, 1) && !live.duty) return { id: "tune", text: "Work on the car", run: openGaragePanel };
+  if (!stationNear(at, 14)) return null;
   const { kind } = tankOf(id);
   const near = nearestHung({ x: fillerOf(id, at, 0).spot[0], z: fillerOf(id, at, 0).spot[2] }, kind);
   if (near && near.far < HOSE[kind] - 0.9) return stock.left[id] < FULL ? { id: "get-out", text: kind === "petrol" ? "Get out and fill up" : "Get out and charge", run: getOff } : null;
@@ -64,7 +68,7 @@ function withNozzle(nozzle: Nozzle): Offered | null {
   const beside = Math.hypot(fist[0] - walker.x, fist[2] - walker.z) < 1.35;
   if (nozzle.plugged) return beside ? { id: "unplug", text: live.filling ? "Stop, that is enough" : petrol ? "Take the nozzle out" : "Pull out the plug", run: () => ((live.filling = false), plug(nozzle, at, floor, walker, () => {})) } : null;
   if (beside && stock.left[vehicle] < FULL)
-    return { id: "plug", text: petrol ? `Fill up, ${rupiah(PRICE.petrol)} a litre` : `Charge, ${rupiah(PRICE.battery)} a kWh`, run: () => paysFor(petrol ? "fill up" : "charge") && plug(nozzle, at, floor, walker, () => void (live.filling = true)) };
+    return { id: "plug", text: isDeveloper() ? `${petrol ? "Fill up" : "Charge"}, free` : petrol ? `Fill up, ${rupiah(PRICE.petrol)} a litre` : `Charge, ${rupiah(PRICE.battery)} a kWh`, run: () => paysFor(petrol ? "fill up" : "charge") && plug(nozzle, at, floor, walker, () => void (live.filling = true)) };
   const hung = HUNG.find((h) => h.station === nozzle.station && h.holder === nozzle.holder)!;
   return Math.hypot(hung.at[0] - walker.x, hung.at[2] - walker.z) < 1.4 ? { id: "hang", text: petrol ? "Hang the nozzle up" : "Hang the plug up", run: () => hangNozzle(hung) } : { id: "carry", text: stock.left[vehicle] < FULL ? (petrol ? "Now to the tank" : "Now to the socket") : "Bring it back" };
 }
@@ -111,6 +115,7 @@ export function offerNow(): Offered | null {
     return hungry && Math.hypot(walker.x - SITE.x, walker.z - SITE.z) > 14 && near("stool", 0.9) ? { id: "eat", text: `Eat something, ${rupiah(MEAL)}`, run: haveMeal } : null;
   }
   if (held) return null;
+  if (atOffice()) return { id: "office", text: `Go into the ${OFFICE.name}`, run: openOffice };
   const here = stationNear(walker, 16);
   if (here && hands.look >= 0) {
     const { good } = SLOTS[hands.look]!;
@@ -122,7 +127,7 @@ export function offerNow(): Offered | null {
     const id = thirsty(here.kind, near.hung.at);
     if (id && stock.left[id] < FULL) return { id: "nozzle", text: here.kind === "petrol" ? "Take the nozzle" : "Take the plug", run: () => takeNozzle(near.hung, id) };
   }
-  return onDrive(live.car) && canEnter(walker) ? { id: "swap", text: `Take the ${live.car.spec.id === "coupe" ? "electric" : "petrol"} car`, run: swapCars } : null;
+  return (onDrive(live.car) || isDeveloper()) && canEnter(walker) ? { id: "swap", text: `Take the ${live.car.spec.id === "coupe" ? "electric" : "petrol"} car`, run: swapCars } : null;
 }
 
 function haveMeal() {
@@ -135,7 +140,7 @@ function haveMeal() {
 function swapCars() {
   const { x, z, heading } = live.car;
   stock.car = live.car.spec.id === "coupe" ? "volt" : "coupe";
-  Object.assign(live.car, createCar({ x, z, heading, spec: CARS[stock.car] }));
+  Object.assign(live.car, createCar({ x, z, heading, spec: carSpec(stock.car) }));
   keepStock();
 }
 function goToBed() {

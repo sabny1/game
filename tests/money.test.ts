@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ContractError, describeError } from "../src/chain/calls.ts";
-import { formatUsdc, parseUsdc } from "../src/chain/money.ts";
+import { afterFee, FEE_BPS, formatUsdc, parseUsdc } from "../src/chain/money.ts";
 import { createPickupCode, formatPickupCode, hashPickupCode, normalizePickupCode } from "../src/chain/pickup-code.ts";
 
 describe("amounts", () => {
@@ -11,6 +12,18 @@ describe("amounts", () => {
   });
   it("refuses anything that is not a plain amount", () => {
     for (const text of ["", "-1", "1e5", "0x10", "1.2.3", "1.00000001", "abc", "١"]) expect(parseUsdc(text)).toBeNull();
+  });
+});
+
+describe("our fee", () => {
+  it("is the one in the contracts", () => {
+    expect(readFileSync("contracts/kas/src/lib.rs", "utf8")).toContain(`pub const FEE_BPS: i128 = ${FEE_BPS};`);
+  });
+  it("comes out of the seller's share and is rounded down", () => {
+    expect(formatUsdc(afterFee(45_000_000n))).toBe("4.455");
+    expect(afterFee(199n)).toBe(198n);
+    expect(afterFee(99n)).toBe(99n);
+    expect(afterFee(0n)).toBe(0n);
   });
 });
 

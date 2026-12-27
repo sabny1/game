@@ -154,8 +154,9 @@ pub struct Kedai;
 
 #[contractimpl]
 impl Kedai {
-    /// `token` is the only asset this deployment accepts.
-    pub fn __constructor(env: Env, token: Address) {
+    /// `token` is the only asset this deployment accepts, `kas` gets one percent of every sale.
+    pub fn __constructor(env: Env, token: Address, kas: Address) {
+        kas::open(&env, &kas);
         env.storage().instance().set(&Key::Token, &token);
         env.storage().instance().set(&Key::ShopCount, &0u32);
     }
@@ -375,6 +376,18 @@ impl Kedai {
 
     // ---- Reads ----
 
+    /// Where the project's share goes, and how much it is in hundredths of a percent.
+    pub fn kas(env: Env) -> Address {
+        kas::address(&env)
+    }
+    pub fn fee_bps(_env: Env) -> i128 {
+        kas::FEE_BPS
+    }
+    /// The kas moves to another wallet. Only the present one can say so.
+    pub fn move_kas(env: Env, to: Address) {
+        kas::hand_over(&env, &to);
+    }
+
     pub fn token(env: Env) -> Address {
         env.storage().instance().get(&Key::Token).unwrap()
     }
@@ -490,7 +503,7 @@ fn pay_merchant(env: &Env, mut order: Order, status: Status) -> Result<(), Error
     let shop = Kedai::get_shop(env.clone(), order.shop)?;
     order.status = status;
     store_order(env, &order);
-    payment_token(env).transfer(&env.current_contract_address(), &shop.owner, &order.total);
+    kas::pay(env, &payment_token(env), &env.current_contract_address(), &shop.owner, order.total);
     Ok(())
 }
 

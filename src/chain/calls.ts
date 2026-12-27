@@ -63,6 +63,27 @@ const ERROR_TEXT: Record<number, string> = {
   405: "This colour is no longer here.",
   406: "The shop is closed right now.",
   407: "Your wardrobe is full.",
+  // Griya
+  501: "You already took your first coins.",
+  502: "Take your first coins on your phone, then try again.",
+  503: "This house is not for sale.",
+  504: "Somebody else just bought this house.",
+  505: "The price changed while you were looking. Check it and try again.",
+  506: "Not enough OJIR for this house. Missions and races pay.",
+  507: "Three houses is the most one player can own.",
+  508: "This mission pays nothing.",
+  509: "This was paid already.",
+  510: "That prize is not right.",
+  511: "Ten paid races a day is the most. Come back tomorrow.",
+  513: "OJIR stays with whoever earned it.",
+  514: "The property office is not open yet.",
+  516: "You have this part already.",
+  // Akte
+  601: "This house has no owner yet.",
+  602: "Somebody else just bought this house.",
+  603: "Three houses is the most one player can own.",
+  604: "This house is not yours.",
+  605: "Its owner has not allowed that.",
 };
 
 /** An error whose message is meant for the person using the app. */
@@ -106,6 +127,8 @@ export function describeError(error: unknown): string {
   if (/fetch|network|timeout|ECONN|ENOTFOUND/i.test(text)) {
     return "Cannot reach the Stellar testnet. Check the connection and try again.";
   }
+  // The RPC client says this for a wallet nobody has funded, and also when it cannot reach the network.
+  if (/^Account not found/.test(text)) return "The Stellar testnet did not find this wallet. Check the connection and try again.";
   return text.split("\n")[0]!.slice(0, 200);
 }
 

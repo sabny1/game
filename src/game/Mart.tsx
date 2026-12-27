@@ -150,6 +150,9 @@ export function Mart({ doors }: { doors: Doors }) {
     const off = Math.atan2(Math.sin(to - person.rotation.y), Math.cos(to - person.rotation.y));
     person.rotation.y += Math.max(-1, Math.min(1, off)) * dt * 2;
     person.position.y = 0.18 + Math.sin(t * 1.6) * 0.003;
+    // Bends over the counter to scan what is held out, and nods.
+    const scans = hands.act?.name === "till" && STATIONS.indexOf(station) === (hands.held?.station ?? -1) ? 0.16 : 0;
+    person.rotation.x += (scans - person.rotation.x) * (1 - Math.exp(-dt * 8));
   });
 
   return (
@@ -157,7 +160,7 @@ export function Mart({ doors }: { doors: Doors }) {
       {[...shelves.map(({ mesh }) => mesh), ...cold, pick.mesh].map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
-      <mesh ref={cashier} geometry={staff.near} material={face} position={[1.35, 0.18, -5.5]} receiveShadow />
+      <mesh ref={cashier} rotation-order="YXZ" geometry={staff.near} material={face} position={[1.35, 0.18, -5.5]} receiveShadow />
     </group>
   );
 }

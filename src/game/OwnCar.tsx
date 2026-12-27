@@ -4,8 +4,10 @@ import { sheltered, shelters } from "./shelter.ts";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { createActorMaterial, DENTS, painted, useActorShapes } from "./actors.ts";
+import { CAR_ERRORS, lightness, screen } from "./lod.ts";
+import { createActorMaterial, DENTS, painted, useActorShapes, withLight } from "./actors.ts";
 import type { Car } from "./car.ts";
+import { partOf, useTuning } from "./car-parts.ts";
 import { inYard } from "./cafe.ts";
 import { onDrive } from "./home.ts";
 import plan from "./own-car.json" with { type: "json" };
@@ -104,10 +106,14 @@ export function OwnCar() {
   // Which of the two cars is out of the garage.
   const [which, setWhich] = useState(live.car.spec.id);
   useFrame(() => void (which !== live.car.spec.id && setWhich(live.car.spec.id)));
+  const colour = useTuning((s) => s.fit.paint);
+  const twice = (name: string, wear?: (shape: THREE.BufferGeometry) => THREE.BufferGeometry) => withLight(shapes, [name], wear);
   const { body, doors } = useMemo(() => {
-    const paint = PAINTS[which];
-    return { body: painted(shapes["body"]!, paint), doors: [painted(shapes["door-r"]!, paint), painted(shapes["door-l"]!, paint)] as const };
-  }, [shapes, which]);
+    const paint = partOf(colour)?.colour?.[0] ?? PAINTS[which];
+    return { body: twice("body", (shape) => painted(shape, paint)), doors: [twice("door-r", (shape) => painted(shape, paint)), twice("door-l", (shape) => painted(shape, paint))] as const };
+  }, [shapes, which, colour]);
+  const [cabin, steering] = useMemo(() => [twice("cabin"), twice("wheel")] as const, [shapes]);
+  const solid = useRef<(THREE.Mesh | null)[]>([]);
   const parts = useMemo(() => {
     const roll = { value: new THREE.Vector2() };
     const dents = Array.from({ length: DENTS }, () => new THREE.Vector4());
@@ -138,7 +144,7 @@ export function OwnCar() {
   const [right, left, wheel, key, ring, gear, pull, kmh, rpm] = [useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null)];
   const shown = useRef({ sinceHit: 9, col: 0, row: 0, frame: 0, revs: 0, kmh: 0 });
 
-  useFrame(({ gl, scene }, delta) => {
+  useFrame(({ gl, scene, camera }, delta) => {
     const dt = Math.min(delta, 0.05);
     const { mode, throughEyes } = useWorld.getState();
     const { car: own, seen, cab } = live;
@@ -152,6 +158,12 @@ export function OwnCar() {
     group.position.copy(cab.carAt);
     group.quaternion.copy(cab.carTurn);
     parts.roll.value.set(seen.car.rolled % 1000, own.wheels);
+    // The body a little before the inside, which is only seen through glass from out here.
+    const away = camera.position.distanceTo(cab.carAt);
+    [body, doors[0], doors[1], cabin, steering].forEach((pair, i) => {
+      const mesh = solid.current[i];
+      if (mesh) mesh.geometry = pair[lightness(CAR_ERRORS, i > 2 ? away * 2 : away - 1.6, screen.dots)]!;
+    });
 
     right.current!.rotation.y = cab.door[0] * DOOR.open;
     left.current!.rotation.y = -cab.door[1] * DOOR.open;
@@ -196,20 +208,20 @@ export function OwnCar() {
   const at = (name: string) => shapes[name]!;
   return (
     <group ref={car}>
-      <mesh geometry={body} material={parts.paint} castShadow receiveShadow />
-      <mesh geometry={at("cabin")} material={parts.trim} receiveShadow />
+      <mesh ref={(mesh) => void (solid.current[0] = mesh)} geometry={body[0]} material={parts.paint} castShadow receiveShadow />
+      <mesh ref={(mesh) => void (solid.current[3] = mesh)} geometry={cabin[0]} material={parts.trim} receiveShadow />
       <mesh geometry={at("pane")} material={parts.pane} renderOrder={3} />
       {([[right, 1, "pane-r"], [left, -1, "pane-l"]] as const).map(([ref, side, pane], i) => (
         <group key={side} ref={ref} position={[side * DOOR.x, 0, DOOR.z]}>
           <group position={[-side * DOOR.x, 0, -DOOR.z]}>
-            <mesh geometry={doors[i]!} material={parts.paint} castShadow receiveShadow />
+            <mesh ref={(mesh) => void (solid.current[1 + i] = mesh)} geometry={doors[i]![0]} material={parts.paint} castShadow receiveShadow />
             <mesh geometry={at(pane)} material={parts.pane} renderOrder={3} />
           </group>
         </group>
       ))}
       <group position={[WHEEL.x, WHEEL.y, WHEEL.z]} rotation-x={-WHEEL.rake}>
         <group ref={wheel}>
-          <mesh geometry={at("wheel")} material={parts.trim} receiveShadow />
+          <mesh ref={(mesh) => void (solid.current[4] = mesh)} geometry={steering[0]} material={parts.trim} receiveShadow />
         </group>
       </group>
       <group ref={key} position={[plan.key[0]!, plan.key[1]!, plan.key[2]! + 0.004]}>

@@ -13,6 +13,7 @@ struct World {
     toko: TokoClient<'static>,
     token: token::TokenClient<'static>,
     seller: Address,
+    kas: Address,
     buyer: Address,
     shop: u32,
     slip: BytesN<32>,
@@ -43,7 +44,8 @@ fn world() -> World {
     env.ledger().set_timestamp(1_000_000);
     let asset = env.register_stellar_asset_contract_v2(Address::generate(&env));
     let token = token::TokenClient::new(&env, &asset.address());
-    let toko = TokoClient::new(&env, &env.register(Toko, (asset.address(),)));
+    let kas = Address::generate(&env);
+    let toko = TokoClient::new(&env, &env.register(Toko, (asset.address(), kas.clone())));
     let seller = Address::generate(&env);
     let buyer = Address::generate(&env);
     token::StellarAssetClient::new(&env, &asset.address()).mint(&buyer, &(100 * USDC));
@@ -53,7 +55,7 @@ fn world() -> World {
     toko.add_product(&shop, &product(&env, "Tee", 12 * USDC, &[5, 4, 3, 2]));
     toko.add_product(&shop, &product(&env, "Shirt", 20 * USDC, &[1, 1, 0, 1]));
     let slip = BytesN::from_array(&env, &[7; 32]);
-    World { env, toko, token, seller, buyer, shop, slip }
+    World { env, toko, token, seller, kas, buyer, shop, slip }
 }
 
 impl World {
@@ -99,11 +101,11 @@ impl World {
         self.toko.get_product(&self.shop, &product).stock.iter().collect()
     }
 
-    /// (buyer, seller, contract) balances in whole USDC.
+    /// (buyer, seller with the project's share, contract) balances in whole USDC.
     fn balances(&self) -> (i128, i128, i128) {
         (
             self.token.balance(&self.buyer) / USDC,
-            self.token.balance(&self.seller) / USDC,
+            (self.token.balance(&self.seller) + self.token.balance(&self.kas)) / USDC,
             self.token.balance(&self.toko.address) / USDC,
         )
     }
@@ -358,4 +360,25 @@ fn recent_orders_are_newest_first() {
     assert_eq!(orders.len(), 2);
     assert_eq!(orders.get(0).unwrap().number, 2);
     assert_eq!(orders.get(1).unwrap().number, 1);
+}
+
+#[test]
+fn one_percent_of_a_sale_goes_to_the_project() {
+    let w = world();
+    let n = w.shipped();
+    assert_eq!(w.token.balance(&w.kas), 0);
+    w.toko.receive(&w.shop, &n);
+    assert_eq!(w.token.balance(&w.kas), 4_400_000);
+    assert_eq!(w.token.balance(&w.seller), 44 * USDC - 4_400_000);
+}
+
+/// A real wallet can stop accepting the token at any time.
+#[test]
+fn the_seller_is_paid_even_if_the_kas_cannot_be() {
+    let w = world();
+    let closed = "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7";
+    w.toko.move_kas(&Address::from_str(&w.env, closed));
+    let n = w.shipped();
+    w.toko.receive(&w.shop, &n);
+    assert_eq!(w.token.balance(&w.seller), 44 * USDC);
 }

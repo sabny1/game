@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { onLight } from "./light.ts";
+import { copyOf } from "./lod.ts";
 import { SHUT } from "./materials.ts";
 import { veiled } from "./veil.ts";
 import { toFloats } from "./shapes.ts";
@@ -19,16 +20,26 @@ export function useActorShapes(path: string): Record<string, THREE.BufferGeometr
   const { scene } = useGLTF(path, false, true);
   return useMemo(() => {
     const shapes: Record<string, THREE.BufferGeometry> = {};
+    const light: [string, number, THREE.BufferAttribute][] = [];
     scene.updateMatrixWorld(true);
     scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
+      const { of, lod } = copyOf(mesh.geometry, mesh.name);
+      if (lod) return void light.push([of, lod, mesh.geometry.index!]);
       const hub = mesh.geometry.hasAttribute("_hub");
       const shape = toFloats(mesh.geometry, ["position", "normal", "color", "uv", ...(hub ? ["_hub"] : [])]).applyMatrix4(mesh.matrixWorld);
       if (hub) shape.setAttribute("hub", shape.getAttribute("_hub")).deleteAttribute("_hub");
       splitShade(shape);
       shapes[mesh.name] = shape;
     });
+    // Lighter copies share the corners of the full shape: "body~1" goes with "body".
+    for (const [of, lod, index] of light) {
+      const name = of.split("/")[0]!;
+      const copy = new THREE.BufferGeometry().setIndex(index);
+      for (const [key, corners] of Object.entries(shapes[name]!.attributes)) copy.setAttribute(key, corners);
+      shapes[`${name}~${lod}`] = copy;
+    }
     return shapes;
   }, [scene]);
 }
@@ -48,6 +59,24 @@ function splitShade(shape: THREE.BufferGeometry) {
 
 /** A motorbike with the people on it as one shape. */
 export const together = (...shapes: THREE.BufferGeometry[]) => mergeGeometries(shapes)!;
+
+/** The full shape and a lighter one with the same corners, for when it is small on the screen. */
+export type Pair = readonly [THREE.BufferGeometry, THREE.BufferGeometry];
+export function withLight(shapes: Record<string, THREE.BufferGeometry>, names: readonly string[], wear: (shape: THREE.BufferGeometry) => THREE.BufferGeometry = (shape) => shape): Pair {
+  const full = wear(names.length > 1 ? together(...names.map((name) => shapes[name]!)) : shapes[names[0]!]!);
+  if (names.some((name) => !shapes[`${name}~1`])) return [full, full];
+  const index: number[] = [];
+  let first = 0;
+  for (const name of names) {
+    const { array } = shapes[`${name}~1`]!.index!;
+    for (let i = 0; i < array.length; i++) index.push(array[i]! + first);
+    first += shapes[name]!.getAttribute("position").count;
+  }
+  const light = new THREE.BufferGeometry().setIndex(index);
+  for (const [key, corners] of Object.entries(full.attributes)) light.setAttribute(key, corners);
+  light.boundingSphere = full.boundingSphere;
+  return [full, light];
+}
 
 /** A copy with its paint in one colour, for things there is only one of. */
 export function painted(shape: THREE.BufferGeometry, paint: THREE.ColorRepresentation): THREE.BufferGeometry {

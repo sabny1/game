@@ -1,58 +1,58 @@
 {
-  "contractId": "CBXLXCOKCF2GXXYFR4WKOSS4BNLSGD64X2RL4XMJLL5SBLEMLA4Q3QKV",
-  "ranAt": "2026-12-26T04:26:22.638Z",
+  "contractId": "CCQ7HGOLXTFGJB3LRXB3POV43ZCHIRLFJB3PLQQW4U3UKVK6SYMU4QMG",
+  "ranAt": "2026-12-27T16:43:43.511Z",
   "steps": [
     {
       "name": "open shop",
-      "tx": "e96bc3cbe0745b1b6c336096c9241b1b42c12ffcea720de740c000f55c0ac9f6"
+      "tx": "99ef0bec330efc54d05b26a31ee466c6e8ba3089e9d9b21bbe859974a2c409af"
     },
     {
       "name": "hang the tees",
-      "tx": "803c2abc6c25c1574be7801e6d9388a739639ac4e0165b977be83845cb55aeeb"
+      "tx": "6a48591b34de87641e6fa581317b32bcb180461184424b704b9f7d35d1df7918"
     },
     {
       "name": "parcel: pay",
-      "tx": "83e8c87338fb776bdf3764c3c1fdb26640d5678bbedd6960cfd82ec84de7194b"
+      "tx": "3ce378b933a8f86e378f5733e6c3859a4a12f1e558ff3529e071509ed0efa34d"
     },
     {
       "name": "parcel: packed",
-      "tx": "0f6ca5d9f3de44c72a0988740f060100dee37275d909883b9ef8c667a4d18d5a"
+      "tx": "8bfcd8e82644d34c81dfffc235008c58316b6c7628ae23bd172a1c9f0ade83e5"
     },
     {
       "name": "parcel: sent",
-      "tx": "c1ab7f02e8321d2055dc2fbb05c2282e9d663d2d7136d9951baa15ae3254b036"
+      "tx": "27dd20c84e71811b0ec43af99247e6e6f1ef166cc374094c692942057a4da004"
     },
     {
       "name": "parcel: buyer has it",
-      "tx": "ebbd7c7e6271a1de6b8759c1e942d040ac8ed09fc7b763ae9cda58dfea9ace5c"
+      "tx": "4d77f23067ab34e16cd932db87f8682d34abf7599846131f2eea4a1762e781a3"
     },
     {
       "name": "lost: pay",
-      "tx": "a0a938c091e79f9beb4cd915d2325947a680ce2e92b3fb8718deff1a81f6c5f7"
+      "tx": "1fd605ff61c232b6ec196103d872586e13341ffb113dc12a5ebf7d9526a86b97"
     },
     {
       "name": "lost: packed",
-      "tx": "8e400ca5dedaf351fab0b8ac0b787e27ea864c9cb819bd360c2dcf033d188477"
+      "tx": "1ddcfd9b1fa16f251ab1d5888c49ab62579efd8eb1b1e633aa301f37209afb5a"
     },
     {
       "name": "lost: sent",
-      "tx": "73795ebe813e2ca62fff29aed2e7ac02b56fb96e546796b2a6edd9933db5cbe9"
+      "tx": "f8f3553788d45c6d8151892ac1c8bcdff485976052bbc8178c8824677b522918"
     },
     {
       "name": "lost: buyer objects",
-      "tx": "42d3f912d3220debc6be352ade10f77111ae638290e2181a3b4a8aac132665b8"
+      "tx": "2f460e1b4e6519c55927b63e27b47881345eadc407c2fc3a491903b0517fe285"
     },
     {
       "name": "lost: seller gives back",
-      "tx": "46a3c4f40ad185c7831f51be429dac9e9226d565b7f36bb140afd7d89129873e"
+      "tx": "ab909bbc05ed5f1b5a548ee41bd7584dab2d090f0b9af281d12405dc1e5027a9"
     },
     {
       "name": "cancel: pay",
-      "tx": "f5c70f31995d81879176beee382216b5e17e113aafa68c47871de862306b2e2c"
+      "tx": "1c081ef9d144f5a5c105d168a194a0dd3f6aba314174457a37b732eddb94518f"
     },
     {
       "name": "cancel: buyer cancels",
-      "tx": "591f43120131c02312468bca5d19da3589a2a51c2419b88406246db91ee6059b"
+      "tx": "0990e2de2726c1067762b41750447f4b7389ea3a1fc9f89d84542a662c078d9a"
     }
   ]
 }

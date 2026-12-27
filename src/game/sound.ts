@@ -125,6 +125,19 @@ function noise(soft: boolean): Float32Array<ArrayBuffer> {
   return loop(samples, RATE * 2);
 }
 
+/** One second of an electric motor turning at a steady speed: the teeth of its field, and the thin note of its electronics. */
+function motor(): Float32Array<ArrayBuffer> {
+  const samples = new Float32Array(RATE);
+  const notes = [[180, 0.3], [360, 0.5], [540, 0.22], [1080, 0.3], [2160, 0.12], [2173, 0.1], [3240, 0.05]] as const;
+  for (let i = 0; i < samples.length; i++) {
+    const t = (i / RATE) * 2 * Math.PI;
+    for (const [pitch, loud] of notes) samples[i]! += Math.sin(t * pitch) * loud * 0.55;
+    // It beats a little, three times a turn.
+    samples[i]! *= 0.9 + 0.1 * Math.sin(t * 9);
+  }
+  return samples;
+}
+
 const smoothly = 0.05;
 
 function build() {
@@ -150,6 +163,7 @@ function build() {
   };
   const [white, brown] = [buffer(noise(false)), buffer(noise(true))];
   const talk = buffer(murmur(5, 9));
+  const hum = buffer(motor());
   const recordings = openRecordings(audio);
 
   /** A sound that never stops, only gets louder and softer. */
@@ -391,7 +405,7 @@ function build() {
     };
   }
 
-  return { audio, main, call, echoing, engine, white, brown, talk, voice, hit, tone, load: recordings.load };
+  return { audio, main, call, echoing, engine, white, brown, talk, hum, voice, hit, tone, load: recordings.load };
 }
 export type Studio = ReturnType<typeof build>;
 

@@ -1,6 +1,6 @@
-# Mampir
+# Ngalamverse
 
-A coffee shop you can walk into, inside a 3D Malang that runs in the browser. You start at home, walk, ride or drive through the real street plan, and order at a counter in Kayutangan. A few doors down is a clothes shop: try things on in front of a mirror, in your size, and order them to your address. Soroban contracts on Stellar hold the payment until you have what you bought.
+A 3D Malang that runs in the browser, with shops that sell for real. You arrive on the yard of Kedai Mampir in Kayutangan, where your car and motorbike wait and where you meet other players. Walk, ride or drive through the real street plan, order at the counter, race somebody round the block, or buy a house. A few doors down is a clothes shop: try things on in front of a mirror, in your size, and order them to your address. Soroban contracts on Stellar hold the payment until you have what you bought.
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/). Everything runs on the **Stellar testnet**. No real money moves, nothing is shipped, and no real shop has joined yet.
 
@@ -28,8 +28,23 @@ The demo shop needs someone behind the counter. Its key is not in this repositor
 | `npm run e2e:toko` | The clothes shop: received, disputed and cancelled orders, written to `docs/proof-toko.json` |
 | `npm run e2e:memori` | Saves, changes, reads and erases real saved games, written to `docs/proof-memori.json` |
 | `npm run e2e:lemari` | Buys clothes for the game only with a fresh wallet, written to `docs/proof-lemari.json` |
+| `node scripts/e2e-griya.mjs` | Earns OJIR, buys a house, gives its deed away, written to `docs/proof-griya.json`. Needs the referee's key |
 | `npm run bench:ijen` | Drives a fixed minute through Jalan Besar Ijen and writes frame rates to `docs/bench/` |
 | `npm run build` | Type check and production build |
+
+## Playing together
+
+Other players come from one small server on Cloudflare (`server/`, Workers with a Durable Object). It passes on where people are, starts races and signs prizes; it stores nothing. Without it the game plays alone. To run it on this computer:
+
+```
+cd server
+npm install
+npm run dev
+```
+
+and start the game with `VITE_ONLINE_URL=ws://localhost:8787`. At most 24 players are in town at once. `docs/online-plan.md` has the details.
+
+Every player has a phone. Its number is worked out from the wallet's public address, and the wallet signs once so nobody can take somebody else's. With a number you can chat and call; calls go straight from browser to browser, so the two of you can see each other's network address. Messages are passed on, not stored on the server. Nobody moderates them.
 
 ## What Stellar does here
 
@@ -56,19 +71,29 @@ The contracts are the shops' back end, not a payment button beside one. Menu, pr
 
 Every piece in the clothes shop sells two ways. **Game only** costs 1 test USDC, goes straight to the seller, and your character wears it at once: no address, no parcel. **The real one** goes through escrow and an address slip, and your character gets it too.
 
+**OJIR and houses**
+
+OJIR is the coin of the game. Every account starts with 50, and missions and street races pay more. It lives in the Griya contract, has no value outside the game and cannot be sent or swapped. It buys one of 76 houses in Malang at the property office beside the coffee shop, and engines, tyres, brakes, springs and paint for your car at the workshop. In a race against another player both cars run on the same standard parts. The deed is an NFT (SEP-50) in the Akte contract, which writes and draws it by itself, and one house has one owner. Prizes of races are signed by the town's server, and the contract checks the signature. Missions are reported by the player's own browser, so somebody could cheat there; each pays once per account. The project's developer account, set in the contract, gets houses and parts for free; it is meant for testing.
+
+**One percent**
+
+The project keeps one percent of every sale: coffee, clothes, game-only clothes and houses. The contracts take it from the seller's share at the moment of payment, so the buyer pays the price on the label. Refunds are complete.
+
 Your saved game is an NFT in your own wallet: your character, the clothes you bought and the places you have been to. Sign in on another device and the game reads it back. It follows SEP-50, cannot be traded, and draws its own picture in the contract. It is a saved game, not proof of a purchase.
 
 Your address never goes on the chain. The browser encrypts it for the seller, you pass the sealed slip on yourself, and the contract only keeps its fingerprint.
 
-- Clothes contract: [`CBXLXCOKCF2GXXYFR4WKOSS4BNLSGD64X2RL4XMJLL5SBLEMLA4Q3QKV`](https://stellar.expert/explorer/testnet/contract/CBXLXCOKCF2GXXYFR4WKOSS4BNLSGD64X2RL4XMJLL5SBLEMLA4Q3QKV)
-- Coffee contract: [`CDUO6XCKGX5K3VOJMFG2PXGVT4UWBBCT5UOUMPCBMVDT2FUO65YQHYIA`](https://stellar.expert/explorer/testnet/contract/CDUO6XCKGX5K3VOJMFG2PXGVT4UWBBCT5UOUMPCBMVDT2FUO65YQHYIA)
+- Clothes contract: [`CCQ7HGOLXTFGJB3LRXB3POV43ZCHIRLFJB3PLQQW4U3UKVK6SYMU4QMG`](https://stellar.expert/explorer/testnet/contract/CCQ7HGOLXTFGJB3LRXB3POV43ZCHIRLFJB3PLQQW4U3UKVK6SYMU4QMG)
+- Coffee contract: [`CBFKC3HSCJ2MQIDJYHY5ZR5GETLIJFK3IZMC2KHBKNRB4SDBRKYHUY5O`](https://stellar.expert/explorer/testnet/contract/CBFKC3HSCJ2MQIDJYHY5ZR5GETLIJFK3IZMC2KHBKNRB4SDBRKYHUY5O)
 - Saved games: [`CBA6NOWN3JP4VZRYMOD5ALOPSAZBEESX6OSNKFJP3U2SP7X5NUFPJDKL`](https://stellar.expert/explorer/testnet/contract/CBA6NOWN3JP4VZRYMOD5ALOPSAZBEESX6OSNKFJP3U2SP7X5NUFPJDKL)
-- Clothes for the game only: [`CCQOHQ7EANE65XXARVE5PHMMHXBSLZ5MTXGUXGFJZOESIUQQJTF5FAFV`](https://stellar.expert/explorer/testnet/contract/CCQOHQ7EANE65XXARVE5PHMMHXBSLZ5MTXGUXGFJZOESIUQQJTF5FAFV)
+- Clothes for the game only: [`CAMXCXKOM6APY6NBOXDG22L3XLHWYVMTILWLI7OQA6AJZRKFGT5Z75DP`](https://stellar.expert/explorer/testnet/contract/CAMXCXKOM6APY6NBOXDG22L3XLHWYVMTILWLI7OQA6AJZRKFGT5Z75DP)
+- OJIR, houses and car parts: [`CBZJBPYKXHMJNLT65E2B3EABMGKJBOZFGM3WMI64SOFX7HH2PQNTAN4B`](https://stellar.expert/explorer/testnet/contract/CBZJBPYKXHMJNLT65E2B3EABMGKJBOZFGM3WMI64SOFX7HH2PQNTAN4B)
+- House deeds: [`CDBCCJIDEOA2Z5UTDFRVIZSF7ENEKNHV2XLHYZB3VTMFPDAEDJSV7NAZ`](https://stellar.expert/explorer/testnet/contract/CDBCCJIDEOA2Z5UTDFRVIZSF7ENEKNHV2XLHYZB3VTMFPDAEDJSV7NAZ)
 - Transactions for each path: [docs/testing.md](docs/testing.md)
 
 ## What is real, and what is not
 
-**Real:** all four contracts, escrow, refunds, stock, both sides of the counter, the street plan, one-way streets, traffic light positions and mapped building outlines.
+**Real:** all six contracts, escrow, refunds, stock, both sides of the counter, the street plan, one-way streets, traffic light positions and mapped building outlines.
 
 **Not real, or our estimate:**
 

@@ -97,6 +97,9 @@ export function keepOnYard(p: Point, radius: number) {
 export const inYard = (p: Point) => within(toCafe(p), YARD) && keepOnYard(p, 0).over === 0;
 /** Where the player's car waits: along the shop, nose out. */
 export const carBay = () => ({ ...fromCafe(7.5, -8.95), heading: -Math.PI / 2 });
+/** Where players come into town: on the yard between the shop and the bays, looking at their car and their motorbike. A few places, so that not everybody stands in one. */
+export const MOST_ARRIVALS = 8;
+export const arrival = (n: number) => ({ ...fromCafe(8.4 + (n % 4) * 1.7, 2.2 - Math.floor((n % MOST_ARRIVALS) / 4) * 1.6), heading: -0.35 });
 /** The free bay nearest to the street. */
 export const freeBay = () => ({ ...fromCafe(17, -0.2), heading: -Math.PI / 2 });
 

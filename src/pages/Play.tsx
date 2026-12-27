@@ -7,6 +7,8 @@ import { useKeyboard, useLook } from "../game/input.ts";
 import { useWorld } from "../game/world.ts";
 import { watchMemory } from "../memory/memory.ts";
 import { usePolling } from "../shop/polling.ts";
+import { goOnline } from "../online/town.ts";
+import { Online } from "../ui/Online.tsx";
 import { useShop } from "../shop/store.ts";
 import { isDemoToko, useToko } from "../shop/toko.ts";
 import { Apart } from "../ui/Apart.tsx";
@@ -44,6 +46,7 @@ export default function Play() {
     if (signedIn) void setUpWallet();
   }, [signedIn]);
   const started = mode !== "title";
+  useEffect(() => (started ? goOnline() : undefined), [started]);
   useEffect(() => {
     if (!started) return;
     // A seller's own link leads to the seller's racks.
@@ -63,6 +66,11 @@ export default function Play() {
           <Suspense fallback={null}>
             <Missions />
           </Suspense>
+        </Apart>
+      )}
+      {mode !== "title" && (
+        <Apart>
+          <Online />
         </Apart>
       )}
       {mapOpen && <CityMap />}

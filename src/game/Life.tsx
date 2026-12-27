@@ -2,7 +2,7 @@
 import { useFrame } from "@react-three/fiber";
 import { use, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { ACTOR_MODELS, createActorMaterial, useActorShapes } from "./actors.ts";
+import { ACTOR_MODELS, createActorMaterial, useActorShapes, withLight } from "./actors.ts";
 import { inHall } from "./cafe.ts";
 import { dayNow, hourNow, weekNow } from "./clock.ts";
 import { inDistro } from "./distro.ts";
@@ -119,7 +119,7 @@ export function Life() {
     const things = new Map(SHAPES.map((name) => [name, createHerd(shapes[name]!, shapes[`${name}-far`]!, material, ROOM[name] ?? 2)]));
     things.set("cart", createHerd(carts.cart!, carts["cart-far"] ?? carts["cart-low"] ?? carts.cart!, material, 2));
     const paint = createActorMaterial();
-    const vehicles = new Map(VEHICLES.map((name) => [name, createHerd(rides[name]!.clone(), rides[`${name}-far`]!.clone(), paint, 3, true)]));
+    const vehicles = new Map(VEHICLES.map((name) => [name, createHerd(withLight(rides, [name], (shape) => shape.clone()), rides[`${name}-far`]!.clone(), paint, 3, true)]));
     const { stalls } = street.market;
     const stands = createHerd(shapes.market!, shapes["market-far"]!, material, stalls.length);
     const goods = Array.from({ length: GOODS }, (_, k) => createHerd(shapes[`goods-${k}`]!, shapes[`goods-${k}-far`]!, material, stalls.length));

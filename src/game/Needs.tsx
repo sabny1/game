@@ -13,6 +13,7 @@ import { inDistro } from "./distro.ts";
 import { lookAtShelves, offerNow, ownedNow, say } from "./errands.ts";
 import { feel } from "./feel.ts";
 import { burn, fill, keepStock, POCKET, stock, tankOf } from "./fuel.ts";
+import { isDeveloper, neverTired } from "./perks.ts";
 import { drop, fillerOf, hands, HOSE, HUNG } from "./hands.ts";
 import { indoors, onDrive } from "./home.ts";
 import { martAt } from "./stations.ts";
@@ -91,6 +92,12 @@ export function Needs() {
     if (mode === "riding" && ride.sinceHit < s.ride) bruise(feel, ride.hit * 1.2);
     [s.car, s.ride] = [car.sinceHit, ride.sinceHit];
 
+    const free = isDeveloper();
+    if (free) {
+      neverTired(feel);
+      stock.cash = POCKET;
+    }
+
     // ---- The tanks ----
     const today = dayNow();
     if (s.day !== today) {
@@ -106,7 +113,7 @@ export function Needs() {
     const { held } = hands;
     if (live.filling) {
       if (held?.what !== "nozzle" || !held.plugged) live.filling = false;
-      else if (!fill(stock, held.vehicle, dt)) {
+      else if (!fill(stock, held.vehicle, dt, free)) {
         live.filling = false;
         keepStock();
         say(stock.left[held.vehicle] > 0.98 ? "Full" : "Your play money is gone");

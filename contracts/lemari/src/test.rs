@@ -16,6 +16,7 @@ struct World {
     toko: TokoClient<'static>,
     token: token::TokenClient<'static>,
     seller: Address,
+    kas: Address,
     buyer: Address,
     shop: u32,
 }
@@ -27,8 +28,9 @@ fn world() -> World {
     env.mock_all_auths();
     let asset = env.register_stellar_asset_contract_v2(Address::generate(&env));
     let token = token::TokenClient::new(&env, &asset.address());
-    let toko = TokoClient::new(&env, &env.register(Toko, (asset.address(),)));
-    let lemari = LemariClient::new(&env, &env.register(Lemari, (asset.address(), toko.address.clone())));
+    let kas = Address::generate(&env);
+    let toko = TokoClient::new(&env, &env.register(Toko, (asset.address(), kas.clone())));
+    let lemari = LemariClient::new(&env, &env.register(Lemari, (asset.address(), toko.address.clone(), kas.clone())));
     let (seller, buyer) = (Address::generate(&env), Address::generate(&env));
     token::StellarAssetClient::new(&env, &asset.address()).mint(&buyer, &(10 * USDC));
 
@@ -53,7 +55,7 @@ fn world() -> World {
         );
     }
     lemari.set_price(&shop, &0, &USDC);
-    World { env, lemari, toko, token, seller, buyer, shop }
+    World { env, lemari, toko, token, seller, kas, buyer, shop }
 }
 
 impl World {
@@ -64,10 +66,10 @@ impl World {
             .map(|e| e.unwrap())
     }
 
-    /// (buyer, seller, contract) balances in whole USDC.
+    /// (buyer, seller with the project's share, contract) balances in whole USDC.
     fn balances(&self) -> (i128, i128, i128) {
-        let of = |who: &Address| self.token.balance(who) / USDC;
-        (of(&self.buyer), of(&self.seller), of(&self.lemari.address))
+        let of = |who: &Address| self.token.balance(who);
+        (of(&self.buyer) / USDC, (of(&self.seller) + of(&self.kas)) / USDC, of(&self.lemari.address) / USDC)
     }
 }
 
@@ -159,4 +161,13 @@ fn only_the_seller_sets_prices_and_only_the_buyer_spends() {
     assert!(w.lemari.try_buy(&w.buyer, &w.shop, &0, &0, &USDC).is_err());
     assert_eq!(w.lemari.price_of(&w.shop, &0), USDC);
     assert_eq!(w.balances(), (10, 0, 0));
+}
+
+#[test]
+fn one_percent_of_a_sale_goes_to_the_project() {
+    let w = world();
+    w.lemari.buy(&w.buyer, &w.shop, &0, &1, &USDC);
+    assert_eq!(w.token.balance(&w.kas), USDC / 100);
+    assert_eq!(w.token.balance(&w.seller), USDC - USDC / 100);
+    assert_eq!(w.token.balance(&w.buyer), 9 * USDC);
 }

@@ -6,15 +6,19 @@ import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { formatUsdc } from "../chain/money.ts";
 import { KIND, type Product } from "../chain/toko.ts";
+import { type Print, printOf } from "../shop/prints.ts";
 import { useToko } from "../shop/toko.ts";
 import { PIECES } from "../shop/wardrobe.ts";
-import { DISTRO, FLOOR, FORMS, MIRROR, MIRRORED, RACKS, ROOM, toDistro } from "./distro.ts";
+import { DISTRO, FLOOR, FORMS, hangerAt, HOOK, MIRROR, MIRRORED, PLACES, RACKS, ROOM, STAND, toDistro } from "./distro.ts";
 import { wood } from "./Kedai.tsx";
 import { inShop as inRoom, place } from "./distroLight.ts";
 import { CURB_HEIGHT } from "./layout.ts";
 import { surface } from "./materials.ts";
-import { createFigureMaterial, preloadWardrobe, useClothes, useTownsfolk } from "./people.ts";
+import { createFigureMaterial, preloadWardrobe, useClothes } from "./people.ts";
+import { printed } from "./print.ts";
 import { bricks, furnish, painted, woven } from "./rooms.ts";
+import { Shopping } from "./Shopping.tsx";
+import { MOST, piecesOf, props, TILL } from "./shopping.ts";
 import { liveTexture, SIGN_FONT } from "./textures.ts";
 import { pace } from "./pace.ts";
 import { isLowPower, useWorld } from "./world.ts";
@@ -115,31 +119,28 @@ function paintPrint(ctx: CanvasRenderingContext2D) {
 
 // ---- What hangs there ----
 
-/** Pieces on one rail, and metres between them. */
-const MOST = 24;
 const HANGER = (() => {
   const line = [[0.02, 0.0], [0.012, 0.022], [-0.012, 0.022], [-0.02, 0.0], [0, -0.03], [0, -0.075], [0.1, -0.115], [0.2, -0.17], [0.19, -0.18], [0, -0.18], [-0.19, -0.18], [-0.2, -0.17], [-0.1, -0.115], [0, -0.08]];
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, "catmullrom", 0.1), 40, 0.0045, 5);
 })();
-/** Which colour hangs where: as many of each as the stock allows, side by side. */
-function piecesOf(product: Product): number[] {
-  const { colours, sizes, stock } = product;
-  const counts = colours.map((_, c) => stock.slice(c * sizes.length, (c + 1) * sizes.length).reduce((sum, n) => sum + n, 0));
-  const share = Math.max(1, counts.reduce((sum, n) => sum + n, 0) / MOST);
-  return counts.flatMap((count, c) => Array<number>(Math.min(count, Math.round(count / share))).fill(c)).slice(0, MOST);
-}
+const everyPlace = Array.from({ length: PLACES }, (_, i) => i);
+const printFor = ({ kind, colours }: Product): Print | null => printOf(kind, colours[0]!.rgb);
+const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 
 function Racks() {
   const clothes = useClothes();
   const products = useToko((s) => s.products);
-  const kinds = RACKS.map((_, i) => products[i]?.kind ?? null).join();
+  const kinds = everyPlace.map((i) => (products[i] ? `${products[i].kind} ${printFor(products[i])?.file ?? ""}` : null)).join();
   const racks = useMemo(() => {
     const steel = inRoom(new THREE.MeshStandardMaterial({ color: "#a9a79f", metalness: 0.9, roughness: 0.35 }));
-    return RACKS.map((_, i) => {
-      const kind = products[i]?.kind;
-      if (kind === undefined) return null;
+    return everyPlace.map((i) => {
+      const product = products[i];
+      if (!product) return null;
+      const { kind } = product;
       const figure = clothes[PIECES[kind]]!;
-      const cloth = new THREE.InstancedMesh(figure.rack, inRoom(createFigureMaterial(figure)), MOST);
+      const print = printFor(product);
+      const plain = createFigureMaterial(figure);
+      const cloth = new THREE.InstancedMesh(figure.rack, inRoom(print ? printed(plain, print, "vColor.rgb") : plain), MOST);
       cloth.setColorAt(0, new THREE.Color());
       const hangers = new THREE.InstancedMesh(HANGER, steel, MOST);
       for (const mesh of [cloth, hangers]) {
@@ -152,36 +153,45 @@ function Racks() {
     });
   }, [clothes, kinds]);
 
+  const hang = useRef<() => void>(null);
   useEffect(() => {
-    racks.forEach((rack, i) => {
-      const product = products[i];
-      if (!rack || !product) return;
-      const { side, z0, z1 } = RACKS[i]!;
-      const pieces = piecesOf(product);
-      const gap = Math.min(0.13, (z1 - z0) / Math.max(1, pieces.length));
-      rack.cloth.count = rack.hangers.count = pieces.length;
-      const matrix = new THREE.Matrix4();
-      pieces.forEach((colour, k) => {
-        const [x, z] = [side * (ROOM.side - 0.5), (z0 + z1) / 2 + (k - (pieces.length - 1) / 2) * gap];
-        // Nobody hangs things back quite straight.
-        const turn = (((k * 7) % 5) - 2) * 0.05 + (side > 0 ? 0 : Math.PI);
-        matrix.makeRotationY(turn).setPosition(x, 1.815, z);
-        rack.hangers.setMatrixAt(k, matrix);
-        matrix.makeRotationY(turn).multiply(new THREE.Matrix4().makeScale(0.92, 1, Math.min(0.42, gap / 0.3))).setPosition(x, rack.trousers ? 0.66 : 0.215, z);
-        rack.cloth.setMatrixAt(k, matrix);
-        rack.cloth.setColorAt(k, new THREE.Color(product.colours[colour]!.rgb));
+    hang.current = () =>
+      racks.forEach((rack, i) => {
+        const product = products[i];
+        if (!rack || !product) return;
+        const pieces = piecesOf(i);
+        rack.cloth.count = rack.hangers.count = pieces.length;
+        const matrix = new THREE.Matrix4();
+        const deep = i < RACKS.length ? Math.min(0.42, Math.min(0.13, (RACKS[i]!.z1 - RACKS[i]!.z0) / Math.max(1, pieces.length)) / 0.3) : 0.3;
+        pieces.forEach((colour, k) => {
+          const { x, z, turn } = hangerAt(i, k, pieces.length)!;
+          // This one is in somebody's hands.
+          const gone = props.hanger?.product === i && props.hanger.k === k;
+          matrix.makeRotationY(turn).setPosition(x, HOOK, z);
+          rack.hangers.setMatrixAt(k, gone ? HIDDEN : matrix);
+          matrix.makeRotationY(turn).multiply(new THREE.Matrix4().makeScale(0.92, 1, deep)).setPosition(x, rack.trousers ? 0.66 : 0.215, z);
+          rack.cloth.setMatrixAt(k, gone ? HIDDEN : matrix);
+          rack.cloth.setColorAt(k, new THREE.Color(product.colours[colour]!.rgb));
+        });
+        for (const mesh of [rack.cloth, rack.hangers]) mesh.instanceMatrix.needsUpdate = true;
+        rack.cloth.instanceColor!.needsUpdate = true;
       });
-      for (const mesh of [rack.cloth, rack.hangers]) mesh.instanceMatrix.needsUpdate = true;
-      rack.cloth.instanceColor!.needsUpdate = true;
-    });
+    hang.current();
   }, [racks, products]);
+  const gone = useRef(props.hanger);
+  useFrame(() => {
+    if (gone.current === props.hanger) return;
+    gone.current = props.hanger;
+    hang.current?.();
+  });
 
   const forms = useMemo(() => {
     const shape = new THREE.LatheGeometry([[0, 0.86], [0.135, 0.87], [0.15, 0.95], [0.125, 1.1], [0.15, 1.27], [0.13, 1.39], [0.062, 1.45], [0.055, 1.53], [0, 1.535]].map(([x, y]) => new THREE.Vector2(x, y)), 24).scale(1, 1, 0.72);
     const linen = inRoom(new THREE.MeshStandardMaterial({ color: "#cbbfa6", roughness: 0.9 }));
     return { shape, linen };
   }, []);
-  const tops = products.filter(({ kind }) => kind !== KIND.Trousers);
+  // What has a print goes in the window.
+  const tops = products.filter(({ kind }) => kind !== KIND.Trousers).sort((a, b) => Number(Boolean(printFor(b))) - Number(Boolean(printFor(a))));
   return (
     <>
       {racks.map((rack) => rack && [rack.cloth, rack.hangers].map((mesh) => <primitive key={mesh.uuid} object={mesh} />))}
@@ -190,7 +200,7 @@ function Racks() {
         return (
           <group key={i} position={[x, 0.27, z]} rotation-y={Math.PI + (i - 1) * 0.35}>
             <mesh geometry={forms.shape} material={forms.linen} castShadow receiveShadow />
-            {product && <Shown product={product} colour={(i * 2 + 1) % product.colours.length} />}
+            {product && <Shown product={product} colour={printFor(product) ? 0 : (i * 2 + 1) % product.colours.length} />}
           </group>
         );
       })}
@@ -200,29 +210,37 @@ function Racks() {
 /** One garment on a dress form. */
 function Shown({ product, colour }: { product: Product; colour: number }) {
   const figure = useClothes()[PIECES[product.kind]]!;
+  const print = printFor(product);
   const mesh = useMemo(() => {
-    const made = new THREE.InstancedMesh(figure.rack, inRoom(createFigureMaterial(figure)), 1);
+    const plain = createFigureMaterial(figure);
+    const made = new THREE.InstancedMesh(figure.rack, inRoom(print ? printed(plain, print, "vColor.rgb") : plain), 1);
     made.setMatrixAt(0, new THREE.Matrix4());
     made.castShadow = made.receiveShadow = true;
     made.frustumCulled = false;
     return made;
-  }, [figure]);
+  }, [figure, print]);
   mesh.setColorAt(0, new THREE.Color(product.colours[colour]!.rgb));
   mesh.instanceColor!.needsUpdate = true;
   return <primitive object={mesh} />;
 }
 
-/** Minds the till, or a customer. */
-function Keeper() {
-  const figure = useTownsfolk().sari!;
-  const person = useRef<THREE.Mesh>(null);
-  const material = useMemo(() => inRoom(createFigureMaterial(figure)), [figure]);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    person.current?.rotation.set(0, Math.PI + Math.sin(t * 0.35) * 0.16, 0);
-    person.current?.position.set(2.75 + Math.sin(t * 0.21) * 0.06, FLOOR + Math.sin(t * 1.5) * 0.004, -11.4);
-  });
-  return <mesh ref={person} geometry={figure.near} material={material} castShadow receiveShadow />;
+/** The stand in the middle of the room: two posts, a bar, and an arm to the front for every print. */
+function Stand({ material }: { material: THREE.Material }) {
+  const { arms, front, back } = STAND;
+  const [bar, high] = [back - 0.03, HOOK - 0.012];
+  const rods: [at: [number, number, number], size: [number, number, number]][] = [
+    [[-1.27, high / 2 + FLOOR / 2, bar], [0.035, high - FLOOR, 0.035]],
+    [[1.27, high / 2 + FLOOR / 2, bar], [0.035, high - FLOOR, 0.035]],
+    [[0, high, bar], [2.575, 0.035, 0.035]],
+    [[-1.27, FLOOR + 0.02, (front + back) / 2], [0.05, 0.035, 0.66]],
+    [[1.27, FLOOR + 0.02, (front + back) / 2], [0.05, 0.035, 0.66]],
+    ...arms.map((x): [[number, number, number], [number, number, number]] => [[x, high, (front + back) / 2 + 0.02], [0.018, 0.018, front - back + 0.09]]),
+  ];
+  return rods.map(([at, size], i) => (
+    <mesh key={i} position={at} material={material} castShadow receiveShadow onUpdate={(mesh) => mesh.layers.enable(MIRRORED)}>
+      <boxGeometry args={size} />
+    </mesh>
+  ));
 }
 
 const GLASS = {
@@ -242,6 +260,34 @@ const GLASS = {
     }`,
 };
 
+/** The cup and the laptop stand where clothes are folded now, so they go to the side. */
+const ASIDE = [
+  { x0: 2.38, x1: 2.52, z0: -10.32, z1: -10.18, by: 1.13 },
+  { x0: 2.72, x1: 3.08, z0: -10.56, z1: -10.18, by: 0.4 },
+] as const;
+function clearCounter(root: THREE.Object3D) {
+  const p = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    // The model is kept between visits: only once.
+    if (!mesh.isMesh || mesh.geometry.userData.cleared) return;
+    const { position } = mesh.geometry.attributes;
+    if (!position) return;
+    mesh.geometry.userData.cleared = true;
+    const back = mesh.matrixWorld.clone().invert();
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+      const aside = p.y > TILL.top - 0.005 && p.y < 1.5 && ASIDE.find(({ x0, x1, z0, z1 }) => p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1);
+      if (!aside) continue;
+      p.x += aside.by;
+      p.applyMatrix4(back);
+      position.setXYZ(i, p.x, p.y, p.z);
+    }
+    position.needsUpdate = true;
+  });
+}
+
 function Room() {
   const { scene: model } = useGLTF(MODEL, false, true);
   const { gl, camera, scene } = useThree();
@@ -251,6 +297,7 @@ function Room() {
   const parts = useMemo(() => {
     const root = furnish(model, createCoverings(), inRoom);
     root.traverse((object) => object.layers.enable(MIRRORED));
+    clearCounter(root);
     const mirror = new Reflector(new THREE.PlaneGeometry(MIRROR.width, MIRROR.height), { textureWidth: isLowPower ? 384 : 640, textureHeight: isLowPower ? 440 : 736, clipBias: 0.003, multisample: isLowPower ? 0 : 4, shader: GLASS });
     const seen = mirror as unknown as { getReflectionCamera(camera: THREE.Camera): THREE.Camera };
     const lookBack = seen.getReflectionCamera.bind(mirror);
@@ -272,8 +319,9 @@ function Room() {
     print.redraw(paintPrint);
     const paper = (map: THREE.Texture, glow = 0.5) => inRoom(new THREE.MeshStandardMaterial({ map, roughness: 0.7, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: glow }));
     const sign = liveTexture(1024, 144);
-    const cards = RACKS.map(() => liveTexture(768, 236));
-    return { things: root.getObjectByName("things")!, root, mirror, sign, cards, signMaterial: paper(sign.texture, 1), cardMaterials: cards.map(({ texture }) => paper(texture)), print: paper(print.texture, 0) };
+    const cards = everyPlace.map(() => liveTexture(768, 236));
+    const iron = inRoom(new THREE.MeshStandardMaterial({ color: "#1c1b1b", metalness: 0.6, roughness: 0.45 }));
+    return { iron, things: root.getObjectByName("things")!, root, mirror, sign, cards, signMaterial: paper(sign.texture, 1), cardMaterials: cards.map(({ texture }) => paper(texture)), print: paper(print.texture, 0) };
   }, [model]);
 
   // The boards show what the contract says, whenever that changes.
@@ -327,8 +375,14 @@ function Room() {
           <Racks />
         </Suspense>
         <Suspense fallback={null}>
-          <Keeper />
+          <Shopping hanger={HANGER} />
         </Suspense>
+        <Stand material={parts.iron} />
+        {STAND.arms.map((x, i) => (
+          <mesh key={x} material={parts.cardMaterials[RACKS.length + i]!} position={[x, HOOK + 0.17, STAND.back + 0.02]} onUpdate={(mesh) => mesh.layers.enable(MIRRORED)}>
+            <planeGeometry args={[0.8, 0.246]} />
+          </mesh>
+        ))}
         {RACKS.map(({ side, z0, z1 }, i) => (
           <mesh key={i} material={parts.cardMaterials[i]!} position={[side * (ROOM.side - 0.11), 2.35, (z0 + z1) / 2]} rotation-y={(-side * Math.PI) / 2} onUpdate={(mesh) => mesh.layers.enable(MIRRORED)}>
             <planeGeometry args={[1.46, 0.449]} />

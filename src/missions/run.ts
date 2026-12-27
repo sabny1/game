@@ -211,7 +211,7 @@ export function chaseTrack(): Track {
   return (round = createTrack(best.points, COURIER, { closed: true, margin: 1.4, rounds: 24 }));
 }
 
-export const CATCH = { near: 14, seconds: 4.5, far: 170, patience: 6, spurts: [0.34, 0.68], spurt: 3.2 };
+export const CATCH = { start: 24, near: 14, seconds: 4.5, far: 170, patience: 6, spurts: [0.34, 0.68], spurt: 3.2 };
 export interface Chase {
   runner: Runner;
   /** 0 to 1. */
@@ -235,7 +235,7 @@ export function nearestAlong(track: Track, at: Point) {
   }
   return best;
 }
-/** He waits a little way ahead with the engine running, until somebody comes after him on wheels. */
+/** He waits a little way ahead with the engine running, until somebody on wheels is right behind him. */
 export const createChase = (from: Point, ahead = 40): Chase => ({ runner: createRunner(nearestAlong(chaseTrack(), from) + ahead), caught: 0, gap: ahead, farFor: 0, time: 0, going: false, spurts: 0, spurt: 0, phase: "run" });
 
 export function stepChase(chase: Chase, at: Point & { speed: number }, onWheels: boolean, others: readonly Obstacle[], dt: number) {
@@ -244,14 +244,15 @@ export function stepChase(chase: Chase, at: Point & { speed: number }, onWheels:
   const here = placeRunner(track, chase.runner);
   chase.gap = hypot(here.x - at.x, here.z - at.z);
   if (!chase.going) {
-    if (onWheels && (abs(at.speed) > 2.5 || chase.gap < 12)) chase.going = true;
+    if (onWheels && chase.gap < CATCH.start) chase.going = true;
     else return;
   }
   chase.time += dt;
-  // He looks over his shoulder: flat out when somebody is close, careless when nobody is.
-  const tired = 0.12 * ramp(35, 80, chase.time);
+  // He looks over his shoulder: flat out when somebody is close, dawdling when nobody is, so that
+  // whoever only cruises along keeps him in sight. In the end he tires, and they catch him too.
+  const tired = 0.56 * ramp(25, 85, chase.time);
   chase.spurt = max(0, chase.spurt - dt);
-  const pace = (chase.spurt > 0 ? 0.45 : 0) + 0.62 + 0.3 * (1 - ramp(14, 75, chase.gap)) - 0.22 * ramp(80, 150, chase.gap) - tired;
+  const pace = max(0.2, (chase.spurt > 0 ? 0.45 : 0) + 0.3 + 0.62 * (1 - ramp(14, 60, chase.gap)) - tired);
   stepRunner(track, chase.runner, pace, others, dt, { wide: 0.42, pull: chase.spurt > 0 ? 9 : 5.5, stop: 8 });
   const close = chase.gap < CATCH.near && chase.spurt <= 0 && chase.time > 2;
   chase.caught = clamp(chase.caught + (close ? dt / CATCH.seconds : chase.gap > 30 ? -dt * 0.05 : 0), 0, 1);

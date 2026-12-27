@@ -2,6 +2,9 @@ import { Apart } from "../ui/Apart.tsx";
 import { feel } from "./feel.ts";
 import { hands } from "./hands.ts";
 import { useAccount } from "../account/account.ts";
+import { callStats, useCall } from "../online/call.ts";
+import { useMemory } from "../memory/memory.ts";
+import { usePurse } from "../online/purse.ts";
 import { StreetMirror } from "./StreetMirror.tsx";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { lazy, type ReactNode, Suspense, use, useRef, useState } from "react";
@@ -23,6 +26,7 @@ import { RoadThings } from "./RoadThings.tsx";
 import { StreetSigns } from "./StreetSigns.tsx";
 import { Beams } from "./Beams.tsx";
 import { Rides } from "./Rides.tsx";
+import { Others } from "../online/Others.tsx";
 import { Sound } from "./Sound.tsx";
 import { Trails } from "./Trails.tsx";
 import { People } from "./Crowd.tsx";
@@ -35,6 +39,8 @@ import { endFilm, startFilm } from "./film.ts";
 import { isLowPower, live, useWorld } from "./world.ts";
 import { applyLevel, guessLevel, pace, quality } from "./pace.ts";
 import { cityFiles } from "./tiles.ts";
+import { others, useOnline } from "../online/town.ts";
+import { bePatient, patience } from "./patient.ts";
 import { isWarm } from "./warm.ts";
 
 // Asked for at once, side by side with the models.
@@ -85,7 +91,8 @@ export function Scene() {
       onCreated={(state) => {
         const { gl } = state;
         // For measuring draw calls and frame times by hand.
-        if (import.meta.env.DEV) Object.assign(window, { scene3d: state, world: { live, useWorld, setClock, useSettings, quality, pace, startFilm, endFilm, useAccount, hands, feel } });
+        if (import.meta.env.DEV) Object.assign(window, { scene3d: state, world: { live, useWorld, setClock, useSettings, quality, pace, startFilm, endFilm, useAccount, hands, feel, useOnline, others, useMemory, usePurse, useCall, callStats, patience, films: () => import("../missions/films/store.ts") } });
+        bePatient(gl, state.scene);
         guessLevel(gl.getContext());
         setDpr(MOST_PIXELS * quality.sharp);
         gl.toneMapping = THREE.CustomToneMapping;
@@ -130,6 +137,9 @@ export function Scene() {
         <Suspense fallback={null}>
           <Player />
         </Suspense>
+        <Apart>
+          <Others />
+        </Apart>
         <Suspense fallback={null}>
           <Held />
         </Suspense>

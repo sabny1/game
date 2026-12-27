@@ -61,8 +61,14 @@ const seen = { car: 9, ride: 9, sign: 0, pops: 0 };
 
 const pop = (text: string, tone: Sign["tone"] = "good") => usePlay.setState({ pop: { text, tone, id: ++seen.pops } });
 const missions = () => useMissions.getState();
-/** No road works, football or parking on the track. Life.tsx sees to it. */
-const sweep = (clear: boolean) => void Object.assign(live, { clear });
+/** Races between players (src/online) raise these flags too, so only what was raised here is lowered here. */
+const raised = { duty: false, clear: false };
+function raise(flag: keyof typeof raised, on: boolean) {
+  if (on || raised[flag]) live[flag] = on;
+  raised[flag] = on;
+}
+/** Something other than a mission keeps the player busy. */
+export const busyElsewhere = () => live.duty && !raised.duty;
 const boxAt = (halfWidth: number, halfLength: number): Obstacle => ({ x: 0, z: 0, heading: 0, halfWidth, halfLength });
 const put = (box: Obstacle) => void live.placed.push(box);
 const take = (box: Obstacle | null) => {
@@ -86,10 +92,11 @@ export function stop() {
   if (now && "box" in now) take(now.box);
   if (now?.kind === "race") take(now.barrier);
   endQuiet("race");
-  sweep(false);
+  // No road works, football or parking on the track: Life.tsx sees to it.
+  raise("clear", false);
   play.now = null;
   play.after = null;
-  live.duty = false;
+  raise("duty", false);
   usePlay.setState({ kind: null, sign: null, card: null });
 }
 const finish = (card: Card | null) => {
@@ -172,6 +179,8 @@ export function beginChase(from: Point = partOf("manifold").spot) {
   if (now?.kind === "chase") {
     Object.assign(now.box, placeRunner(chaseTrack(), now.chase.runner));
     put(now.box);
+    // Road works would hide him where he waits.
+    raise("clear", true);
     setPin({ x: now.box.x, z: now.box.z, name: "The courier" });
   }
 }
@@ -226,7 +235,7 @@ export function beginRace() {
   put(box);
   if (barrier) put(barrier);
   askQuiet("race", onTrack);
-  sweep(true);
+  raise("clear", true);
   nightfall();
   live.board = null;
   standUp();
@@ -297,7 +306,7 @@ function signOf(now: Activity): Sign {
       return { title: "The stuck shutter", big: `${Math.floor(now.shutter.pulls)}/${SHUTTER.needed}`, small: "Pull when the ring closes", bar: null, tone: "" };
     case "chase": {
       const { chase } = now;
-      if (!chase.going) return { title: "Catch the courier", big: metres(chase.gap), small: wheels ? "He is just ahead. Go!" : "Get your car or motorbike", bar: 0, tone: "" };
+      if (!chase.going) return { title: "Catch the courier", big: metres(chase.gap), small: wheels ? "He waits ahead, under the yellow arrow" : "Get your car or motorbike", bar: 0, tone: "" };
       const near = chase.gap < CATCH.near;
       return { title: "Catch the courier", big: metres(chase.gap), small: chase.spurt > 0 ? "He sprints! Hang on" : near ? "Stay on him!" : chase.gap > CATCH.far * 0.65 ? "You are losing him!" : "Get closer", bar: chase.caught, tone: near ? "good" : chase.gap > CATCH.far * 0.65 ? "bad" : "" };
     }
@@ -372,8 +381,13 @@ export function stepPlay(delta: number) {
     if (performance.now() > after.until) play.after = null;
   }
   const { delivery, main } = missions().state;
-  live.duty = Boolean((now && now.kind !== "shutter") || delivery.run?.active || (main.stage === "coffee" && (main.neighborStep === "fetch" || main.neighborStep === "return")));
+  raise("duty", Boolean((now && now.kind !== "shutter") || delivery.run?.active || (main.stage === "coffee" && (main.neighborStep === "fetch" || main.neighborStep === "return"))));
   if (now?.kind === "shutter") return stepDoor(now, Math.min(delta, 0.05));
+  // Everything but the door comes after it, so the missions were begun anew in the middle of this one.
+  if (now && main.stage === "meet") {
+    stop();
+    return setPin(null);
+  }
   if (!now || world.mapOpen || world.travelling || world.filming || world.away) return;
   if (world.mode !== "walking" && world.mode !== "riding" && world.mode !== "driving") {
     // At a till or in a fitting room: a load waits in the bag, everything else is over.
@@ -401,9 +415,9 @@ export function stepPlay(delta: number) {
       live.noises.push({ kind: "horn", x: at.x, z: at.z });
     }
     const { pin } = world;
-    // The green line follows him, but not in every picture: it is a new way through town each time.
-    // Close to him the pin counts as reached and goes away, so it comes back once he is off again.
-    if (pin?.name === "The courier" ? Math.hypot(pin.x - at.x, pin.z - at.z) > 60 : !pin && chase.gap > 60) setPin({ x: at.x, z: at.z, name: "The courier" });
+    // The pin rides along with him, but not in every picture: the green line is a new way through
+    // town each time. Close to him it counts as reached and is taken away, so it is put back.
+    if (pin?.name === "The courier" ? Math.hypot(pin.x - at.x, pin.z - at.z) > 8 : !pin) setPin({ x: at.x, z: at.z, name: "The courier" });
     if (chase.phase === "caught") {
       const well = chase.time <= WELL.chase;
       stop();

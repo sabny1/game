@@ -5,7 +5,9 @@ import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useAccount } from "../account/account.ts";
 import { KIND, type Kind } from "../chain/toko.ts";
+import type { Body as Moving } from "./body.ts";
 import { type Body, buildOf } from "../shop/fit.ts";
+import { type Print, printOf } from "../shop/prints.ts";
 import { type Garment, PIECES, useWardrobe } from "../shop/wardrobe.ts";
 import { MIRRORED } from "./distro.ts";
 import { createSkeleton } from "./film.ts";
@@ -16,6 +18,7 @@ import { hands } from "./hands.ts";
 import { feel } from "./feel.ts";
 import { quality } from "./pace.ts";
 import { BEADS, createFigureMaterial, type Figure, useClothes, usePlayer, withHands } from "./people.ts";
+import { printed } from "./print.ts";
 import { sheltered } from "./shelter.ts";
 import { live, useWorld } from "./world.ts";
 
@@ -23,7 +26,7 @@ import { live, useWorld } from "./world.ts";
 const TOO_CLOSE = 0.65;
 
 /** The garments as modelled: centimetres around and long, the height they hang from, and where their sleeves end. */
-const CUT: Record<Kind, { around: number; length: number; from: number; sleeve: number }> = {
+export const CUT: Record<Kind, { around: number; length: number; from: number; sleeve: number }> = {
   [KIND.Tee]: { around: 114, length: 70, from: 1.42, sleeve: 1.1 },
   [KIND.Shirt]: { around: 113, length: 74, from: 1.42, sleeve: 0.9 },
   [KIND.Sweater]: { around: 116, length: 69, from: 1.42, sleeve: 0.9 },
@@ -31,7 +34,7 @@ const CUT: Record<Kind, { around: number; length: number; from: number; sleeve: 
 };
 
 /** Moves with the skeleton, and shows up in the mirror. */
-function Piece({ figure, skeleton, dye, fit, tight, trousers = false, loose }: { figure: Figure; skeleton: THREE.Skeleton; dye: THREE.Color; fit?: THREE.Vector4; tight?: { value: number }; trousers?: boolean; loose?: Loose }) {
+export function Piece({ figure, skeleton, dye, fit, tight, trousers = false, loose, print = null }: { figure: Figure; skeleton: THREE.Skeleton; dye: THREE.Color; fit?: THREE.Vector4; tight?: { value: number }; trousers?: boolean; loose?: Loose; print?: Print | null }) {
   const uniforms = useMemo(() => ({ dye: { value: dye }, ...(fit && { fit: { value: fit } }), ...(tight && { tight }), sweat }), [Boolean(fit), tight]);
   uniforms.dye.value = dye;
   if (fit && uniforms.fit) uniforms.fit.value = fit;
@@ -39,18 +42,19 @@ function Piece({ figure, skeleton, dye, fit, tight, trousers = false, loose }: {
     const shape = withHands(figure.near, trousers);
     const { skin } = shape.userData as { skin?: THREE.Vector2 };
     const plain = sheltered(createFigureMaterial(figure, { ...uniforms, ...(skin && { skin: { value: skin }, bareTo: Math.max(0.945, (loose?.[2] ?? 0) - 0.045) }) }));
-    const made = new THREE.SkinnedMesh(shape, inShop(loose ? draped(plain, loose) : plain));
+    const inked = print ? printed(plain, print) : plain;
+    const made = new THREE.SkinnedMesh(shape, inShop(loose ? draped(inked, loose) : inked));
     made.frustumCulled = false;
     made.castShadow = made.receiveShadow = true;
     made.layers.enable(MIRRORED);
     made.bind(skeleton, new THREE.Matrix4());
     return made;
-  }, [figure, skeleton, uniforms, trousers, loose]);
+  }, [figure, skeleton, uniforms, trousers, loose, print]);
   return <primitive object={mesh} />;
 }
 
 /** Something from the shop, in its colour and size, on this body. */
-function Worn({ garment: { kind, rgb, size }, body, skeleton }: { garment: Garment; body: Body; skeleton: THREE.Skeleton }) {
+export function Worn({ garment: { kind, rgb, size }, body, skeleton }: { garment: Garment; body: Body; skeleton: THREE.Skeleton }) {
   const figure = useClothes()[PIECES[kind]]!;
   const dye = useMemo(() => new THREE.Color(rgb), [rgb]);
   const fit = useMemo(() => {
@@ -61,14 +65,14 @@ function Worn({ garment: { kind, rgb, size }, body, skeleton }: { garment: Garme
     const wider = (around / broad - cut.around) / 100 / (2 * Math.PI);
     return new THREE.Vector4(THREE.MathUtils.clamp(wider, -0.02, 0.09), THREE.MathUtils.clamp(size.length / cut.length / tall, 0.8, 1.25), cut.from, cut.sleeve);
   }, [kind, size, body]);
-  return <Piece figure={figure} skeleton={skeleton} dye={dye} fit={fit} trousers={kind === KIND.Trousers} loose={HANGS[kind]} />;
+  return <Piece figure={figure} skeleton={skeleton} dye={dye} fit={fit} trousers={kind === KIND.Trousers} loose={HANGS[kind]} print={printOf(kind, rgb)} />;
 }
 const HANGS: Record<Kind, Loose> = { [KIND.Tee]: LOOSE.tee, [KIND.Shirt]: LOOSE.shirt, [KIND.Sweater]: LOOSE.sweater, [KIND.Trousers]: LOOSE.trousers };
 /** How wet the player is, for the skin and the cloth. Simple pictures do without. */
 const sweat = { value: 0 };
 
-/** Both hands, on bones of their own. Their colour is that of the bare skin in the picture of the figure. */
-function Hands({ figure, size }: { figure: Figure; size: number }) {
+/** Both hands, on bones of their own. Their colour is that of the bare skin in the picture of the figure. `of` is somebody else, with empty hands. */
+export function Hands({ figure, size, of }: { figure: Figure; size: number; of?: Moving }) {
   const parts = useMemo(() => {
     const { skin } = withHands(figure.near, false).userData as { skin: THREE.Vector2 };
     const material = new THREE.MeshStandardMaterial({ envMapIntensity: 1.1 });
@@ -94,12 +98,12 @@ function Hands({ figure, size }: { figure: Figure; size: number }) {
   }, [figure]);
   useFrame((_, delta) => {
     const ease = 1 - Math.exp(-Math.min(delta, 0.1) * 13);
-    const { handPlaces, handTurns, closes } = live.body;
+    const { handPlaces, handTurns, closes } = of ?? live.body;
     const wet = quality.effects ? feel.sweat : 0;
-    sweat.value += (wet - sweat.value) * ease;
+    if (!of) sweat.value += (wet - sweat.value) * ease;
     for (const part of parts) {
       const { side, bones, angles } = part;
-      const thing = hands.things[side];
+      const thing = of ? null : hands.things[side];
       const goal = thing ? wrap(thing) : closed(closes[side]);
       goal.forEach((digit, i) => digit.forEach((angle, k) => (angles[i]![k]! += (angle - angles[i]![k]!) * ease)));
       part.firm += ((thing || closes[side] > 0.4 ? 1 : 0) - part.firm) * ease;
@@ -118,7 +122,7 @@ function Hands({ figure, size }: { figure: Figure; size: number }) {
     </>
   );
 }
-const PLAIN = new THREE.Color("#4a4c52");
+export const PLAIN = new THREE.Color("#4a4c52");
 
 export function Player() {
   const character = useAccount((s) => s.character) ?? "man";
@@ -132,14 +136,14 @@ export function Player() {
   useFrame(({ camera }) => {
     const mesh = group.current;
     if (!mesh) return;
-    const { mode, throughEyes, page } = useWorld.getState();
+    const { mode, throughEyes } = useWorld.getState();
     const { places, turns, handPlaces, handTurns } = live.body;
     const { figure, carried, cab, film } = live;
     const away = Math.hypot(camera.position.x - figure.elements[12]!, camera.position.z - figure.elements[14]!);
     // Through their own eyes one sees what holds the wheel and what sits in the seat, but no head.
     const inside = throughEyes && !film && Boolean(carried);
     const about = mode === "walking" || mode === "riding" || mode === "driving";
-    mesh.visible = film ? film.player !== false : mode === "fitting" ? page === "racks" : about && (inside || (!throughEyes && away > TOO_CLOSE));
+    mesh.visible = film ? film.player !== false : mode === "fitting" || (about && (inside || (!throughEyes && away > TOO_CLOSE)));
     if (!mesh.visible) return;
     mesh.matrix.copy(figure);
     mesh.matrixWorldNeedsUpdate = true;

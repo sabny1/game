@@ -1,0 +1,222 @@
+/* The phone, invitations, street races and the property office. */
+.online { position: absolute; inset: 0; pointer-events: none; color: #fff; }
+.online button { pointer-events: auto; color: #fff; border-color: rgb(255 255 255 / 0.4); }
+.online button.go, .online button.main { color: var(--ink); background: var(--amber); border-color: var(--amber); min-height: 0; font-size: inherit; }
+.online button.main:disabled { opacity: 0.5; }
+.online kbd { margin-left: 8px; }
+.phone-key b { display: inline-block; min-width: 22px; margin: 0 4px 0 8px; padding: 1px 6px; font-size: 14px; text-align: center; color: var(--ink); background: var(--amber); border-radius: 11px; }
+
+.phone {
+  position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom));
+  width: 344px; height: min(620px, calc(100dvh - 40px)); display: grid; grid-template-rows: auto 1fr; overflow: hidden;
+  background: #14181a; border: 7px solid #050607; border-radius: 34px; box-shadow: 0 0 0 1.5px #4d5457, 0 18px 46px rgb(0 0 0 / 0.55);
+  pointer-events: auto; animation: phone-up 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes phone-up { from { transform: translateY(60px); opacity: 0; } }
+.phone header { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; min-height: 52px; padding: 4px 8px; text-align: center; }
+.phone header b { font-size: 19px; font-variant-numeric: tabular-nums; }
+.phone header span { font-size: 15px; font-weight: 650; }
+.phone header button { min-height: 44px; padding: 0; border: 0; font-size: 28px; line-height: 1; }
+.phone header kbd { margin: 0; font-size: 14px; }
+.phone, .office { color-scheme: dark; scrollbar-width: thin; }
+.phone .screen { overflow-y: auto; overscroll-behavior: contain; padding: 6px 16px 18px; }
+.phone .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 8px; padding-top: 16px; }
+.phone .apps button { display: grid; justify-items: center; gap: 7px; padding: 0; border: 0; font-size: 14px; font-weight: 600; }
+.phone .apps i { position: relative; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 16px; background: #2b3438; }
+.phone .apps [data-app="people"] i { background: #0b6b57; }
+.phone .apps [data-app="contacts"] i { background: #1d7a3e; }
+.phone .apps [data-app="messages"] i { background: #6a4478; }
+.phone .apps [data-app="coins"] i { color: var(--ink); background: var(--amber); }
+.phone .apps [data-app="houses"] i { background: #9c432c; }
+.phone .apps [data-app="missions"] i { background: #a8322a; }
+.phone .apps [data-app="map"] i { background: #35607d; }
+.phone .apps [data-app="workshop"] i { background: #7a5a1e; }
+.phone .apps [data-app="office"] i { background: #5b5648; }
+.phone .apps b { position: absolute; top: -7px; right: -7px; min-width: 24px; padding: 2px 6px; font-size: 14px; font-style: normal; color: #fff; background: #c22f22; border-radius: 12px; }
+.phone ul { display: grid; margin: 8px 0; padding: 0; list-style: none; }
+.phone li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid rgb(255 255 255 / 0.13); }
+.phone li div { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.phone li b { font-size: 16px; }
+.phone li span { font-size: 14px; color: #c0c8ca; }
+.phone li img { width: 60px; height: 40px; object-fit: cover; border-radius: 6px; }
+.phone li button, .phone .mine button { min-height: 44px; padding: 6px 12px; font-size: 14px; }
+.phone .mine { margin: 4px 0 6px; font-size: 15px; }
+.phone .empty { margin: 18px 0; line-height: 1.5; }
+.phone .small, .office .small { font-size: 13.5px; line-height: 1.5; color: #c0c8ca; }
+.phone .wide { width: 100%; margin: 8px 0; min-height: 48px; }
+.phone .balance { margin: 8px 0 10px; font-size: 18px; font-weight: 650; }
+.phone .balance b { font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.phone .words { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0; }
+.phone .words button { min-height: 40px; padding: 6px 12px; font-size: 14px; font-weight: 600; background: #2b3438; border: 0; border-radius: 20px; }
+.online a { color: #ffd07a; }
+.online .state { margin: 8px 0; padding: 9px 12px; font-size: 14.5px; line-height: 1.4; background: #20422f; border-radius: 8px; }
+.online .state[data-bad] { background: #5c211a; }
+
+.phone li em { color: #7fdc9f; font-style: normal; }
+.phone .number { display: grid; grid-template-columns: 1fr auto; align-items: center; margin: 4px 0 8px; padding: 12px 14px; background: #232b2f; border-radius: 12px; }
+.phone .number span { grid-column: 1 / -1; font-size: 14px; color: #c0c8ca; }
+.phone .number b { font-size: 25px; font-variant-numeric: tabular-nums; }
+.phone .number button { min-height: 44px; padding: 6px 12px; font-size: 14px; }
+.phone form.add { display: grid; gap: 8px; margin-top: 14px; }
+.phone form label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.phone input { box-sizing: border-box; width: 100%; min-height: 46px; padding: 8px 12px; font: inherit; font-size: 16px; font-weight: 500; color: #fff; background: #10161a; border: 1px solid #66747a; border-radius: 9px; }
+.phone input:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; }
+.phone .chats li { padding: 0; }
+.phone .chats button { position: relative; display: grid; width: 100%; padding: 11px 40px 11px 0; text-align: left; line-height: 1.3; border: 0; }
+.phone .chats span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone .chats i { position: absolute; right: 4px; top: 50%; translate: 0 -50%; min-width: 24px; padding: 2px 6px; text-align: center; font-style: normal; font-size: 14px; font-weight: 700; background: #c22f22; border-radius: 12px; }
+.phone .screen:has(.chat) { display: grid; padding-bottom: 10px; overflow: hidden; }
+.phone .chat { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; }
+.phone .chat .who { display: flex; align-items: center; gap: 10px; }
+.phone .chat .who div { flex: 1; display: grid; line-height: 1.3; }
+.phone .chat .who span { font-size: 14px; color: #c0c8ca; }
+.phone .chat button { min-height: 44px; padding: 6px 14px; font-size: 15px; }
+.phone .chat .ways { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgb(255 255 255 / 0.13); }
+.phone .chat .ways button { min-height: 40px; font-size: 14px; }
+.phone .said { display: flex; flex-direction: column; gap: 7px; padding: 10px 0; overflow-y: auto; overscroll-behavior: contain; }
+.phone .said p:not(.small) { align-self: flex-start; max-width: 84%; margin: 0; padding: 8px 12px 6px; font-size: 15.5px; line-height: 1.35; overflow-wrap: anywhere; background: #2b3438; border-radius: 12px 12px 12px 3px; }
+.phone .said p[data-mine] { align-self: flex-end; background: #0b5a4c; border-radius: 12px 12px 3px 12px; }
+.phone .said small { display: block; font-size: 12.5px; color: #cdd6d8; }
+.phone .chat form { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding-top: 8px; }
+
+.garage {
+  position: absolute; right: calc(16px + env(safe-area-inset-right)); top: calc(16px + env(safe-area-inset-top)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 4; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(380px, calc(100vw - 32px));
+  background: #1a1e20; border-radius: 14px; pointer-events: auto; color-scheme: dark; scrollbar-width: thin;
+}
+.garage header { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; }
+.garage h2 { flex: 1; margin: 0; font-size: 21px; line-height: 1.15; }
+.garage header p { margin: 0; font-size: 15px; }
+.garage header button { min-height: 44px; padding: 6px 16px; }
+.garage .shelves { padding: 0 16px 12px; overflow-y: auto; overscroll-behavior: contain; }
+.garage h3 { margin: 12px 0 6px; font-size: 16px; }
+.garage ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.garage li button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 10px; width: 100%; min-height: 52px; padding: 7px 12px; text-align: left; line-height: 1.25; background: #282e31; border: 2px solid transparent; border-radius: 9px; }
+.garage li button[aria-pressed="true"] { border-color: var(--amber); }
+.garage li b { font-size: 15.5px; }
+.garage li small { font-size: 14px; color: #c0c8ca; }
+.garage li span { font-size: 14.5px; font-weight: 650; text-align: right; }
+.garage li i { width: 26px; height: 26px; border: 2px solid rgb(255 255 255 / 0.5); border-radius: 50%; }
+.garage footer { padding: 10px 16px 14px; border-top: 1px solid rgb(255 255 255 / 0.14); }
+.garage footer p { margin: 0; font-size: 13.5px; line-height: 1.45; color: #c0c8ca; }
+.garage .main { width: 100%; min-height: 48px; margin-bottom: 8px; }
+.play:has(.garage) .hud .side, .play:has(.garage) .hud .note { display: none; }
+
+.call {
+  position: absolute; left: 50%; top: calc(12px + env(safe-area-inset-top)); translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 18px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 12px 10px 20px;
+  font-variant-numeric: tabular-nums; background: #10261f; border: 1px solid #2f6f56; border-radius: 14px; pointer-events: auto;
+}
+.call p { margin: 0; line-height: 1.3; }
+.call div { display: flex; gap: 8px; }
+.call button { min-height: 46px; padding: 8px 16px; }
+.call .end { color: #fff; background: #b3281c; border-color: #b3281c; }
+
+.invite, .race-result {
+  position: absolute; left: 50%; translate: -50% 0; width: max-content; max-width: min(460px, calc(100vw - 32px)); padding: 14px 18px 16px;
+  text-align: center; background: rgb(23 26 28 / 0.92); border-radius: 12px; pointer-events: auto;
+}
+.invite { top: calc(104px + env(safe-area-inset-top)); z-index: 3; }
+.invite p, .race-result p { margin: 0 0 12px; line-height: 1.4; }
+.invite div, .race-result div { display: flex; justify-content: center; gap: 10px; }
+.invite button, .race-result button { min-height: 46px; padding: 8px 18px; }
+.race-result { top: 30%; z-index: 3; }
+.race-result h3 { margin: 0 0 8px; font-size: 26px; line-height: 1.15; }
+.news { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); translate: -50% 0; margin: 0; padding: 8px 16px; font-size: 16px; background: rgb(23 26 28 / 0.82); border-radius: 10px; }
+
+.race-sign {
+  position: absolute; left: 50%; top: calc(104px + env(safe-area-inset-top)); translate: -50% 0; min-width: 240px; padding: 7px 18px 10px; display: grid; justify-items: center;
+  background: rgb(23 26 28 / 0.8); border-radius: 10px; font-variant-numeric: tabular-nums; text-align: center;
+}
+.race-sign p { margin: 0; font-size: 14px; font-weight: 650; }
+.race-sign b { font-size: 38px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+.race-sign span { font-size: 15px; font-weight: 600; }
+.race-sign i { width: 100%; height: 6px; margin-top: 7px; overflow: hidden; background: rgb(255 255 255 / 0.22); border-radius: 3px; }
+.race-sign u { display: block; height: 100%; background: var(--amber); transform-origin: left; }
+.race-ways { position: absolute; left: calc(16px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.race-ways button { padding: 9px 14px; background: rgb(23 26 28 / 0.72); }
+.play:has(.race-sign) .hud .note, .play:has(.invite) .hud .note { display: none; }
+/* The invitation to a mission waits until the race is over. */
+.play:has(.race-sign) .ms-tracker { display: none; }
+
+.office { width: min(1080px, calc(100vw - 40px)); height: min(720px, calc(100dvh - 40px)); max-width: none; max-height: none; padding: 0; overflow: hidden; color: #fff; background: #1a1e20; border: 0; border-radius: 14px; pointer-events: auto; }
+.office[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.office::backdrop { background: rgb(10 12 14 / 0.55); }
+.office header { display: flex; align-items: center; gap: 18px; padding: 16px 20px 12px; }
+.office h2 { margin: 0; font-size: 26px; line-height: 1.1; }
+.office header p { flex: 1; margin: 0; }
+.office header button { min-height: 44px; padding: 8px 18px; }
+.office nav { scrollbar-width: none; display: flex; gap: 8px; padding: 0 20px 12px; overflow-x: auto; }
+.office nav button { flex: none; min-height: 40px; padding: 6px 14px; font-size: 15px; font-weight: 600; }
+.office [aria-pressed="true"] { color: var(--ink); background: #f1ede1; border-color: #f1ede1; }
+.office .desk { display: grid; grid-template-columns: 1fr 380px; min-height: 0; border-top: 1px solid rgb(255 255 255 / 0.14); }
+.office ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); align-content: start; gap: 12px; margin: 0; padding: 16px 20px 24px; list-style: none; overflow-y: auto; }
+.office li button { display: grid; width: 100%; padding: 0 0 9px; overflow: hidden; text-align: left; line-height: 1.3; background: #282e31; border: 0; border-radius: 9px; }
+.office li button[aria-pressed="true"] { color: var(--ink); background: #f1ede1; }
+.office li img { width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; margin-bottom: 7px; background: #3a4144; }
+.office li b, .office li span { padding: 0 11px; font-size: 15px; }
+.office li span { font-weight: 600; opacity: 0.85; }
+.office li [data-sold] img { filter: grayscale(1) brightness(0.7); }
+.office .none { grid-column: 1 / -1; }
+.office .details { padding: 16px 20px 20px; overflow-y: auto; border-left: 1px solid rgb(255 255 255 / 0.14); }
+.office .details > img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; border-radius: 9px; background: #3a4144; }
+.office .details > img.deed { width: auto; height: 260px; aspect-ratio: 3 / 4; margin: 0 auto; }
+.office h3 { margin: 14px 0 8px; font-size: 23px; line-height: 1.15; }
+.office dl { margin: 0 0 14px; }
+.office dl div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
+.office dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.office .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.office .ways button { min-height: 48px; padding: 8px 16px; }
+.office .ways p { margin: 0; font-weight: 650; }
+
+@media (max-width: 760px) {
+  .office { width: 100vw; height: 100dvh; border-radius: 0; }
+  .office .desk { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  .office .details { max-height: 46dvh; border-left: 0; border-top: 1px solid rgb(255 255 255 / 0.14); }
+  .office .details > img { display: none; }
+}
+/* A phone on its side. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .phone { width: 312px; height: calc(100dvh - 16px); right: calc(10px + env(safe-area-inset-right)); bottom: 8px; border-width: 5px; border-radius: 26px; }
+  .phone header { min-height: 46px; }
+  .phone .apps { gap: 14px 6px; padding-top: 8px; }
+  .invite, .race-sign { top: calc(68px + env(safe-area-inset-top)); }
+  .race-sign { padding: 4px 14px 7px; min-width: 200px; }
+  .race-sign b { font-size: 25px; }
+  .race-sign p, .race-sign span { font-size: 13px; }
+  .race-result { top: 16%; }
+  .office { width: 100vw; height: 100dvh; border-radius: 0; }
+  .office header { padding: 8px calc(16px + env(safe-area-inset-right)) 6px calc(16px + env(safe-area-inset-left)); }
+  .office h2 { font-size: 20px; }
+  .office nav { padding: 0 16px 8px; }
+  .office .desk { grid-template-columns: 1fr 330px; }
+  .office .details { padding: 10px 14px 14px; }
+  .office .details > img { max-height: 110px; }
+  /* The button to buy stays in sight, whatever else has to scroll. */
+  .office .ways { position: sticky; bottom: -14px; margin: 0 -14px -14px; padding: 8px 14px 12px; flex-wrap: nowrap; background: #1a1e20; }
+  .office .ways button { flex: 1; padding: 8px 3px; font-size: 14px; white-space: nowrap; }
+  .office .details > img.deed { max-height: 150px; height: 150px; }
+  .office h3 { margin: 8px 0 4px; font-size: 19px; }
+  .office dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; margin-bottom: 10px; font-size: 15px; }
+  .office dl div { padding: 3px 0; }
+}
+@media (max-height: 520px) {
+  .play:has(.phone) .ms-action, .play:has(.garage) .ms-action, .play:has(.phone) .hud .note { display: none; }
+  .play:has(.phone) .call { left: calc(16px + env(safe-area-inset-left)); translate: none; }
+  .garage { top: calc(8px + env(safe-area-inset-top)); bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .garage header { padding: 8px 14px 6px; }
+  .garage .fair { display: none; }
+  .garage footer:not(:has(.main, p:not(.fair))) { display: none; }
+}
+@media (pointer: coarse) {
+  .race-ways { left: 50%; translate: -50% 0; bottom: calc(118px + env(safe-area-inset-bottom)); }
+  .race-ways button { min-height: 44px; }
+  .play:has(.phone) .touch { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .phone { animation: none; } }
+
+/* The closed door of a full town. */
+.online dialog.full { width: min(420px, calc(100vw - 40px)); padding: 26px 28px; color: #fff; background: #14181a; border: 0; border-radius: 14px; pointer-events: auto; }
+.online dialog.full::backdrop { background: rgb(8 10 11 / 0.86); }
+.online dialog.full h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
+.online dialog.full p { margin: 0 0 20px; font-size: 17px; line-height: 1.45; }
+.online dialog.full .go { width: 100%; min-height: 48px; }
+.online dialog.full .go:disabled { opacity: 0.6; }

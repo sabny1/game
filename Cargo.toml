@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/kedai", "contracts/toko", "contracts/memori", "contracts/lemari"]
+members = ["contracts/kedai", "contracts/toko", "contracts/memori", "contracts/lemari", "contracts/griya", "contracts/akte", "contracts/kas"]
 
 [profile.release]
 opt-level = "z"

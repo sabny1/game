@@ -4,6 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { use, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Houses, Pictures } from "./Houses.tsx";
+import { dotsPerMetre, screen } from "./lod.ts";
 import { createCloseFacades, distantMaterial, photographKit, readKit } from "./facades.ts";
 import { air } from "./weather.ts";
 import { barkMaterial, gust, leafMaterial, sway, useTrees } from "./foliage.ts";
@@ -348,6 +349,7 @@ export function City() {
   useFrame(({ camera }, delta) => {
     sway.value += Math.min(delta, 0.1) * (0.95 + air.wind * 2.2);
     gust.value = 0.55 + air.wind * 2.6;
+    screen.dots = dotsPerMetre(camera, gl.domElement.height);
     stream.update(camera);
     close.update(camera);
     if (photographed.current !== look) {

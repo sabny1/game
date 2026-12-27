@@ -8,7 +8,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { ALL_PIECES, CODE, type FacadePlan, PIECE_NAMES, type PieceName, RECESS, type TrimName } from "./buildings.ts";
 import { BAY, FLOOR_HEIGHT } from "./layout.ts";
 import type { Surfaces } from "./materials.ts";
-import { toFloats } from "./shapes.ts";
+import { quality } from "./pace.ts";
+import { sendFirst, toFloats } from "./shapes.ts";
 import { GLASS_GLSL, wearGlass } from "./glass.ts";
 import { shade, TILE } from "./solids.ts";
 
@@ -355,7 +356,7 @@ export interface Placed {
 }
 
 /** Real geometry for the walls near the player that they can actually see. */
-export function createCloseFacades(kit: Kit, surfaces: Surfaces, range: number, shadows: boolean) {
+export function createCloseFacades(kit: Kit, surfaces: Surfaces, most: number, shadows: boolean) {
   const group = new THREE.Group();
   const materials: Record<Matter, THREE.Material> = {
     plaster: surfaces.plaster,
@@ -367,12 +368,13 @@ export function createCloseFacades(kit: Kit, surfaces: Surfaces, range: number, 
   };
   const looking = new THREE.Vector3();
   // Pieces by small squares, so only the neighbourhood is searched.
-  const squares = new Map<string, { placed: Placed; list: number[] }[]>();
-  const seen = { x: Infinity, z: Infinity, angle: 0 };
+  const squares = new Map<number, { placed: Placed; list: number[] }[]>();
+  const squareAt = (i: number, j: number) => (i + 2048) * 4096 + j + 2048;
+  const seen = { x: Infinity, z: Infinity, angle: 0, range: 0 };
   function add(key: string, placed: Placed) {
-    const lists = new Map<string, number[]>();
+    const lists = new Map<number, number[]>();
     for (let i = 0; i < placed.place.length / 3; i++) {
-      const at = `${Math.floor(placed.place[i * 3]! / SQUARE)},${Math.floor(placed.place[i * 3 + 2]! / SQUARE)}`;
+      const at = squareAt(Math.floor(placed.place[i * 3]! / SQUARE), Math.floor(placed.place[i * 3 + 2]! / SQUARE));
       const list = lists.get(at);
       if (list) list.push(i);
       else lists.set(at, [i]);
@@ -413,8 +415,10 @@ export function createCloseFacades(kit: Kit, surfaces: Surfaces, range: number, 
     camera.getWorldDirection(looking);
     const angle = Math.atan2(looking.x, looking.z);
     const turned = Math.abs(Math.atan2(Math.sin(angle - seen.angle), Math.cos(angle - seen.angle)));
-    if (Math.hypot(x - seen.x, z - seen.z) < 2.5 && turned < 0.1) return;
-    Object.assign(seen, { x, z, angle });
+    // A weak card gets them from a little closer by; further on the walls carry their photographs.
+    const range = most * Math.max(0.62, Math.min(1, quality.reach + 0.2));
+    if (Math.hypot(x - seen.x, z - seen.z) < 2.5 && turned < 0.1 && seen.range === range) return;
+    Object.assign(seen, { x, z, angle, range });
 
     const used = new Map<number, number>();
     const show = ({ place, turn, look }: Placed, i: number) => {
@@ -452,14 +456,13 @@ export function createCloseFacades(kit: Kit, surfaces: Surfaces, range: number, 
       }
     };
     for (let i = Math.floor((x - range) / SQUARE); i <= Math.floor((x + range) / SQUARE); i++) {
-      for (let j = Math.floor((z - range) / SQUARE); j <= Math.floor((z + range) / SQUARE); j++) squares.get(`${i},${j}`)?.forEach(({ placed, list }) => list.forEach((k) => show(placed, k)));
+      for (let j = Math.floor((z - range) / SQUARE); j <= Math.floor((z + range) / SQUARE); j++) squares.get(squareAt(i, j))?.forEach(({ placed, list }) => list.forEach((k) => show(placed, k)));
     }
     for (const [piece, list] of meshes) {
       for (const { mesh } of list) {
         mesh.count = used.get(piece) ?? 0;
         mesh.visible = mesh.count > 0;
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        if (mesh.visible) sendFirst(mesh);
       }
     }
   }

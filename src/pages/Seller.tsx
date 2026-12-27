@@ -1,6 +1,6 @@
 // Behind the counter of a clothes shop: orders to pack, address slips and the racks.
 import { useState, type FormEvent } from "react";
-import { formatUsdc, parseUsdc } from "../chain/money.ts";
+import { afterFee, formatUsdc, parseUsdc } from "../chain/money.ts";
 import { txUrl } from "../chain/network.ts";
 import { KIND, type Kind, PARCEL, type Parcel, type Product } from "../chain/toko.ts";
 import { usePolling } from "../shop/polling.ts";
@@ -61,6 +61,7 @@ function RailParcel({ order }: { order: Parcel }) {
         <h3>{orderName(order.number)}</h3>
         <span>{formatUsdc(order.total)} USDC</span>
       </header>
+      <p className="fine">You get {formatUsdc(afterFee(order.total))} USDC, after our 1% fee.</p>
       <ul>
         {order.lines.map((line) => {
           const product = products[line.product];
@@ -342,7 +343,7 @@ export default function Seller() {
   return (
     <main className="merchant seller">
       <nav>
-        <a href="/">Mampir</a>
+        <a href="/">Ngalamverse</a>
         <span>{online ? "Stellar testnet" : "No connection, retrying"}</span>
       </nav>
       <div className="messages" aria-live="polite">
@@ -402,6 +403,7 @@ export default function Seller() {
               {products.map((product, index) => (
                 <RackEditor key={index} product={product} index={index} />
               ))}
+              <p className="fine">Ngalamverse keeps 1% of every sale, out of your price. An order you give back costs you nothing.</p>
               <AddProduct />
             </section>
             <div>
@@ -414,7 +416,7 @@ export default function Seller() {
                       <li key={order.number}>
                         <span>{orderName(order.number)}</span>
                         <span>{PARCEL_NAMES[order.status]}</span>
-                        <span>{formatUsdc(order.total)}</span>
+                        <span>{formatUsdc(order.status === PARCEL.Received || order.status === PARCEL.Settled ? afterFee(order.total) : 0n)}</span>
                       </li>
                     ))}
                   </ul>

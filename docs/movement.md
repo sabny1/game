@@ -1,5 +1,7 @@
 # Gerakan karakter
 
+> Tombol yang berlaku sekarang ada di bagian Tombol lari di bawah.
+
 Brief pemilik: gerakan jalan kaki terasa mulus, berbobot, dan responsif, tanpa menyalin animasi atau aset GTA. Selesai diukur 26 Desember 2026 di laptop Windows 11, RTX 3050, Edge.
 
 ## Yang ditemukan sebelum diubah

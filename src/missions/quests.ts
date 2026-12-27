@@ -1,4 +1,4 @@
-// Modular mission data for Mampir (Malang).
+// Modular mission data for Ngalamverse (Malang).
 // All in-game text is in English. Every character, workshop and vehicle name is fictional;
 // street and public landmark names use real Malang names.
 import { fromSite, SITE } from "../workshop/place.ts";

@@ -89,7 +89,7 @@ export function rollCar(car: Car, controls: Controls & { jump?: boolean }, dt: n
   if (!controls.gas && !controls.brake) push = -Math.sign(car.speed) * Math.min(Math.abs(car.speed) * 4, spec.coast / spec.mass);
   if (hand && Math.abs(car.speed) > 0.2) push -= Math.sign(car.speed) * 4.2;
   // Wheels cannot push harder than the road holds: they spin, or slide.
-  const most = 11.4 * road;
+  const most = 11.4 * road * (spec.hold ?? 1);
   const spun = Math.max(0, Math.abs(push) - most);
   push = Math.max(-most, Math.min(most, push));
   push -= 0.0016 * car.speed * Math.abs(car.speed);

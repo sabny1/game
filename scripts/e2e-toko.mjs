@@ -26,7 +26,8 @@ const START = 900_000_000n;
 async function expectBalances(spent, earned) {
   const [b, s] = await Promise.all([usdcBalance(buyer.publicKey()), usdcBalance(seller.publicKey())]);
   assert.equal(formatUsdc(b), formatUsdc(START - spent), "buyer balance");
-  assert.equal(formatUsdc(s), formatUsdc(earned), "seller balance");
+  // One percent of every sale goes to the project.
+  assert.equal(formatUsdc(s), formatUsdc(earned - earned / 100n), "seller balance");
 }
 await Promise.all([prepareWallet(seller, 0n), prepareWallet(buyer, START)]);
 

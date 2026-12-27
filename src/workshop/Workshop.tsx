@@ -9,6 +9,7 @@ import { CURB_HEIGHT } from "../game/layout.ts";
 import { onLight } from "../game/light.ts";
 import type { Obstacle } from "../game/ride.ts";
 import { createRooms, WARM, WHITE } from "../game/rooms.ts";
+import { prepare, readyFor } from "../game/warm.ts";
 import { fuse } from "../game/shapes.ts";
 import { live } from "../game/world.ts";
 import { codeOf, createMaterial, type Kind, kindOf } from "./materials.ts";
@@ -36,7 +37,7 @@ const inRoom = createRooms(frame, lamp, "p.x < -5.5 || p.x > 5.5 || p.z < -9.0 |
     sky: "(p.x < -1.5 && p.z < 3.4 && p.y < 3.1 ? 0.62 : p.x > -1.4 && p.z < 0.9 && p.y < 3.4 ? 0.8 : 1.0)",
   },
   { where: "p.x > 2.42 && p.z > -3.2 && p.y < 2.63", lamps: [[2.9, 1.05, -0.65, 0.16], [4.2, 2.4, -1.9, 0.2]], colour: WARM, bounce: 0.22, openings: [[3.3, 1.6, -0.1, 1.1]] },
-  { lamps: TUBES.map(([x, y, z]) => [x, y, z, 0.5] as const), colour: WHITE, bounce: 0.16, openings: [[-3.3, 1.55, -0.1, 9], [0.55, 1.55, -0.1, 9]] },
+  { lamps: TUBES.map(([x, y, z]) => [x, y, z, 0.5] as const), colour: WHITE, bounce: 0.26, openings: [[-3.3, 1.55, -0.1, 9], [0.55, 1.55, -0.1, 9]] },
 ]);
 
 function useBuilding() {
@@ -111,15 +112,17 @@ function Building() {
   const pictures = usePictures(look);
   const inner = useRef<THREE.Group>(null);
   const doors = useRef<[number, number]>([open[0], open[1]]);
-  const camera = useThree((state) => state.camera);
+  const { camera, gl, scene } = useThree();
+  const whole = useRef<THREE.Group>(null);
+  useEffect(() => prepare(gl, whole.current!, camera, scene), [pieces, look, camera, gl, scene]);
   const night = useRef(0);
 
   useEffect(() => onLight((lamps) => void (night.current = lamps)), []);
   useFrame((_, dt) => {
-    // The current is cut "before": one weak bulb is all there is.
-    const want = look === "after" ? 1 : 0.12;
+    // The current is cut "before": what is left comes from a lamp on a long lead.
+    const want = look === "after" ? 1 : 0.6;
     on.value += (want - on.value) * Math.min(1, dt * 3);
-    lamp.value = on.value * (0.38 + night.current * 0.42);
+    lamp.value = on.value * (0.72 + night.current * 0.3);
     doors.current.forEach((at, i) => {
       const left = open[i]! - at;
       // A motor pulls them up in about four seconds.
@@ -136,7 +139,7 @@ function Building() {
   }, [open]);
 
   return (
-    <group position={[SITE.x, CURB_HEIGHT, SITE.z]} rotation-y={SITE.facing}>
+    <group ref={whole} position={[SITE.x, CURB_HEIGHT, SITE.z]} rotation-y={SITE.facing}>
       <primitive object={pieces.shell!} />
       <primitive object={pieces["door-a"]!} />
       <primitive object={pieces["door-b"]!} />
@@ -155,10 +158,12 @@ function Building() {
 
 export function Workshop() {
   const [near, setNear] = useState(false);
-  useFrame(({ camera }) => {
+  const [there, setThere] = useState(false);
+  useFrame(({ camera, gl }) => {
+    if (!there && readyFor(gl, 0)) setThere(true);
     const away = Math.hypot(camera.position.x - SITE.x, camera.position.z - SITE.z);
     // A margin, so that nobody on the line makes it come and go.
     if (near !== away < (near ? NEAR + 40 : NEAR)) setNear(!near);
   });
-  return near ? <Suspense fallback={null}><Building /></Suspense> : null;
+  return near || there ? <Suspense fallback={null}><group visible={near}><Building /></group></Suspense> : null;
 }

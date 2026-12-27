@@ -6,7 +6,7 @@ import { createLemari } from "../src/chain/lemari.ts";
 import { createSealKeys, publicPoint } from "../src/chain/slip.ts";
 import { createToko } from "../src/chain/toko.ts";
 
-export { SAMPLE_RACKS as DEMO_RACKS } from "../src/shop/samples.ts";
+export { SHOP_NAME, SHOP_RACKS as DEMO_RACKS } from "../src/shop/samples.ts";
 
 export const DEPLOYMENT_FILE = "src/config/deployment.json";
 export const SPEC_FILE = "src/config/kedai-spec.json";

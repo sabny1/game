@@ -5,7 +5,13 @@ Batas waktu: fitur dibekukan 28 Des 20.00 WIB.
 
 ## Checkpoint 27 Des 2026, malam: misi baru sudah di folder utama
 
-Belum di-commit. Commit dan push tetap oleh pemilik.
+Misi baru sudah di-commit dan di-push (`10dbdd4`). Rumah yang menembus bengkel dan dua lampu adegan diperbaiki di `77f37af`.
+
+**28 Des 2026, belum di-commit:**
+- Kejar kurir: dulu titik di peta tertinggal sampai 59 m di belakang kurir, jadi pemain sampai di titik dan tidak menemukan siapa-siapa. Sekarang titiknya ikut kurir (paling jauh sekitar 8 m). Kurir menunggu sampai pemain berkendaraan tinggal 24 m di belakangnya, melambat kalau pemain jauh, dan makin lelah, jadi 29 km/jam pun cukup untuk menangkapnya. Selama dikejar tidak ada perbaikan jalan (`live.clear`), karena bisa menutupi kurir. Kode peta tidak diubah.
+- Misi hanya menurunkan `live.duty` dan `live.clear` yang dinaikkannya sendiri, supaya balapan antar pemain tidak terganggu.
+- Reset misi menghentikan misi yang sedang berjalan.
+- Balapan lawan Galang dengan mobil tuning mentok, disimulasikan dengan supir otomatis tanpa bantuan misi: batas menang turun sedikit saja, dari gaya nyetir 74% ke 70% dari batas tikungan. Supir pelan (66% ke bawah) tetap kalah. Tidak ada yang perlu diubah di misi.
 
 ### Alur yang bisa dimainkan
 | Babak | Yang dimainkan | Berhasil jika | Bonus untuk balapan |
@@ -44,6 +50,11 @@ Belum di-commit. Commit dan push tetap oleh pemilik.
 - `live.clear`: galian yang sudah berdiri hilang saat balapan mulai, dan tidak ada yang muncul selama satu lap (788 kali cek). Setelah menyerah, sakelarnya mati lagi.
 - Tiang lampu baru (`YARD_LAMP`) tidak menghalangi kamera atau orang di adegan mana pun.
 - Lampu adegan sekarang langsung di tempatnya tiap ganti gambar. Sebelumnya wajah gelap satu sampai dua detik di awal adegan.
+
+### Rumah yang menembus bengkel (dilaporkan pemilik, sudah dibuang)
+- Gedung peta di belakang masuk sekitar 5 m ke dalam hall. `cutsInto` sekarang juga mengecek `WORKSHOP_PLOT`, dan pemilik memutuskan rumahnya dihapus.
+- Dicek di browser dari depan, belakang, dan di semua adegan bengkel. Di belakang bengkel sekarang tanah kosong berumput.
+- Video preview: `assets/build/missions/review/preview-misi-2.mp4` (tidak masuk git).
 
 ### Cadangan (tidak masuk git)
 - `assets/build/missions/old-missions-before-merge-2026-12-27.tar.gz`: misi lama, termasuk animasi GLB yang sudah dihapus.

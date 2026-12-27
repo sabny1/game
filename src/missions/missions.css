@@ -826,6 +826,8 @@
 .play:has(.ms-run) .hud .note { display: none; }
 /* A chase and a drift lead nowhere: the way to the cafe would only confuse. */
 .play:has(.ms-run[data-kind="chase"]) .sign, .play:has(.ms-run[data-kind="drift"]) .sign { display: none; }
+/* So this one takes its place, and the road ahead stays free for the courier. */
+.ms-run:is([data-kind="chase"], [data-kind="drift"]) { top: calc(16px + env(safe-area-inset-top)); }
 
 .ms-pop {
   position: absolute;
@@ -889,6 +891,7 @@
   .ms-run { top: calc(74px + env(safe-area-inset-top)); min-width: 200px; padding: 4px 14px 7px; }
   .ms-run b { font-size: 25px; }
   .ms-run p, .ms-run span { font-size: 13px; }
+  .ms-run:is([data-kind="chase"], [data-kind="drift"]) { top: calc(8px + env(safe-area-inset-top)); }
   .ms-pop { font-size: 22px; }
   /* Beside the two at the door, not in front of them. */
   .ms-root .ms-beat { left: 68%; bottom: calc(16px + env(safe-area-inset-bottom)); }

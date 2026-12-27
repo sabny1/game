@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { atCounter, inHall, inYard } from "./cafe.ts";
 import { fromDistro, inDistro, offerAt } from "./distro.ts";
+import { atMirror, stepShopping, viewOf } from "./shopping.ts";
 import { cupGeometry } from "./Kedai.tsx";
 import { stepCar } from "./car.ts";
 import { BIKE_RIG, CAR_RIG, createChase, keepClear, stepChase } from "./chase.ts";
@@ -45,16 +46,11 @@ const FINE = 0.034;
 const COUNTER_EYE = new THREE.Vector3(KEDAI.x - 3.2, 1.9, KEDAI.z - 8);
 const COUNTER_LOOK = new THREE.Vector3(KEDAI.x - 2.9, 1.78, KEDAI.z - 12);
 
-/** In the clothes shop: facing the mirror over the player, and facing the till. */
+/** A place in the clothes shop, in the world. */
 const spot3 = (x: number, y: number, z: number) => {
   const at = fromDistro(x, z);
   return new THREE.Vector3(at.x, y + CURB_HEIGHT, at.z);
 };
-const FITTING = {
-  // The panel covers the right side of wide screens and the lower part of tall ones.
-  wide: { mirror: [spot3(0.4, 1.28, -10.55), spot3(-2.05, 0.98, -10.62)], till: [spot3(3.1, 1.65, -8.1), spot3(3.1, 1.3, -11.4)] },
-  tall: { mirror: [spot3(1.0, 1.35, -9.95), spot3(-2.05, 0.3, -9.95)], till: [spot3(2.5, 1.65, -7.6), spot3(2.5, 0.4, -11.4)] },
-} as const;
 
 const NEEDLE = "#e0452b";
 const MIRROR_PIXELS = 256;
@@ -224,6 +220,7 @@ export function Rider() {
       }
     }
     const { walker: me, ride: bike, car: wheels } = live.seen;
+    if (mode === "fitting") stepShopping(Math.min(delta, 0.1));
     parts.own.walker.show(walker, mode === "walking" ? along : 1, me);
     // Pushed aside by a car, the body gives way at once but not in a single picture.
     const { shove } = parts;
@@ -247,13 +244,14 @@ export function Rider() {
     const { tall, broad } = buildOf(useWardrobe.getState().body);
     if (carried || mode === "walking" || mode === "fitting") {
       const fitting = mode === "fitting";
+      const posing = fitting && atMirror();
       const { board, sat } = live;
       const resting = carried?.into === "seat";
       if (carried && !carried.done) Object.assign(me, rootOf(carried), { lift: 0 });
-      const wants = !fitting && !sat && (board ? board.path.length > 0 : controls.gas || controls.brake || Boolean(controls.side));
+      const wants = fitting ? paceOf(walker) > 0.3 : !sat && (board ? board.path.length > 0 : controls.gas || controls.brake || Boolean(controls.side));
       stepMotion(motion, { speed: carried ? 0 : paceOf(walker), wants: wants && !carried, lift: walker.lift, rise: walker.rise, pivot: walker.pivot, coil: Boolean(walker.coil || controls.ready), boarding: carried && !carried.done ? (board?.way ?? null) : null, seated: Boolean(carried?.done), resting, social: feel.social }, dt);
       if (motion.over) feel.social = null;
-      const root = carried ? rootOf(carried) : { x: me.x, z: me.z, heading: fitting ? DISTRO.facing - Math.PI / 2 + live.fitting.turn : walker.facing };
+      const root = carried ? rootOf(carried) : { x: me.x, z: me.z, heading: posing ? DISTRO.facing - Math.PI / 2 + live.fitting.turn : walker.facing };
       const lift = carried ? 0 : me.lift;
       const [fromX, fromZ, fromLift] = [parts.last.x, parts.last.z, parts.last.y];
       const near = !carried && Math.hypot(me.x - fromX, me.z - fromZ) < 3;
@@ -261,14 +259,14 @@ export function Rider() {
       const storey = carried?.done ? 0 : walker.storey;
       const floorAt = (x: number, z: number) => groundAt({ x, z, storey });
       hands.things = [null, null];
-      const grasp = !carried && !fitting ? graspOf({ x: root.x, z: root.z, yaw: body.root.yaw }, floorAt(root.x, root.z)) : null;
+      const grasp = !carried && !posing ? graspOf({ x: root.x, z: root.z, yaw: body.root.yaw }, floorAt(root.x, root.z)) : null;
       for (let i = 1; i <= pieces; i++) {
         const t = i / pieces;
         stepBody(
           body,
           {
             x: near ? fromX + (root.x - fromX) * t : root.x, z: near ? fromZ + (root.z - fromZ) * t : root.z, lift: near ? fromLift + (lift - fromLift) * t : lift,
-            vx: carried ? 0 : walker.vx, vz: carried ? 0 : walker.vz, rise: walker.rise, wants, tall, broad, state: motion.state, since: motion.since, steady: fitting, facing: root.heading,
+            vx: carried ? 0 : walker.vx, vz: carried ? 0 : walker.vz, rise: walker.rise, wants, tall, broad, state: motion.state, since: motion.since, steady: posing, facing: root.heading,
             stage: carried?.stage ?? null,
             ...grasp,
             seated: carried?.done ? (carried.into === "car" ? live.cab.carFloor : live.cab.rideFloor) : null,
@@ -442,7 +440,7 @@ export function Rider() {
       parts.look.lookAt(camera.position, parts.goal, camera.up);
       camera.quaternion.slerp(parts.turn.setFromRotationMatrix(parts.look), cut ? 1 : ease);
     } else if (mode === "fitting") {
-      const [eye, aim] = FITTING[camera.aspect > 1 ? "wide" : "tall"][useWorld.getState().page === "racks" ? "mirror" : "till"];
+      const [eye, aim] = viewOf(camera.aspect).map((spot) => spot3(...spot)) as [THREE.Vector3, THREE.Vector3];
       const cut = camera.position.distanceTo(eye) > 6;
       camera.position.lerp(eye, cut ? 1 : ease);
       parts.look.lookAt(camera.position, aim, camera.up);

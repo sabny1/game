@@ -31,6 +31,8 @@ export interface CarSpec extends Common {
   coast: number;
   /** Grip of the front and rear tyres on dry asphalt. */
   grip: readonly [front: number, rear: number];
+  /** How hard the tyres can push or brake, 1 for the plain ones. */
+  hold?: number;
   /** Part of the weight on the front wheels, and how much of it moves for each g of braking or pulling away. */
   front: number;
   shift: number;

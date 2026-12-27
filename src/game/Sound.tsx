@@ -10,6 +10,7 @@ import { hourNow } from "./clock.ts";
 import { indoors } from "./home.ts";
 import { LANDMARKS } from "./layout.ts";
 import { calledBetween } from "./prayer.ts";
+import { hands } from "./hands.ts";
 import { talkAt } from "./recorded.ts";
 import { isMuted, openStudio, prepareStudio, type Studio } from "./sound.ts";
 import { live, useWorld, whereabouts } from "./world.ts";
@@ -37,7 +38,7 @@ const CITY_GEARS = [5, 10, 40];
 const CHORDS = [[98, 123.5, 147, 196, 247, 392], [147, 220, 293.7, 370], [82.4, 123.5, 164.8, 196, 247, 329.6], [130.8, 164.8, 196, 261.6, 329.6]] as const;
 
 function createMix(studio: Studio) {
-  const { engine, white, brown, talk, voice } = studio;
+  const { engine, white, brown, talk, hum, voice } = studio;
   // A few people at a table, and a street full of them.
   const few = voice("people", talk, { type: "lowpass", pitch: 2600 });
   const many = voice("people", talk, { type: "lowpass", pitch: 2600 });
@@ -45,6 +46,7 @@ function createMix(studio: Studio) {
   void studio.load("talk-many.mp3").then((real) => real && many.play(real));
   return {
     own: { car: engine("engine", "coupe"), bike: engine("engine", "twin") },
+    motor: voice("engine", hum, { type: "lowpass", pitch: 1200, q: 0.4 }),
     wind: voice("road", white, { type: "bandpass", pitch: 500, q: 0.4 }),
     tyres: voice("road", white, { type: "bandpass", pitch: 1150, q: 7 }),
     rubber: voice("road", white, { type: "bandpass", pitch: 760, q: 14 }),
@@ -62,6 +64,7 @@ function createMix(studio: Studio) {
     steps: 0,
     hit: 9,
     mode: "title" as string,
+    paid: false,
     chirp: 2,
     horn: 6,
     gear: 0,
@@ -129,7 +132,12 @@ export function Sound() {
       if (gear > mix.gear) mix.shift = pause;
       mix.gear = gear;
     };
-    if (driving) {
+    // The electric one has no engine: it only sings higher the faster it goes, and sighs when it slows itself down.
+    const silent = car.spec.id === "volt";
+    const turning = Math.abs(car.speed);
+    if (driving && silent) mix.motor.set(Math.min(1, turning / 5) * (0.05 + push * 0.1 + (push ? 0 : 0.035)), 0.25 + turning / 15, 0, 700 + turning * 75 + push * 900);
+    else mix.motor.set(0, 0.25, 0, 700);
+    if (driving && !silent) {
       change(car.gear, 0.11);
       const { idle, top } = ENGINES.coupe;
       // Pulling away the clutch slips, so the engine is already singing.
@@ -185,6 +193,11 @@ export function Sound() {
         studio.hit("impact", loud * 0.35, 2600 + Math.random() * 900, 0.045, { q: 0.6 });
       }
     }
+
+    // The till reads what was paid for.
+    const paid = hands.held?.what === "good" && hands.held.paid;
+    if (paid && !mix.paid) studio.tone("impact", 0.07, [1960], 0.12, { type: "square", cut: 5200 });
+    mix.paid = paid;
 
     // ---- Traffic going by ----
     const near = traffic

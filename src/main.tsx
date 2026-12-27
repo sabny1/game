@@ -27,7 +27,7 @@ addEventListener("vite:preloadError", (event) => {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Fallback>
-      <Suspense fallback={<p className="opening" role="status">Opening Mampir</p>}>
+      <Suspense fallback={<p className="opening" role="status">Opening Ngalamverse</p>}>
         <Page />
       </Suspense>
     </Fallback>

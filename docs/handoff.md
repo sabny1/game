@@ -1,4 +1,12 @@
-# Handoff, 27 Des 2026, 16:25 WIB
+# Handoff, 28 Des 2026, 03:40 WIB
+
+**Posisi sekarang:** main bareng, HP dengan chat dan telepon, kantor rumah, bengkel, fee 1%, dan toko Baselo sudah jadi. Terakhir game dibuat lebih ringan ([angka](testing.md)). Semua perubahan sejak commit 77f37af belum di-commit.
+
+**Akun developer** sudah terdaftar di kontrak Griya testnet. Kalau kontraknya dipasang ulang, daftarkan lagi dengan `node scripts/developer.mjs G...`.
+
+**Menunggu pemilik:** persetujuan [rencana berikutnya](next-plan.md), akun Cloudflare gratis lalu `cd server`, `npx wrangler login`, `npx wrangler deploy`, `node scripts/referee.mjs --deployed`, dan `VITE_ONLINE_URL` di Vercel. Juga tes di HP asli.
+
+**Langkah berikutnya:** [rencana berikutnya](next-plan.md), kalau disetujui pemilik. Perluasan peta ke barat ditunda pemilik; datanya sudah di `assets/source/osm/west.json` (tidak ikut git). Dokumen baru: [bengkel](workshop.md), [Ijen Tahap 4](ijen-stage-4.md).
 
 **Terbaru: baca [checkpoint-buring.md](checkpoint-buring.md) dulu (gedung dari foto), lalu [systems-plan.md](systems-plan.md) (rencana cuaca, kendaraan, kondisi tubuh, animasi; menunggu persetujuan). Kabin dan duduk: [checkpoint-cabin.md](checkpoint-cabin.md). Bagian di bawah ini dari 26 Des.**
 
@@ -6,6 +14,7 @@
 Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Repo git lokal sudah ada (cabang main, remote sabny1/game), siap deploy ke Vercel lewat vercel.json. Pemilik yang push.
 
 ## Baru selesai
+- **Toko Baselo** (28 Des): nama toko baru, tiga kaus karya pemilik, alur gantungan, cermin, kasir, bayar, terima kasih dengan animasinya. Toko nomor 2 di testnet. Kode jadi dan lolos tes, belum di-commit ([rincian](clothes-shop.md), [pengujian](testing.md)).
 - **Login, PIN, dan pilih karakter** dikerjakan sesi landing ([rincian dan status](login-and-characters.md)). Butuh App ID Privy dari pemilik. `dist/` belum memuat bagian ini. Model Rangga dan Nadia sudah terpasang di game.
 - **Baju khusus game**: kontrak `contracts/lemari` hidup di testnet, tombolnya di `src/ui/Fitting.tsx`, alurnya di [user-flow.md](user-flow.md). Kalau kontrak Toko dipasang ulang, jalankan juga `npm run deploy:lemari`. Halaman penjual belum bisa mengatur harganya.
 - **NFT memori**: kontrak `contracts/memori` hidup di testnet, game menyimpan dan memulihkan karakter, baju, dan tempat ([rincian](login-and-characters.md)).

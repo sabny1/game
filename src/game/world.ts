@@ -1,11 +1,14 @@
 // State shared between the 3D scene and the interface on top of it.
+import { useAccount } from "../account/account.ts";
+import { keepLeft, type Left, type Spot, takeLeft } from "./left.ts";
+import { arrival as streets } from "./tiles.ts";
 import { paysFor } from "./paying.ts";
 import { useShop } from "../shop/store.ts";
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { create } from "zustand";
 import { readMoment, setClock, startClock } from "./clock.ts";
-import { carBay, freeBay, fromCafe, inYard, orderSpot } from "./cafe.ts";
-import { type Offer, rugSpot, tillSpot } from "./distro.ts";
+import { arrival, carBay, freeBay, fromCafe, inYard, MOST_ARRIVALS, orderSpot } from "./cafe.ts";
+import type { Offer } from "./distro.ts";
 import { createBody } from "./body.ts";
 import { type Board, boardFrom, boardSeat, boardTo, boardUp, type Placed, standAt } from "./boarding.ts";
 import { bodyOf, CAR, createCar } from "./car.ts";
@@ -16,7 +19,7 @@ import { forward, KEDAI } from "./layout.ts";
 import { strikeGong } from "./gamelan.ts";
 import type { Film } from "./film.ts";
 import { stock } from "./fuel.ts";
-import { CARS } from "./vehicles.ts";
+import { carSpec } from "./car-parts.ts";
 import type { Moments } from "./moments.ts";
 import { createMotion } from "./motion.ts";
 import { type Exhibit, MUSEUM_OPEN, museumGate } from "./museum.ts";
@@ -172,7 +175,7 @@ const STILL = { steer: 0, side: 0, gas: false, brake: false, run: false, sprint:
 /** Per-frame values. Read these inside a frame loop, never while rendering. */
 export const live = {
   ride: createRide(),
-  car: createCar({ ...garageBay(), spec: CARS[stock.car] }),
+  car: createCar({ ...garageBay(), spec: carSpec(stock.car) }),
   walker: createWalker(),
   controls: { ...STILL } as Controls & Steps,
   /** What the player's body is doing, and its skeleton. */
@@ -285,8 +288,47 @@ function leaveScooter() {
   return person;
 }
 
-/** The game begins at home, with the scooter in the garage. */
-export function startOut() {
+/** After loading the page again: everything where it was. Black until the streets there have come. */
+function comeBack({ walker, car, ride }: Left) {
+  place(live.walker, walker);
+  Object.assign(live.ride, ride);
+  Object.assign(live.car, createCar({ ...car, spec: live.car.spec }));
+  if (inYard(walker)) return;
+  useWorld.setState({ travelling: true });
+  const since = performance.now();
+  const wait = setInterval(() => {
+    const waited = performance.now() - since;
+    if (waited < 700 || (!streets.here && waited < 9000)) return;
+    clearInterval(wait);
+    arrive();
+  }, 150);
+}
+
+/** Writes down where everything stands, for `comeBack`. Not in the middle of a scene, a race or a jump. */
+function rememberSpot() {
+  const { mode, away, travelling } = useWorld.getState();
+  const { walker, car, ride } = live;
+  const { address } = useAccount.getState();
+  if (!address || mode === "title" || away || travelling || live.film || live.duty || walker.storey) return;
+  const parked = mode === "riding" ? curbside(ride) : null;
+  // Whoever drives stands beside the car afterwards.
+  const beside = standAt("car", car, !free(car, standAt("car", car, false)) && free(car, standAt("car", car, true)));
+  keepLeft(address, { walker: mode === "driving" ? { ...beside, heading: car.heading } : (parked?.person ?? walker), car, ride: parked?.scooter ?? ride });
+}
+globalThis.addEventListener?.("pagehide", rememberSpot);
+// A phone may end a page in the background without another word.
+globalThis.document?.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && rememberSpot());
+
+/** Before the gate of a house of the player's own. The motorbike waits next to them, the car is where it was left. */
+const beforeGate = (gate: Spot, { car, ride }: Pick<Left, "car" | "ride">): Left => ({
+  walker: gate,
+  car,
+  ride: clearWay(gate, besideGate(gate), planWalls(), 0.4) === 1 ? besideGate(gate) : ride,
+});
+const besideGate = ({ x, z, heading }: Spot): Spot => ({ x: x + Math.cos(heading) * 2.2, z: z - Math.sin(heading) * 2.2, heading: heading + Math.PI / 2 });
+
+/** The game begins in the middle of town, on the yard of the coffee shop, where everybody comes together. Both vehicles wait there. Whoever was here before starts where they left, or at the `gate` of their own house. Or it begins at the villa, with both in the garage. */
+export function startOut(from: "town" | "villa" = "town", gate?: Spot) {
   // "?time=sun-07" opens the game at another moment.
   const moment = readMoment(new URLSearchParams(globalThis.location?.search ?? "").get("time"));
   if (moment) setClock(moment.hour, undefined, moment.day);
@@ -294,9 +336,14 @@ export function startOut() {
   const sky = SKIES.find((name) => name === new URLSearchParams(globalThis.location?.search ?? "").get("weather"));
   if (sky) Object.assign(live, { wish: { rain: null, sky }, wet: HARD[sky] });
   startClock();
-  Object.assign(live.ride, garageSpot(), { speed: 0, steer: 0 });
-  Object.assign(live.car, createCar({ ...garageBay(), spec: CARS[stock.car] }));
-  place(live.walker, startSpot(), -0.08);
+  const town = from === "town";
+  Object.assign(live.ride, town ? freeBay() : garageSpot(), { speed: 0, steer: 0 });
+  Object.assign(live.car, createCar({ ...(town ? carBay() : garageBay()), spec: carSpec(stock.car) }));
+  place(live.walker, town ? arrival(Math.floor(Math.random() * MOST_ARRIVALS)) : startSpot(), -0.08);
+  const { address } = useAccount.getState();
+  const left = town && address ? takeLeft(address) : null;
+  if (gate) comeBack(beforeGate(gate, left ?? live));
+  else if (left) comeBack(left);
   letGo();
   standUp();
   useWorld.setState({ mode: "walking", canPark: false, canMount: false });
@@ -390,21 +437,14 @@ export function goToCounter() {
   useWorld.setState({ mode: "counter" });
 }
 
-/** From a rack or the mirror to the mirror, from the till to the till. */
-export function goFitting(offer: Offer) {
-  if (useWorld.getState().mode !== "walking" || (offer.at === "till" && !paysFor("buy clothes"))) return;
+/** Off the street and into the clothes shop's panel, see goFitting in shopping.ts. */
+export function enterShop(): boolean {
+  if (useWorld.getState().mode !== "walking") return false;
   letGo();
   standUp();
-  useWorld.setState({ mode: "fitting", offer: null, ...(offer.at === "rack" ? { product: offer.rack } : {}) });
-  openPage(offer.at === "till" ? "bag" : "racks");
+  useWorld.setState({ mode: "fitting", offer: null });
+  return true;
 }
-export function openPage(page: Page) {
-  if (page === "bag" && !paysFor("buy clothes")) return;
-  live.fitting.turn = 0;
-  place(live.walker, page === "racks" ? rugSpot() : tillSpot());
-  useWorld.setState({ page });
-}
-export const leaveFitting = () => useWorld.setState({ mode: "walking" });
 
 export const leaveCounter = () => useWorld.setState({ mode: "walking" });
 

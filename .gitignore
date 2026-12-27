@@ -6,6 +6,9 @@ test_snapshots/
 .env.*
 !.env.example
 .secrets/
+.dev.vars
+.wrangler/
+server/worker-configuration.d.ts
 .config/
 *.blend1
 *.log

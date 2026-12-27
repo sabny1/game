@@ -6,8 +6,10 @@ import * as THREE from "three";
 import { formatUsdc } from "../chain/money.ts";
 import { STATUS } from "../chain/kedai.ts";
 import { useShop } from "../shop/store.ts";
-import { ACTOR_MODELS, createActorMaterial, useActorShapes } from "./actors.ts";
+import { ACTOR_MODELS, createActorMaterial, useActorShapes, withLight } from "./actors.ts";
 import { leafMaterial, useBushes } from "./foliage.ts";
+import { lightness, screen, VEHICLE_ERRORS } from "./lod.ts";
+import { quality } from "./pace.ts";
 import { createFigureMaterial, useCast } from "./people.ts";
 import { GUESTS, HALL } from "./cafe.ts";
 import { CURB_HEIGHT, KEDAI } from "./layout.ts";
@@ -197,13 +199,14 @@ function useGuests() {
     const material = createActorMaterial();
     return [...new Set(GUESTS.map(({ model }) => model))].map((model) => {
       const guests = GUESTS.filter((guest) => guest.model === model);
-      const mesh = new THREE.InstancedMesh(shapes[model]!, material, guests.length);
+      const pair = withLight(shapes, [model]);
+      const mesh = new THREE.InstancedMesh(pair[0], material, guests.length);
       guests.forEach(({ x, z, heading, colour, bike }, i) => {
         mesh.setMatrixAt(i, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, heading, bike ? 0.13 : 0, "YXZ")).setPosition(x, CURB_HEIGHT + 0.02, z));
         mesh.setColorAt(i, new THREE.Color(colour));
       });
       mesh.castShadow = mesh.receiveShadow = true;
-      return mesh;
+      return { mesh, pair, stands: guests };
     });
   }, [shapes]);
 }
@@ -269,7 +272,11 @@ export function Kedai() {
     if (whole.current) whole.current.visible = away < 400;
     // Cups and chairs are too small to see from down the street.
     things.contents.visible = plants.visible = away < 55;
-    for (const mesh of guests) mesh.visible = away < 140;
+    for (const { mesh, pair, stands } of guests) {
+      mesh.visible = away < 140 * Math.max(0.6, quality.reach);
+      const gap = Math.min(...stands.map(({ x, z }) => Math.hypot(camera.position.x - x, camera.position.z - z)));
+      mesh.geometry = pair[lightness(VEHICLE_ERRORS, gap - 1.5, screen.dots)]!;
+    }
     const status = useShop.getState().order?.status;
     const t = clock.elapsedTime;
     const brewing = status === STATUS.Accepted;
@@ -288,7 +295,7 @@ export function Kedai() {
 
   return (
     <>
-      {guests.map((mesh) => (
+      {guests.map(({ mesh }) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       <group ref={whole} position={[KEDAI.x, CURB_HEIGHT, KEDAI.z]}>

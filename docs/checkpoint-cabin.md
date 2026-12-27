@@ -1,3 +1,5 @@
+> **28 Des 2026:** nomor 2 dan 4 di bagian Masih kurang sudah dikerjakan. Posisi terbaru ada di [handoff.md](handoff.md).
+
 # Checkpoint: kabin mobil, naik turun, dan duduk (26 Des 2026)
 
 ## Posisi terakhir (malam, build kedua)

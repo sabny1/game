@@ -1,7 +1,10 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { ACTOR_MODELS, createActorMaterial, together, useActorShapes } from "./actors.ts";
+import { ACTOR_MODELS, createActorMaterial, type Pair, together, useActorShapes, withLight } from "./actors.ts";
+import { lightness, screen, VEHICLE_ERRORS } from "./lod.ts";
+import { quality } from "./pace.ts";
+import { sendFirst } from "./shapes.ts";
 import { inYard } from "./cafe.ts";
 import { bodyOf, CAR } from "./car.ts";
 import type { Obstacle } from "./ride.ts";
@@ -15,8 +18,12 @@ const FAR = 210;
 /** One vehicle for about this many metres of route. */
 const SPACING = isLowPower ? 400 : 165;
 
+/** On a coarse picture the lighter copy looks the same from this many metres. Nobody drives closer. */
+const CLOSE = 4.2;
+
 /** Two instanced meshes, one detailed and one light, filled again every frame. */
-export function createHerd(near: THREE.BufferGeometry, far: THREE.BufferGeometry, material: THREE.Material, most: number, rolling = false) {
+export function createHerd(full: THREE.BufferGeometry | Pair, far: THREE.BufferGeometry, material: THREE.Material, most: number, rolling = false) {
+  const [near, light] = Array.isArray(full) ? (full as unknown as Pair) : [full as THREE.BufferGeometry, null];
   const make = (geometry: THREE.BufferGeometry, shadow: boolean) => {
     const mesh = new THREE.InstancedMesh(geometry, material, most);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -29,6 +36,7 @@ export function createHerd(near: THREE.BufferGeometry, far: THREE.BufferGeometry
   };
   // The light version casts everyone's shadow; the difference cannot be seen.
   const meshes = [make(near, true), make(far, true)] as const;
+  if (rolling && light) light.setAttribute("roll", near.getAttribute("roll"));
   return {
     meshes,
     begin: () => meshes.forEach((mesh) => (mesh.count = 0)),
@@ -40,10 +48,11 @@ export function createHerd(near: THREE.BufferGeometry, far: THREE.BufferGeometry
       mesh.count++;
     },
     end: () =>
-      meshes.forEach((mesh) => {
+      meshes.forEach((mesh, i) => {
         mesh.visible = mesh.count > 0;
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.instanceColor!.needsUpdate = true;
+        if (!mesh.visible) return;
+        if (light && i === 0) mesh.geometry = lightness(VEHICLE_ERRORS, CLOSE, screen.dots) ? light : near;
+        sendFirst(mesh);
         if (rolling) (mesh.geometry.getAttribute("roll") as THREE.InstancedBufferAttribute).needsUpdate = true;
       }),
   };
@@ -62,11 +71,9 @@ export function Traffic() {
   const herds = useMemo(() => {
     const material = createActorMaterial();
     return MODELS.map(({ name, riders = [] }, i) => {
-      const whole = (step: string) => {
-        const parts = [name, ...riders.map((rider) => `rider-${rider}`)].map((part) => shapes[part + step]!);
-        return parts.length > 1 ? together(...parts) : parts[0]!.clone();
-      };
-      return createHerd(whole(""), whole("-far"), material, Math.max(1, cars.filter((c) => c.model === i).length), true);
+      const parts = [name, ...riders.map((rider) => `rider-${rider}`)];
+      const far = parts.map((part) => shapes[`${part}-far`]!);
+      return createHerd(withLight(shapes, parts, (shape) => (parts.length > 1 ? shape : shape.clone())), far.length > 1 ? together(...far) : far[0]!.clone(), material, Math.max(1, cars.filter((c) => c.model === i).length), true);
     });
   }, [shapes, cars]);
   useMemo(() => {
@@ -105,7 +112,7 @@ export function Traffic() {
       const away = Math.hypot(body.x - camera.position.x, body.z - camera.position.z);
       if (away > FAR) return;
       matrix.makeRotationFromEuler(euler.set(0, body.heading, lean, "YXZ")).setPosition(body.x, 0, body.z);
-      herds[model]!.add(matrix, colours[index]!, away < NEAR, distance);
+      herds[model]!.add(matrix, colours[index]!, away < NEAR * Math.max(0.6, quality.reach), distance);
     });
     for (const herd of herds) herd.end();
   });

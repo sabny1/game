@@ -47,13 +47,16 @@ const courierNow = () => (play.now?.kind === "chase" ? play.now.chase.runner : (
 /** Something to look out for above the courier's head. */
 function Marker() {
   const cone = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const runner = play.now?.kind === "chase" ? play.now.chase.runner : null;
     if (!cone.current) return;
     cone.current.visible = runner !== null;
     if (!runner) return;
     const { x, z } = placeRunner(chaseTrack(), runner);
-    cone.current.position.set(x, 2.9 + (prefersStill ? 0 : Math.sin(clock.elapsedTime * 4) * 0.12), z);
+    // Far away it grows, or nobody would find him, but stays low enough not to hide behind the sign.
+    const size = Math.max(1, Math.min(7, Math.hypot(camera.position.x - x, camera.position.z - z) / 15));
+    cone.current.scale.setScalar(size);
+    cone.current.position.set(x, 2.1 + size * (0.3 + (prefersStill ? 0 : Math.sin(clock.elapsedTime * 4) * 0.08)), z);
   });
   return (
     <mesh ref={cone} rotation-x={Math.PI} renderOrder={3}>
