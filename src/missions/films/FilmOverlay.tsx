@@ -12,6 +12,7 @@ export function FilmOverlay() {
   const active = useFilms((s) => s.active);
   const subtitle = useFilms((s) => s.subtitle);
   const skipProgress = useFilms((s) => s.skipProgress);
+  const dark = useFilms((s) => s.dark);
   const holdRef = useRef<{ holding: boolean; startedAt: number; raf: number }>({
     holding: false,
     startedAt: 0,
@@ -105,6 +106,7 @@ export function FilmOverlay() {
 
   return (
     <div className="ms-film" aria-live="polite">
+      <div className="ms-film-dark" data-on={dark || undefined} aria-hidden="true" />
       {/* Thin letterbox bars — top bar stays narrow on left/center so top-right wallet stays clear */}
       <div className="ms-film-bar ms-film-bar-top" aria-hidden="true" />
       <div className="ms-film-bar ms-film-bar-bottom" aria-hidden="true" />
@@ -124,14 +126,14 @@ export function FilmOverlay() {
 
       {/* Natural English conversation subtitles (speaker above, max 2 lines) */}
       {subtitle && (
-        <div className={`ms-film-sub ${def.interactive === "choose-style" ? "ms-film-sub-raised" : ""}`}>
+        <div className={`ms-film-sub ${def.choices ? "ms-film-sub-raised" : ""}`}>
           <div className="ms-film-speaker">{subtitle.speaker}</div>
           <p className="ms-film-line">{subtitle.text}</p>
         </div>
       )}
 
       {/* Scene 4 interactive direction picker: hovering/selecting moves camera between the 3 mechanics */}
-      {def.interactive === "choose-style" && (
+      {def.choices && (
         <div className="ms-film-picker" role="group" aria-label="Choose workshop direction">
           {WORKSHOP_STYLES.map((st) => {
             const focused = active.interactiveChoice === st.id;

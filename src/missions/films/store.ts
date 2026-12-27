@@ -3,7 +3,6 @@
 import { create } from "zustand";
 import { endFilm } from "../../game/film.ts";
 import { live, useWorld } from "../../game/world.ts";
-import { setWorkshop } from "../../workshop/state.ts";
 import type { WorkshopStyle } from "../quests.ts";
 import { useMissions } from "../store.ts";
 import { FILMS, type FilmId, fromFilmOrigin } from "./catalog.ts";
@@ -21,11 +20,13 @@ interface FilmStore {
   active: ActiveFilmSession | null;
   subtitle: { speaker: string; text: string } | null;
   skipProgress: number;
+  /** Black, until the scene is ready. */
+  dark: boolean;
 
   /**
    * Launches a cutscene if the player is on foot and not in menus/map.
    * NEVER marks an unwatched scene as watched when the player arrives in a vehicle:
-   * - If `requireFoot` is true (default for story scenes 1–5): asks the player to step off
+   * - If `requireFoot` is true (default for story scenes): asks the player to step off
    *   their vehicle first and postpones the scene without losing it.
    * - If `requireFoot` is false (e.g. motorbike delivery intro 6a): lets the interaction continue
    *   without marking the scene watched, so it still plays the first time they walk up.
@@ -42,9 +43,19 @@ interface FilmStore {
   ): boolean;
   setSubtitle(sub: { speaker: string; text: string } | null): void;
   setSkipProgress(p: number): void;
+  setDark(dark: boolean): void;
   setInteractiveChoice(style: WorkshopStyle): void;
   confirmInteractiveStyle(style: WorkshopStyle): void;
   finish(skipped?: boolean): void;
+}
+
+/** The player is where the scene left them, watched or skipped. */
+function standAfter(id: FilmId) {
+  const { after, origin } = FILMS[id];
+  if (!after) return;
+  const at = fromFilmOrigin(origin, after[0], after[1]);
+  const facing = origin.facing + after[2];
+  Object.assign(live.walker, { ...at, vx: 0, vz: 0, heading: facing, facing });
 }
 
 let completedSession: ActiveFilmSession | null = null;
@@ -53,6 +64,7 @@ export const useFilms = create<FilmStore>((set, get) => ({
   active: null,
   subtitle: null,
   skipProgress: 0,
+  dark: false,
 
   play: (id, opts = {}) => {
     const { replay = false, requireFoot = true, chosenStyle = null, onComplete, onPickStyle } = opts;
@@ -98,7 +110,7 @@ export const useFilms = create<FilmStore>((set, get) => ({
       onPickStyle,
     };
     completedSession = null;
-    set({ active: session, subtitle: null, skipProgress: 0 });
+    set({ active: session, subtitle: null, skipProgress: 0, dark: true });
     return true;
   },
 
@@ -107,6 +119,8 @@ export const useFilms = create<FilmStore>((set, get) => ({
     if (cur?.speaker === subtitle?.speaker && cur?.text === subtitle?.text) return;
     set({ subtitle });
   },
+
+  setDark: (dark) => set({ dark }),
 
   setSkipProgress: (skipProgress) => {
     const clamped = Math.max(0, Math.min(1, skipProgress));
@@ -125,16 +139,10 @@ export const useFilms = create<FilmStore>((set, get) => ({
     if (!cur || completedSession === cur) return;
     completedSession = cur;
 
-    const def = FILMS[cur.id];
-    if (def.player) {
-      const worldEnd = fromFilmOrigin(def.origin, def.player.endX, def.player.endZ);
-      live.walker.x = worldEnd.x;
-      live.walker.z = worldEnd.z;
-      live.walker.heading = def.origin.facing + def.player.endYaw;
-    }
+    standAfter(cur.id);
     endFilm();
     useMissions.getState().watchFilm(cur.id);
-    set({ active: null, subtitle: null, skipProgress: 0 });
+    set({ active: null, subtitle: null, skipProgress: 0, dark: false });
     cur.onPickStyle?.(style);
   },
 
@@ -145,26 +153,11 @@ export const useFilms = create<FilmStore>((set, get) => ({
       return;
     }
     completedSession = cur;
-
-    const def = FILMS[cur.id];
-    // Ensure final player position matches live.walker with zero jump
-    if (def.player) {
-      const worldEnd = fromFilmOrigin(def.origin, def.player.endX, def.player.endZ);
-      live.walker.x = worldEnd.x;
-      live.walker.z = worldEnd.z;
-      live.walker.heading = def.origin.facing + def.player.endYaw;
-    }
-
-    // Ensure Scene 5 leaves the workshop in its final reopened state even if skipped at 0.1s
+    standAfter(cur.id);
     const ms = useMissions.getState();
-    if (cur.id === "scene-5-reopen") {
-      const finalStyle = cur.chosenStyle ?? ms.state.main.style ?? "restore";
-      setWorkshop({ open: [1, 1], look: "after", style: finalStyle });
-    }
-
     endFilm();
     ms.watchFilm(cur.id);
-    set({ active: null, subtitle: null, skipProgress: 0 });
+    set({ active: null, subtitle: null, skipProgress: 0, dark: false });
     cur.onComplete?.();
   },
 }));

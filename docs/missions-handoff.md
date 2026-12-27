@@ -1,5 +1,7 @@
 # Missions Handoff
 
+> **Catatan 27 Des 2026:** misi dan adegan sudah dirombak. Posisi terakhir ada di [missions-rework.md](missions-rework.md). Isi di bawah ini tentang versi lama.
+
 Diperbarui: 26 Desember 2026 (21.27 WIB).
 
 ## Posisi Terakhir

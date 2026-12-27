@@ -2,6 +2,7 @@
 // money that never touches Stellar. The model comes from scripts/blender/station.py. Each
 // stands on a lot that is empty on the map. Plain data and maths.
 import plan from "./station.json" with { type: "json" };
+import { onApron } from "../workshop/place.ts";
 import type { Obstacle } from "./ride.ts";
 import type { Point } from "./layout.ts";
 import type { Tank } from "./vehicles.ts";
@@ -39,7 +40,7 @@ export const STATION_PLOTS: Point[][] = STATIONS.map((s) => {
 
 /** On the pavement where cars drive in and out: no trees, lamps or poles there. */
 export const atEntrance = (p: Point) =>
-  STATIONS.some((s) => {
+  onApron(p, 0.8) || STATIONS.some((s) => {
     if (Math.abs(s.x - p.x) > 22 || Math.abs(s.z - p.z) > 22) return false;
     const [{ x, z }, { w, d }] = [toStation(s, p), LOT[s.kind]];
     return Math.abs(x) < w + 0.6 && z > d - 3.2 && z < d + 3;

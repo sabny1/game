@@ -211,6 +211,8 @@ export const live = {
   strips: [] as Obstacle[],
   blocks: [] as Obstacle[],
   detours: [] as Obstacle[],
+  /** Streets stay free of road works and other small events, for a race. */
+  clear: false,
   /** What stands in the street for a while and stops the player: carts, road works, market stalls. */
   solids: [] as Obstacle[],
   /** What the missions have put down for good: nobody walks or drives through it. */

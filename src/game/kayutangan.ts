@@ -132,9 +132,9 @@ export function planKayutangan(blocked: (x: number, z: number, room: number) => 
         // A menu board and a round lamp before a shop that is open, and people about.
         if (extra % 4 === 3) {
           const p = spot(d0 - 2.4, 3.75);
-          if (!blocked(p.x, p.z, 0.35)) put("chalkboard", { x: p.x, z: p.z, facing: p.heading + (random() < 0.5 ? 0.2 : Math.PI - 0.2) });
+          if (!blocked(p.x, p.z, 0.35) && roadDistance(p.x, p.z) > 0.3) put("chalkboard", { x: p.x, z: p.z, facing: p.heading + (random() < 0.5 ? 0.2 : Math.PI - 0.2) });
           const q = spot(d0 + 3.2, 3.9);
-          if (!blocked(q.x, q.z, 0.3)) put("globe", { x: q.x, z: q.z, facing });
+          if (!blocked(q.x, q.z, 0.3) && roadDistance(q.x, q.z) > 0.3) put("globe", { x: q.x, z: q.z, facing });
         }
         if (extra % 3 === 0) {
           const p = spot(d0 + 3.8, 2.1);

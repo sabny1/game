@@ -7,17 +7,16 @@ import { contains, planTown, roadDistance } from "../src/game/layout.ts";
 import { inPark } from "../src/game/parks.ts";
 import {
   cancelDelivery,
-  cancelTestDrive,
   chooseWorkshopStyle,
   collectPart,
   completeDelivery,
-  completePartSubstep,
   createInitialState,
   deliverThermos,
   getActiveObjective,
-  gradeTestDrive,
   LANDMARK_BIT_BASE,
   loadProgress,
+  loseRace,
+  lossesOf,
   markFilmWatched,
   meetWorkshop,
   mergeMemoryBits,
@@ -25,10 +24,9 @@ import {
   missionSummary,
   newMemoryBits,
   parseSave,
-  passTestDriveCheckpoint,
+  perksOf,
   pickupThermos,
   recordDeliveryHit,
-  recordDriveHit,
   recordLandmarkPhoto,
   recordThermosBump,
   resetProgress,
@@ -36,11 +34,11 @@ import {
   saveProgress,
   startDelivery,
   startNeighborErrand,
-  startTestDrive,
   stateToMemoryBits,
   STORAGE_KEY,
   syncCoffeeOrder,
   type StorageLike,
+  winRace,
 } from "../src/missions/engine.ts";
 import { pushOut } from "../src/game/ride.ts";
 import { toObstacles } from "../src/workshop/place.ts";
@@ -53,7 +51,6 @@ import {
   NEIGHBOR_PICKUP_SPOT,
   PHOTO_GUIDE_SPOT,
   SPARE_PARTS,
-  TEST_DRIVE_CHECKPOINTS,
   WORKSHOP_SITE,
 } from "../src/missions/quests.ts";
 
@@ -112,21 +109,19 @@ describe("mission engine: main questline without shopping", () => {
     expect(loadProgress(store, STORAGE_KEY).main.stage).toBe("parts");
 
     // 2. Collect 3 parts in arbitrary order (harness -> manifold -> coilovers), verify idempotency
-    s = completePartSubstep(s, "harness");
-    expect(s.main.partSubsteps.harness).toBe(true);
     s = collectPart(s, "harness");
     expect(s.main.stage).toBe("parts");
     expect(collectPart(s, "harness")).toBe(s);
 
-    s = collectPart(s, "manifold", "reopen");
-    expect(s.main.partChoices.manifold).toBe("reopen");
+    s = collectPart(s, "manifold", true);
+    expect(perksOf(s)).toEqual({ headStart: true, shortcut: false, lights: false });
     expect(s.main.stage).toBe("parts");
 
     saveProgress(s, store, STORAGE_KEY);
     s = loadProgress(store, STORAGE_KEY);
     expect(missionSummary(s).partsFound).toBe(2);
 
-    s = collectPart(s, "coilovers", "local");
+    s = collectPart(s, "coilovers");
     expect(s.main.stage).toBe("coffee");
     expect(missionSummary(s).partsFound).toBe(3);
 
@@ -146,17 +141,18 @@ describe("mission engine: main questline without shopping", () => {
     expect(s.main.stage).toBe("test-drive");
     expect(s.main.coffeeMethod).toBe("neighbor");
 
-    // 4. Test drive loop (smooth run -> Grade S)
-    s = startTestDrive(s, 100);
-    expect(s.main.testDrive.active).toBe(true);
-    expect(passTestDriveCheckpoint(s, 2, 110)).toBe(s);
-
-    for (let i = 0; i < TEST_DRIVE_CHECKPOINTS.length; i++) {
-      s = passTestDriveCheckpoint(s, i, 100 + (i + 1) * 30);
-    }
+    // 4. The race: losing changes nothing but the next try, winning moves on
+    s = loseRace(s);
+    expect(s.main.stage).toBe("test-drive");
+    expect(stateToMemoryBits(s) & (1 << MISSION_BITS.testDrive)).toBe(0);
+    saveProgress(s, store, STORAGE_KEY);
+    s = loadProgress(store, STORAGE_KEY);
+    expect(lossesOf(s)).toBe(1);
+    expect(perksOf(s).headStart).toBe(true);
+    s = winRace(s, 81.26, "A");
     expect(s.main.stage).toBe("choose");
-    expect(s.main.bestDriveGrade).toBe("S");
-    expect(s.main.bestDriveSeconds).toBe(TEST_DRIVE_CHECKPOINTS.length * 30);
+    expect(s.main.bestDriveGrade).toBe("A");
+    expect(s.main.bestDriveSeconds).toBe(81.3);
 
     saveProgress(s, store, STORAGE_KEY);
     s = loadProgress(store, STORAGE_KEY);
@@ -193,31 +189,27 @@ describe("mission engine: main questline without shopping", () => {
     expect(done.main.coffeeMethod).toBe("kedai");
   });
 
-  it("grades test drive fairly on time & damage and allows safe cancel / replay", () => {
-    expect(gradeTestDrive(150, 0)).toBe("S");
-    expect(gradeTestDrive(260, 0.4)).toBe("A");
-    expect(gradeTestDrive(360, 1.2)).toBe("B");
-    expect(gradeTestDrive(500, 2.5)).toBe("C");
+  it("keeps the best race, and lets nobody race before it is time", () => {
+    const early = meetWorkshop(createInitialState());
+    expect(winRace(early, 70, "S")).toBe(early);
+    expect(loseRace(early)).toBe(early);
+    let s = syncCoffeeOrder(collectPart(collectPart(collectPart(early, "manifold"), "coilovers"), "harness"), STATUS.Completed);
+    s = winRace(s, 90, "A");
+    s = winRace(s, 85, "B");
+    expect([s.main.bestDriveGrade, s.main.bestDriveSeconds]).toEqual(["A", 90]);
+    s = winRace(s, 88, "A");
+    expect(s.main.bestDriveSeconds).toBe(88);
+    s = winRace(s, 100, "S");
+    expect([s.main.bestDriveGrade, s.main.bestDriveSeconds]).toEqual(["S", 100]);
+  });
 
-    let s = syncCoffeeOrder(
-      collectPart(collectPart(collectPart(meetWorkshop(createInitialState()), "manifold"), "coilovers"), "harness"),
-      STATUS.Completed,
-    );
-    s = startTestDrive(s, 10);
-    s = recordDriveHit(s, 0.8);
-    s = cancelTestDrive(s);
-    expect(s.main.testDrive.active).toBe(false);
-    expect(s.main.stage).toBe("test-drive");
-
-    s = startTestDrive(s, 10);
-    s = recordDriveHit(s, 0.6);
-    s = recordDriveHit(s, 0.5);
-    for (let i = 0; i < TEST_DRIVE_CHECKPOINTS.length; i++) s = passTestDriveCheckpoint(s, i, 200);
-    expect(s.main.bestDriveGrade).toBe("B");
-
-    s = startTestDrive(s, 300);
-    for (let i = 0; i < TEST_DRIVE_CHECKPOINTS.length; i++) s = passTestDriveCheckpoint(s, i, 450);
-    expect(s.main.bestDriveGrade).toBe("S");
+  it("reads broken favours and losses as none", () => {
+    const s = parseSave({ version: SAVE_VERSION, main: { stage: "test-drive" }, extra: { perks: { headStart: "yes", lights: true }, losses: -4 } });
+    expect(perksOf(s)).toEqual({ headStart: false, shortcut: false, lights: true });
+    expect(lossesOf(s)).toBe(0);
+    expect(perksOf(parseSave({ version: SAVE_VERSION, extra: { perks: null, losses: "many" } }))).toEqual({ headStart: false, shortcut: false, lights: false });
+    // Saves from before the race had a test drive in them.
+    expect(parseSave({ version: SAVE_VERSION, main: { stage: "test-drive", testDrive: { active: true, nextCheckpoint: 3 } } }).main.stage).toBe("test-drive");
   });
 
   it("supports all three distinct workshop styles", () => {
@@ -225,8 +217,7 @@ describe("mission engine: main questline without shopping", () => {
       collectPart(collectPart(collectPart(meetWorkshop(createInitialState()), "manifold"), "coilovers"), "harness"),
       STATUS.Completed,
     );
-    base = startTestDrive(base, 0);
-    for (let i = 0; i < TEST_DRIVE_CHECKPOINTS.length; i++) base = passTestDriveCheckpoint(base, i, 120);
+    base = winRace(base, 80, "S");
 
     for (const style of ["race", "restore", "daily"] as const) {
       const done = chooseWorkshopStyle(base, style);
@@ -274,8 +265,7 @@ describe("mission engine: Memory NFT bitmask (0..18) & accountSlot isolation", (
     const step2b = collectPart(step2a, "harness");
     const step3 = collectPart(step2b, "coilovers");
     const step4 = syncCoffeeOrder(step3, STATUS.Completed);
-    let step5 = startTestDrive(step4, 0);
-    for (let i = 0; i < TEST_DRIVE_CHECKPOINTS.length; i++) step5 = passTestDriveCheckpoint(step5, i, 120);
+    const step5 = winRace(step4, 80, "S");
     const step6Race = chooseWorkshopStyle(step5, "race");
     const step6Restore = chooseWorkshopStyle(step5, "restore");
     const step6Daily = chooseWorkshopStyle(step5, "daily");
@@ -543,12 +533,6 @@ describe("mission map coordinates: valid on Malang layout", () => {
     for (const d of DELIVERY_STOPS) {
       expect(roadDistance(d.spot.x, d.spot.z)).toBeGreaterThan(1.0);
       expect(town.solid(d.spot.x, d.spot.z, 1.0)).toBe(false);
-    }
-  });
-
-  it("places every test-drive checkpoint on main road asphalt", () => {
-    for (const cp of TEST_DRIVE_CHECKPOINTS) {
-      expect(roadDistance(cp.x, cp.z)).toBeLessThan(-1.5);
     }
   });
 

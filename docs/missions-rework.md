@@ -3,61 +3,51 @@
 Status: **DISETUJUI pemilik 27 Des 2026, sedang dibangun.** Belum digabung ke `src/missions`; lihat checkpoint di bawah.
 Batas waktu: fitur dibekukan 28 Des 20.00 WIB.
 
-## Checkpoint 27 Des 2026, sekitar 17.55 WIB
-Semua masih di salinan kerja, belum digabung ke folder utama. Cadangan: `assets/build/missions/wip-2026-12-27.tar.gz`.
+## Checkpoint 27 Des 2026, malam: misi baru sudah di folder utama
 
-- **Adegan 1** disetujui pemilik. Suara rolling door dipasang. Tidak direkam lagi, dan pemilik minta tidak dikirimi video preview.
-- **Adegan 2, garis start, finish, pilih arah, malam, antar pesanan, dan foto** disusun ulang: wajah yang bicara menghadap kamera, telapak menempel di bodi mobil, waktu mengikuti panjang suara. Baru dicek lewat gambar diam. Belum dinilai pemilik.
-- **Suara dialog** 23 kalimat sudah berupa file (`public/missions/voices/*.mp3`, 653 KB, dibuat dengan Kokoro di PC ini). Bibir mengikuti jam speaker. Diukur di game pada adegan 2 dan malam: beda tengahnya 8 sampai 11 milidetik, paling besar 0,3 detik saat gambar tersendat di awal.
-- **Layar gelap sebelum adegan** turun dari sekitar 30 detik menjadi 6,8 detik pada browser yang masih kosong (RTX 3050), dan di bawah 1 detik kalau game sudah pernah dibuka. Penyebabnya lampu baru yang membuat semua material kota disusun ulang. Lampu adegan sekarang hanya menerangi orangnya (`films/lamp.ts`). Jangan menambah `PointLight`.
-- **Bengkel pindah** atas permintaan pemilik: mundur, jauh dari lampu merah, dan ada halaman parkir yang menyatu dengan jalan. Usulan ke agent game: `SITE = { x: 186.8, z: 934.5, facing: 0.868 }`, sekitar 49 m dari garis henti (sekarang sekitar 9 m), halaman sekitar 13 m. Menunggu agent game.
-- **Setelah bengkel pindah:** ganti `WORKSHOP_SITE` dan `WORKSHOP_MEET_SPOT` di `quests.ts`, isi `STREET` di `films/catalog.ts` (perkiraan 7,7), lalu cek ulang semua adegan bengkel.
-- **Tes:** 43 tes misi lulus. `missions-film.test.ts` dan `Panel.tsx` masih versi lama dan belum cocok.
-- **Ukuran HP landscape (844x390)** dilihat untuk adegan 1 dan 2 lewat browser PC: aman.
-- **Belum dicek:** Intel UHD, HP asli, adegan lain di ukuran HP, dan alur misi utuh.
+Belum di-commit. Commit dan push tetap oleh pemilik.
 
-### Lanjut dari sini (disimpan 27 Des, token pemilik hampir habis)
-1. **Buka salinan kerja.** Kalau folder sementara hilang, bongkar `assets/build/missions/wip-2026-12-27.tar.gz`: isinya `src/missions`, `tests`, `public/missions` (suara), dan `tools` (skrip foto, suara, server). Kode baru belum ada di folder utama.
-2. **Bengkel.** Lihat `SITE` di `src/workshop/place.ts`. Masih `218.6, 908.5` berarti belum dipindah agent game. Permintaan pemilik: mundur, jauh dari lampu merah, parkiran aspal menyatu dengan jalan, tanpa pohon. Pohon yang harus hilang, lokal dari SITE baru: `(3.7, 9.4)` dan `(-8.5, 13.7)`. Kalau sudah pindah, ubah `WORKSHOP_SITE` dan `WORKSHOP_MEET_SPOT` di `quests.ts`, isi `STREET`, lalu cek mobil bisa parkir.
-   - **Kesepakatan dengan agent game (27 Des malam):** agent game mengerjakan semuanya (`place.ts`, layout, halaman aspal, bake), belum mulai karena token habis. SITE rencana `186.8, 934.5, 0.868`, plot lokal z sampai 14.3, belum dicocokkan ke peta.
-   - Jangan ubah `WORKSHOP_SITE` dan `WORKSHOP_MEET_SPOT` di folder utama sebelum agent game mengabari bake selesai.
-   - Jangan gabungkan misi baru ke folder utama sebelum pemilik selesai push build sekarang. Setelah digabung, kabari agent game.
-3. **Mesin misi.** Ubah `figures.tsx`, `Panel.tsx`, `engine.ts`, `store.ts`, `quests.ts` ke versi baru, buat `RunWorld.tsx` dan `RunHud.tsx`, lalu sesuaikan `missions-engine.test.ts` dan `missions-film.test.ts`. Setelah adegan 1 pintu bengkel jangan menutup lagi (`WorkshopSiteVisual`).
-4. **Misi, berurutan:** balapan malam lawan Galang, kejar kurir (Sari), drift (Budi), antar barang rapuh (Lilis), lalu pintu macet dan pilih arah. Kalau sempat: konvoi, teka-teki, meter tumpah.
-5. **Misi nyetir:** `live.duty = true` saat mulai, `false` saat selesai atau batal, supaya bensin tidak habis (permintaan agent game).
-6. **Gabung:** salin hanya file misi, termasuk `public/missions/sounds` dan `voices`. Cek `npx tsc --noEmit`, semua tes, browser desktop dan HP. Jangan menjalankan `npm run build` bersamaan dengan agent game. Kabari agent game dan landing.
+### Alur yang bisa dimainkan
+| Babak | Yang dimainkan | Berhasil jika | Bonus untuk balapan |
+|---|---|---|---|
+| 1. Pintu macet | Tarik pas lingkaran menutup (G atau tombol Pull) | 5 tarikan pas | |
+| 2a. Mbak Sari | Kejar kurir motor yang salah bawa kotak | Terus menempel sampai penuh | Mulai 2 detik lebih dulu kalau di bawah 75 detik |
+| 2b. Budi | Drift 60 detik, hanya dengan mobil | 3000 poin | Jalan pintas Jl. Arjuno kalau 4500 poin |
+| 2c. Tante Lilis | Antar kabel yang gampang rusak, melawan waktu | Sampai di halaman bengkel | Lampu di tikungan kalau kabel masih 70% |
+| 3. Kopi | Pesan di Kedai Mampir atau bantu Bu Ratna, tanpa wajib belanja | | |
+| 4. Malam Roda Teduh | Balapan satu putaran lawan Galang, sekitar 1,9 km | Finis duluan. Boleh diulang terus, dan makin mudah tiap kalah | |
+| 5. Pilih arah bengkel | Tiga pilihan, lalu pembukaan malam | | |
+| Sampingan | Antar pesanan dengan waktu, foto sembilan tempat | | |
 
-Batas: feature freeze 28 Des 20:00 WIB, target submit 29 Des 20:00.
+### Letak kode
+- `src/missions/run.ts` dan `track.ts`: aturan dan jalur, tanpa React.
+- `src/missions/play.ts`: misi yang sedang dimainkan. Tidak ada yang disimpan dari sini.
+- `RunWorld.tsx` dan `RunHud.tsx`: lawan, kurir, panah, palang, papan skor, dan kartu hasil.
+- `films/`: adegan. Semua dialog bersuara (`public/missions/voices`).
+- Lokasi ikut `SITE` di `src/workshop/place.ts`. Jarak ke jalan (`STREET`) dihitung sendiri.
+- Garis start di depan bengkel, garis finis (`FINISH`) di ujung Jl. Kawi.
 
-## Checkpoint 27 Des 2026, sekitar 17.05 WIB
-Permintaan tambahan pemilik: semua dialog bersuara, gerakan halus seperti manusia, dan cahaya, postur, serta cara tiap karakter menyampaikan pesan harus bagus. Tangan versi pertama dinilai seperti robot, jadi dirombak. Video v1: cara membuka kain, lipatan lengan, dan suara dinilai jelek; kain dan lengan sudah dirombak di v2. Di v2 pintu sudah terbuka sebelum diangkat dan tangan menembus pintu; keduanya dirombak di v3 (`assets/build/missions/review/adegan-1-v3.mp4`), bersama suara baru. Di v3 baju masih sobek saat lengan diangkat dan tangan masih masuk ke gulungan kain; keduanya dirombak di v4 (`adegan-1-v4.mp4`).
+### Sudah dicek
+- `tsc` bersih dan semua tes misi lulus, termasuk `missions-play.test.ts` yang memainkan tiap misi dengan fisika mobil asli.
+- Di browser, dengan supir otomatis: pintu, kejar kurir, kabel, satu putaran balapan penuh, menang, kalah, kopi, pilih arah, dan antar pesanan.
+- Drift di browser hanya dilihat sebentar. Menangnya dibuktikan lewat tes.
+- Semua adegan dilihat lewat gambar diam. Adegan bengkel dilihat di lokasi baru.
+- Ukuran HP mendatar 844x390 dengan mode sentuh, hanya emulasi.
+- Suara: di adegan 1, suara pintu dan tiga kalimat pertama terdengar di game setelah klik asli. Suara di adegan lain belum didengarkan ulang di folder utama.
+- Waktu per gambar di Intel UHD (headless Edge, malam, titik tengah / 1% terburuk): 17,2 / 41,1 ms tanpa balapan dan 18,0 / 43,9 ms saat balapan. Di kartu RTX saat balapan: 11,6 / 31,0 ms.
+- Tes lain di repo: dijalankan pukul 21.52 WIB, empat tes peta kota gagal (`furniture`, `movement` dua, `places`). Diulang sekitar 22.20 WIB setelah peta diperbarui agent game, ketiga file itu lulus.
 
-**Tempat kerja:** salinan bersih di folder sementara; cadangannya di `assets/build/missions/wip-2026-12-27.tar.gz` (tidak masuk git). Isi `src/` dan `tests/` di situ yang nanti digabung; `tools/` cuma alat uji dan perekam.
+### Belum dicek
+- HP asli, dan dimainkan orang dari awal sampai akhir tanpa bantuan skrip.
 
-| Bagian | Keadaan |
-|---|---|
-| Aturan balapan, kejar, drift, muatan, pintu (`track.ts`, `run.ts`) | Tertulis, tes lolos. Belum ada tampilan dan belum dimainkan |
-| Gerakan badan, tangan, jari (`acting.ts`, `hands.ts`, `gesture.ts`, `Puppet.tsx`) | Tertulis, tes lolos, dilihat di browser desktop |
-| Suara dialog (`voice.ts`) | Tertulis. Di video review suaranya dibuat terpisah dari suara Windows yang sama; suara langsung di browser belum didengar |
-| Pemutar adegan, lampu, kain penutup, mobil (`stage.ts`, `FilmPlayer.tsx`, `vehicles.tsx`, `cover.ts`) | Tertulis. Adegan 1 sudah direkam, tujuh lainnya belum dilihat |
-| Jalan sepi selama adegan (`street.ts`) | Tertulis, belum diuji khusus |
-| `Panel.tsx`, `figures.tsx`, `tests/missions-film.test.ts` | Masih bentuk lama, belum disesuaikan |
-| Babak permainan, HP, FPS, rangkaian penuh | Belum |
+### Tambahan dari agent game, sudah dicek
+- `live.clear`: galian yang sudah berdiri hilang saat balapan mulai, dan tidak ada yang muncul selama satu lap (788 kali cek). Setelah menyerah, sakelarnya mati lagi.
+- Tiang lampu baru (`YARD_LAMP`) tidak menghalangi kamera atau orang di adegan mana pun.
+- Lampu adegan sekarang langsung di tempatnya tiap ganti gambar. Sebelumnya wajah gelap satu sampai dua detik di awal adegan.
 
-**Keputusan:** NPC adegan memakai tulang tangan sendiri (satu pergelangan dan dua sendi per jari), karena figur kota kaku dari lengan bawah sampai ujung jari. Suara dari berkas audio buatan Kokoro (rencana; sekarang kodenya masih memakai suara perangkat), tanpa layanan luar.
-**Kain mobil:** digulung dari buntut ke hidung sesuai permintaan pemilik, tangan bergantian (`cover.ts`: `rollAt`, `graspAt`). Rujukan: [YourMechanic](https://www.yourmechanic.com/article/how-to-cover-your-car-by-mark-vallet) (sisi dilipat ke atap dulu, lalu per bagian) dan [Carcover.com](https://www.carcover.com/car-cover-installation-guide) (digulung, tapi dari depan ke belakang), dibaca 27 Des 2026. Selama adegan, kain dan dongkrak bawaan model bengkel disembunyikan.
-**Suara:** pemilik mengizinkan unduhan Kokoro-82M pada 27 Des 2026 ([bobot Apache-2.0](https://huggingface.co/hexgrad/Kokoro-82M)). Program itu cuma jalan di PC ini; yang masuk game hanya berkas audio, jadi pustaka fonem espeak-ng (GPLv3) tidak ikut. Contoh adegan 1: Pak Darmo `bm_george`, Galang `am_fenrir`, Raka `am_puck`. Belum dipasang di game, dan 19 baris lain menunggu pendapat pemilik.
-**Mengangkat pintu:** pintu di layar dulu bergerak dengan jamnya sendiri; sekarang ikut hitungan adegan (`Doors` di `FilmPlayer.tsx`). Satu tangan memegang gagang besi dan satu menahan bibir bawah, lalu di dada keduanya ganti pegangan dan mendorong dengan telapak. Tes memastikan jari tidak masuk ke daun pintu lebih dari 8 mm. Rujukan: [Public Storage](https://help.publicstorage.com/facility-and-unit-access/doors-and-locks/roll-up-doors) (tangan selebar bahu, lutut ditekuk, tangan pindah ke bawah tiap dorongan) dan [University of Waterloo](https://uwaterloo.ca/centre-of-research-expertise-for-the-prevention-of-musculoskeletal-disorders/node/282) (gagang di lantai saat tertutup, 200 cm saat terbuka), hasil pencarian 27 Des 2026. Bentuk genggaman jari tidak dijelaskan sumber mana pun; itu tafsiran sendiri.
-**Baju:** model badan dan baju dibuat sesi game (`scripts/blender/students.py`, `worn.py`). Di model itu badan baju dan dua lengannya satu kantong untuk tangan yang menggantung, tanpa sisi dalam lengan, jadi sobek saat lengan diangkat. `films/sleeves.ts` memotong lengan dari badan dan menutup kedua sisinya saat adegan dimuat. File model tidak diubah, jadi figur di jalan masih punya masalah yang sama. Tes: `tests/missions-sleeves.test.ts`.
-**Tangan di kain:** telapak dan tiap jari dihitung sampai menyentuh permukaan kain dengan lipatannya (`clearOf` di `cover.ts`, `Contact` di `hands.ts`). Batas di tes: 95% waktu tangan memegang, jari masuk kurang dari 8 mm; paling dalam 18 mm saat memegang dan 20 mm saat pindah lewat udara; jarak antarlengan lebih dari 8 cm; lengan tidak masuk ke muka. Sesudah kamera pindah, tokoh langsung dalam posisinya (`move` di `stage.ts`), jadi tangan tidak lagi naik menembus kain. Tinggi mobil di tes itu perkiraan; di game dihitung dari model mobil.
-**Peta baru (sesi game, 27 Des sore):** titik antar Jl. Jaksa Agung Suprapto dipindah ke (-385.1, 415.1), 1,34 m dari jalan. Rute balapan dan kejaran lolos 16 dari 16 tes di peta itu, belum dimainkan di browser. Yang mepet jalan: (111.6, -311.4) 1,05 m, stasiun 1,07 m, Kawi 1,10 m.
-**Pemain:** di adegan digambar oleh `PlayerPuppet`, dengan tangan dan jari seperti tokoh lain.
-**Mulut:** model tidak punya tulang mulut, jadi `films/mouth.ts` memotong garis bibir di wajah saat adegan dimuat, menggerakkan rahang lewat shader, dan menambah gigi, lidah, serta rongga gelap. File model tidak diubah. `films/lips.ts` memilih bentuk bibir dari huruf: A lebar, I melebar, U monyong, E setengah, O bulat, dan m/b/p menutup. Kalau ada kurva keras suara (`saying.loud`, 60 nilai per detik), bibir ikut suara dan menutup saat jeda; tanpa itu dipakai perkiraan waktu kata. Tes: `tests/missions-mouth.test.ts`.
-**Kepala:** `films/head.ts`. Kepala tetap ke arah pandang walau dada bergerak, menoleh lebih dulu baru badan, sedikit menunduk saat menoleh, mengangguk/miring/menoleh kecil pada kata yang ditekan, dan pendengar mengangguk sesekali. Leher menekuk dari pangkal. Tes: `tests/missions-head.test.ts`.
-**Orang lewat:** `keepClear` di `street.ts` menyingkirkan pejalan kaki dan gerobak dari sekitar kamera saat layar gelap, saat ganti potongan, atau di belakang kamera; yang mendekat di depan kamera putar balik. Tes: `tests/missions-street.test.ts`.
-**Kamera adegan 1:** ditambah tiga potongan dekat supaya wajah Pak Darmo, Galang, dan Raka terlihat saat bicara.
-**Keterbatasan:** orang dari kejadian khusus (pengamen dan sejenisnya) masih bisa ada di area adegan. Kelopak mata belum berkedip dan bola mata tidak bergerak sendiri. Memotong lengan sekitar 0,2 detik dan mulut sekitar 0,03 detik per tokoh di PC ini (total sekitar 1 detik saat layar gelap); beban saat adegan dimulai belum diukur di HP dan Intel UHD.
-**Langkah berikut:** masukan pemilik atas video adegan 1 v5 dan suaranya, lalu tujuh adegan lain, babak permainan, uji browser, dan penggabungan.
+### Cadangan (tidak masuk git)
+- `assets/build/missions/old-missions-before-merge-2026-12-27.tar.gz`: misi lama, termasuk animasi GLB yang sudah dihapus.
+- `assets/build/missions/voice-tools.tar.gz`: skrip pembuat suara.
 
 ## Kenapa sekarang kurang seru
 Dicek dari kode commit `2c99372`. Adegan 1, 2, 3, dan 5 dilihat di browser (1280x720, sore). Adegan 4, 6a, dan 6b, serta rangkaian misi penuh, belum dimainkan.

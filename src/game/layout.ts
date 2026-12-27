@@ -5,9 +5,10 @@
 // along x at the coffee shop; NORTH says where true north went.
 import { inKampung, LOT_WALLS, LOTS } from "./kampung.ts";
 import { AVENUE_GONE } from "./avenue.ts";
+import { PHOTO_HOUSES, PHOTO_YARDS } from "./photo-houses.ts";
 import { cafeWalls, KEDAI, onPlot } from "./cafe.ts";
 import { distroWalls } from "./distro.ts";
-import { WORKSHOP_PLOT } from "../workshop/place.ts";
+import { WORKSHOP_PLOT, YARD_LAMP } from "../workshop/place.ts";
 import { atEntrance, STATION_PLOTS, stationWalls } from "./stations.ts";
 import { atGate, HOME_PLOT, HOME_TREES, homeWalls } from "./home.ts";
 import map from "./malang-map.json" with { type: "json" };
@@ -721,7 +722,7 @@ const SITES: Point[][] = [...RING_HOUSES, ...ROW.map(({ points }) => points), ..
 /** The clothes shop on the ground floor of this house has walls of its own, with a door. */
 const ENTERED = ROW.find(({ name }) => name === "dark-front")!.points;
 /** The player's own plot and the workshop take the place of what the map has there. */
-const CLEARED: Point[][] = [...SITES, HOME_PLOT, WORKSHOP_PLOT, ...STATION_PLOTS];
+const CLEARED: Point[][] = [...SITES, ...PHOTO_YARDS, HOME_PLOT, WORKSHOP_PLOT, ...STATION_PLOTS];
 /** How much of an outline lies inside one of them, from 0 to 1. */
 function covered(points: readonly Point[]) {
   const [xs, zs] = [points.map(({ x }) => x), points.map(({ z }) => z)];
@@ -739,10 +740,19 @@ function covered(points: readonly Point[]) {
   return all ? taken / all : 0;
 }
 
+/** A big building may lie mostly outside and still run through a photographed house. */
+const cutsInto = (b: Building) =>
+  PHOTO_HOUSES.some(({ points: [p, q, r] }) => {
+    if (Math.hypot(p!.x - b.x, p!.z - b.z) > 90) return false;
+    let inside = 0;
+    for (let i = 1; i < 20; i++) for (let j = 1; j < 20; j++) if (contains(b.points, p!.x + ((q!.x - p!.x) * i + (r!.x - q!.x) * j) / 20, p!.z + ((q!.z - p!.z) * i + (r!.z - q!.z) * j) / 20)) inside++;
+    return inside > 22;
+  });
+
 /** Leaves out whatever our own houses stand in for, and shows neighbours' walls that this uncovers. */
 function makeWay(everyone: Building[]): Building[] {
   // A house the map has in the army's yard, where the photograph shows open ground.
-  const gone = everyone.filter((b) => covered(b.points) > 0.12 || inKampung(b.x, b.z) || [...KAHURIPAN_GONE, ...AVENUE_GONE].some((g) => Math.hypot(b.x - g.x, b.z - g.z) < g.radius) || (b.x > -106 && b.x < -87 && b.z > 8 && b.z < 31));
+  const gone = everyone.filter((b) => covered(b.points) > 0.12 || cutsInto(b) || inKampung(b.x, b.z) || [...KAHURIPAN_GONE, ...AVENUE_GONE].some((g) => Math.hypot(b.x - g.x, b.z - g.z) < g.radius) || (b.x > -106 && b.x < -87 && b.z > 8 && b.z < 31));
   const kept = everyone.filter((b) => !gone.includes(b));
   for (const b of kept) {
     const near = gone.filter((g) => Math.hypot(g.x - b.x, g.z - b.z) < 70);
@@ -920,7 +930,7 @@ function planTownNow(): Town {
     const [dx, dz] = [Math.cos(facing) * 0.7, -Math.sin(facing) * 0.7];
     walls.add({ ax: x - dx, az: z - dz, bx: x + dx, bz: z + dz });
   }
-  return { buildings, sites: SITES, fences, trees: trees.filter((p) => !atEntrance(p)), shrubs, lamps: lamps.filter((p) => !atEntrance(p)), benches: parks.benches, rivers, walls, houses, special, solid, blocked };
+  return { buildings, sites: SITES, fences, trees: trees.filter((p) => !atEntrance(p)), shrubs, lamps: [...lamps.filter((p) => !atEntrance(p)), YARD_LAMP], benches: parks.benches, rivers, walls, houses, special, solid, blocked };
 }
 
 let town: Town | undefined;

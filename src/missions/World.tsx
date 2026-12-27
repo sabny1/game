@@ -6,12 +6,15 @@ import * as THREE from "three";
 import { ACTOR_MODELS, createActorMaterial, painted, useActorShapes } from "../game/actors.ts";
 import { dayNow, hourNow } from "../game/clock.ts";
 import { CURB_HEIGHT } from "../game/layout.ts";
+import { onLight } from "../game/light.ts";
 import type { Obstacle } from "../game/ride.ts";
-import { live, setPin, useWorld, whereabouts } from "../game/world.ts";
+import { live, useWorld, whereabouts } from "../game/world.ts";
 import { setWorkshop } from "../workshop/state.ts";
 import {
+  fromWorkshop,
   getWorkshopVisualState,
   WORKSHOP_SPOTS,
+  workshopHeading,
   type WorkshopVisualState,
 } from "./bengkel.ts";
 import { MissionNpc } from "./figures.tsx";
@@ -24,16 +27,20 @@ import {
   NEIGHBOR_PICKUP_SPOT,
   PHOTO_GUIDE_SPOT,
   SPARE_PARTS,
-  TEST_DRIVE_CHECKPOINTS,
   WORKSHOP_NAME,
   WORKSHOP_SITE,
   WORKSHOP_STYLES,
   type WorkshopStyle,
 } from "./quests.ts";
+import { play, usePlay } from "./play.ts";
+import { RunWorld } from "./RunWorld.tsx";
 import { type PromptInfo, useMissions } from "./store.ts";
+import { keepQuiet } from "./street.ts";
 
 const WORKSHOP_SHOW_RANGE = 135;
 const LIGHT_RANGE = 85;
+const night = { value: 0 };
+onLight((on) => (night.value = on));
 
 /** Project vehicle displayed at the reopened workshop, using the city's own vehicles.glb. */
 function ProjectCar({ style }: { style: WorkshopStyle }) {
@@ -76,93 +83,50 @@ function ProjectCar({ style }: { style: WorkshopStyle }) {
 
 /**
  * Drives the workshop building's live state (doors, lights, style in `src/workshop/Workshop.tsx`),
- * adds at most 1 shadowless neon accent light when reopened, and parks the project car in the yard.
+ * lays the glow of its neon on the yard when reopened, and parks the project car there.
  */
-function WorkshopSiteVisual({ visual }: { visual: WorkshopVisualState }) {
+function WorkshopSiteVisual({ visual, filming, shut }: { visual: WorkshopVisualState; filming: boolean; shut: boolean }) {
   const group = useRef<THREE.Group>(null);
-  const light = useRef<THREE.PointLight>(null);
-  const neon = useMemo(() => new THREE.Color(visual.neonColour), [visual.neonColour]);
+  const light = useRef<THREE.Mesh>(null);
+  // Not a real light: one more of those, and every material of the town is made anew.
+  const glow = useMemo(() => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { colour: { value: new THREE.Color(visual.neonColour) }, night },
+    vertexShader: "varying vec2 spot;\nvoid main() { spot = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "varying vec2 spot;\nuniform vec3 colour;\nuniform float night;\nvoid main() { float far = 1.0 - min(1.0, length(spot)); gl_FragColor = vec4(colour * far * far * (0.04 + 0.3 * night), 1.0); }",
+  }), [visual.neonColour]);
 
   useEffect(() => {
+    // A scene does what it likes with the place, and then it is as it was.
+    if (filming) return;
     setWorkshop({
-      open: visual.done ? [1, 1] : [0.42, 0],
+      // The second door is the one that Pak Darmo and the player get open together.
+      open: visual.done ? [1, 1] : [0.42, shut ? 0 : 1],
       look: visual.done ? "after" : "before",
       style: visual.done ? visual.style : null,
     });
-  }, [visual.done, visual.style]);
+  }, [visual.done, visual.style, filming, shut]);
 
   useFrame(() => {
     const me = whereabouts();
     const d = Math.hypot(me.x - WORKSHOP_SITE.x, me.z - WORKSHOP_SITE.z);
     if (group.current) group.current.visible = d < WORKSHOP_SHOW_RANGE;
-    if (light.current) light.current.visible = visual.done && d < LIGHT_RANGE;
+    if (light.current) light.current.visible = visual.done && !filming && d < LIGHT_RANGE;
   });
 
   return (
     <group ref={group}>
       <group position={[WORKSHOP_SITE.x, CURB_HEIGHT, WORKSHOP_SITE.z]} rotation={[0, WORKSHOP_SITE.facing, 0]}>
-        {/* At most 1 shadowless point light (per technical rules) for coloured neon yard spill */}
-        <pointLight
-          ref={light}
-          visible={visual.done}
-          position={[-0.6, 3.6, 1.6]}
-          color={neon}
-          intensity={10}
-          distance={16}
-          decay={2}
-          castShadow={false}
-        />
+        <mesh ref={light} visible={visual.done} material={glow} position={[-0.6, 0.02, 2.4]} rotation-x={-Math.PI / 2} renderOrder={2}>
+          <planeGeometry args={[11, 8]} />
+        </mesh>
       </group>
-      {visual.done && visual.style && (
+      {visual.done && visual.style && !filming && (
         <Suspense fallback={null}>
           <ProjectCar style={visual.style} />
         </Suspense>
       )}
     </group>
-  );
-}
-
-/** Glowing ground ring marking the active test-drive checkpoint on main road asphalt. */
-function CheckpointGate({ index }: { index: number }) {
-  const cp = TEST_DRIVE_CHECKPOINTS[index];
-  const ring = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
-    if (!ring.current) return;
-    const s = 1 + Math.sin(clock.elapsedTime * 4) * 0.06;
-    ring.current.scale.set(s, s, 1);
-  });
-  if (!cp) return null;
-  return (
-    <group position={[cp.x, 0.08, cp.z]}>
-      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[3.4, 4.3, 32]} />
-        <meshBasicMaterial color="#ffb627" transparent opacity={0.9} side={THREE.DoubleSide} depthWrite={false} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <ringGeometry args={[1.6, 2.0, 24]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.75} side={THREE.DoubleSide} depthWrite={false} />
-      </mesh>
-    </group>
-  );
-}
-
-/** Subtle beacon ring for Tante Lilis's relay crate (2-step inspect interaction). */
-function InspectBeacon({ x, z }: { x: number; z: number }) {
-  const ring = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
-    if (!ring.current) return;
-    const me = whereabouts();
-    const visible = Math.hypot(me.x - x, me.z - z) < 90;
-    ring.current.visible = visible;
-    if (!visible) return;
-    const s = 1 + Math.sin(clock.elapsedTime * 3.8) * 0.1;
-    ring.current.scale.set(s, s, 1);
-  });
-  return (
-    <mesh ref={ring} position={[x, CURB_HEIGHT + 0.05, z]} rotation={[-Math.PI / 2, 0, 0]}>
-      <ringGeometry args={[0.42, 0.56, 20]} />
-      <meshBasicMaterial color="#26d4b8" transparent opacity={0.9} side={THREE.DoubleSide} depthWrite={false} />
-    </mesh>
   );
 }
 
@@ -191,6 +155,15 @@ function PhotoCaptureHook() {
 
 /** Per-frame proximity, test-drive checkpoint, landmark framing & bump watcher (zero allocations per frame). */
 function MissionLoop() {
+  // Streets that somebody asked to be quiet, a few times a second.
+  const since = useRef(0);
+  useFrame(({ camera }, delta) => {
+    if ((since.current += delta) < 0.25) return;
+    since.current = 0;
+    const { x, z } = camera.position;
+    const e = camera.matrixWorld.elements;
+    keepQuiet({ x, z }, { x: -e[8]!, z: -e[10]! });
+  });
   const prev = useRef({
     carHit: 9,
     rideHit: 9,
@@ -199,7 +172,7 @@ function MissionLoop() {
     camDir: new THREE.Vector3(),
   });
 
-  useFrame(({ clock, camera }, delta) => {
+  useFrame(({ camera }, delta) => {
     const world = useWorld.getState();
     const store = useMissions.getState();
     if (world.mode === "title" || world.mapOpen || world.away || world.travelling || world.filming) {
@@ -224,33 +197,11 @@ function MissionLoop() {
     const me = whereabouts();
     const moving = world.mode === "walking" || world.mode === "riding" || world.mode === "driving";
 
-    // Detect fresh vehicle collisions for test drive & thermos errand
+    // Fresh knocks, for the thermos and the coffee
     const carHitNow = live.car.sinceHit < prev.current.carHit && live.car.hit > 0.14;
     const rideHitNow = live.ride.sinceHit < prev.current.rideHit && live.ride.hit > 0.14;
     prev.current.carHit = live.car.sinceHit;
     prev.current.rideHit = live.ride.sinceHit;
-
-    if (main.testDrive.active && (world.mode === "driving" || world.mode === "riding")) {
-      if (carHitNow) store.driveHit(live.car.hit);
-      if (rideHitNow) store.driveHit(live.ride.hit);
-
-      const cp = TEST_DRIVE_CHECKPOINTS[main.testDrive.nextCheckpoint];
-      if (cp && Math.hypot(me.x - cp.x, me.z - cp.z) < cp.radius) {
-        const nextIdx = main.testDrive.nextCheckpoint + 1;
-        store.checkpoint(main.testDrive.nextCheckpoint, clock.elapsedTime);
-        live.noises.push({ kind: "bell", x: cp.x, z: cp.z });
-        if (nextIdx < TEST_DRIVE_CHECKPOINTS.length) {
-          const nextCp = TEST_DRIVE_CHECKPOINTS[nextIdx]!;
-          setPin({ x: nextCp.x, z: nextCp.z, name: nextCp.name });
-        } else {
-          const after = useMissions.getState().state;
-          setPin(null);
-          store.showToast(
-            `Shakedown complete! Grade ${after.main.bestDriveGrade ?? "B"} (${after.main.bestDriveSeconds ?? 0}s). Talk to Pak Darmo at ${WORKSHOP_NAME}.`,
-          );
-        }
-      }
-    }
 
     if (main.stage === "coffee" && main.neighborStep === "return" && (carHitNow || rideHitNow)) {
       store.bumpThermos();
@@ -268,7 +219,9 @@ function MissionLoop() {
       }
     }
 
-    if (!moving || store.dialog || store.journalOpen) {
+    // Whoever plays a mission is not asked to begin another.
+    const busy = play.now !== null && !(play.now.kind === "load" && play.now.stop);
+    if (!moving || busy || store.dialog || store.journalOpen || usePlay.getState().card) {
       if (store.prompt) store.setPrompt(null);
       if (store.photoFrame) store.setPhotoFrame(null);
       return;
@@ -286,19 +239,11 @@ function MissionLoop() {
     const mechSpot = main.stage === "done" ? WORKSHOP_SPOTS.mechanicAfter : WORKSHOP_SPOTS.mechanicBefore;
 
     if (main.stage === "meet") {
-      consider(ownerSpot.x, ownerSpot.z, { id: "workshop-meet", label: "Talk to Pak Darmo", sublabel: WORKSHOP_NAME }, reach + 1.5);
+      consider(ownerSpot.x, ownerSpot.z, { id: "workshop-meet", label: "Help Pak Darmo with the door", sublabel: WORKSHOP_NAME }, reach + 1.5);
     } else if (main.stage === "parts") {
       for (const p of SPARE_PARTS) {
         if (main.parts[p.id]) continue;
         consider(p.spot.x, p.spot.z, { id: `part-${p.id}`, label: `Talk to ${p.npcName}`, sublabel: p.name });
-        if (p.inspectOffset && !main.partSubsteps[p.id]) {
-          consider(
-            p.spot.x + p.inspectOffset.dx,
-            p.spot.z + p.inspectOffset.dz,
-            { id: `inspect-${p.id}`, label: p.inspectOffset.prompt, sublabel: p.npcName },
-            4.2,
-          );
-        }
       }
       consider(ownerSpot.x, ownerSpot.z, { id: "workshop-parts-hint", label: "Check in with Pak Darmo", sublabel: WORKSHOP_NAME });
     } else if (main.stage === "coffee") {
@@ -327,45 +272,41 @@ function MissionLoop() {
         sublabel: "Kedai Mampir OR Bu Ratna",
       });
     } else if (main.stage === "test-drive") {
-      if (!main.testDrive.active) {
-        consider(mechSpot.x, mechSpot.z, { id: "workshop-test-drive", label: "Start Shakedown Test", sublabel: "Talk to Raka" }, reach + 1.5);
-        consider(ownerSpot.x, ownerSpot.z, { id: "workshop-test-drive", label: "Start Shakedown Test", sublabel: "Talk to Pak Darmo" }, reach + 1.5);
-      }
+      consider(mechSpot.x, mechSpot.z, { id: "workshop-race", label: "Talk to Raka", sublabel: "Malam Roda Teduh" }, reach + 1.5);
+      consider(ownerSpot.x, ownerSpot.z, { id: "workshop-race", label: "Talk to Pak Darmo", sublabel: "Malam Roda Teduh" }, reach + 1.5);
     } else if (main.stage === "choose") {
       consider(ownerSpot.x, ownerSpot.z, { id: "workshop-choose", label: "Choose Garage Direction", sublabel: "Track · Restore · Street" }, reach + 1.5);
       consider(mechSpot.x, mechSpot.z, { id: "workshop-choose", label: "Choose Garage Direction", sublabel: "Track · Restore · Street" }, reach + 1.5);
     } else if (main.stage === "done") {
       consider(ownerSpot.x, ownerSpot.z, { id: "workshop-done", label: `Talk to Pak Darmo`, sublabel: `${WORKSHOP_NAME} (Open)` });
-      consider(mechSpot.x, mechSpot.z, { id: "workshop-done", label: `Talk to Raka`, sublabel: "Replay test drive / style" });
+      consider(mechSpot.x, mechSpot.z, { id: "workshop-done", label: `Talk to Raka`, sublabel: "Race Galang again" });
     }
 
-    // Side activity M5: Kayutangan Express motorbike delivery (available anytime except during test drive)
-    if (!main.testDrive.active) {
-      if (state.delivery.run?.active) {
-        const stop = DELIVERY_STOPS[state.delivery.run.stopIndex];
-        if (stop) {
-          consider(
-            stop.spot.x,
-            stop.spot.z,
-            { id: "delivery-drop", label: `Deliver to ${stop.recipient}`, sublabel: stop.item },
-            reach + 1.5,
-          );
-        }
-      } else {
+    // Side activity M5: Kayutangan Express motorbike delivery (available anytime except during another mission)
+    if (state.delivery.run?.active) {
+      const stop = DELIVERY_STOPS[state.delivery.run.stopIndex];
+      if (stop) {
         consider(
-          DELIVERY_ORIGIN.x,
-          DELIVERY_ORIGIN.z,
-          { id: "delivery-start", label: "Kayutangan Express", sublabel: "Start motorbike delivery" },
-          reach + 1.2,
-        );
-        // Side activity M6: Malang Lens street photographer guide (Mbak Sekar)
-        consider(
-          PHOTO_GUIDE_SPOT.x,
-          PHOTO_GUIDE_SPOT.z,
-          { id: "photo-guide", label: "Talk to Mbak Sekar", sublabel: "Malang Lens photo hunt" },
-          reach + 1.0,
+          stop.spot.x,
+          stop.spot.z,
+          { id: "delivery-drop", label: `Deliver to ${stop.recipient}`, sublabel: stop.item },
+          reach + 1.5,
         );
       }
+    } else {
+      consider(
+        DELIVERY_ORIGIN.x,
+        DELIVERY_ORIGIN.z,
+        { id: "delivery-start", label: "Kayutangan Express", sublabel: "Start motorbike delivery" },
+        reach + 1.2,
+      );
+      // Side activity M6: Malang Lens street photographer guide (Mbak Sekar)
+      consider(
+        PHOTO_GUIDE_SPOT.x,
+        PHOTO_GUIDE_SPOT.z,
+        { id: "photo-guide", label: "Talk to Mbak Sekar", sublabel: "Malang Lens photo hunt" },
+        reach + 1.0,
+      );
     }
 
     // Side activity M6: Evaluate camera landmark framing (no map pins, zero allocations)
@@ -414,7 +355,7 @@ export default function MissionWorld() {
       <MissionLoop />
       <PhotoCaptureHook />
       <FilmPlayer />
-      <WorkshopSiteVisual visual={visual} />
+      <WorkshopSiteVisual visual={visual} filming={Boolean(activeFilm)} shut={main.stage === "meet"} />
 
       {/* Hide regular mission NPCs while a cutscene renders its animated cast to prevent duplicates */}
       {!activeFilm && (
@@ -435,8 +376,13 @@ export default function MissionWorld() {
             x={mechSpot.x}
             z={mechSpot.z}
             facing={mechSpot.facing}
-            beacon={main.stage === "test-drive" && !main.testDrive.active}
+            beacon={main.stage === "test-drive"}
           />
+
+          {/* Galang hangs around as soon as there is a race to be had */}
+          {(main.stage === "test-drive" || main.stage === "choose") && (
+            <MissionNpc who="eko" colour="#5b2b28" {...fromWorkshop(3.7, 3.9)} facing={workshopHeading(Math.PI * 1.2)} />
+          )}
 
           {/* Neighbor Bu Ratna beside the workshop */}
           <MissionNpc
@@ -452,19 +398,7 @@ export default function MissionWorld() {
           {/* Spare part NPCs (only mounted during "parts" for remaining parts) */}
           {main.stage === "parts" &&
             SPARE_PARTS.filter((p) => !main.parts[p.id]).map((p) => (
-              <group key={p.id}>
-                <MissionNpc
-                  who={p.npcModel}
-                  colour={p.npcColour}
-                  x={p.spot.x}
-                  z={p.spot.z}
-                  facing={p.heading}
-                  beacon
-                />
-                {p.inspectOffset && !main.partSubsteps[p.id] && (
-                  <InspectBeacon x={p.spot.x + p.inspectOffset.dx} z={p.spot.z + p.inspectOffset.dz} />
-                )}
-              </group>
+              <MissionNpc key={p.id} who={p.npcModel} colour={p.npcColour} x={p.spot.x} z={p.spot.z} facing={p.heading} beacon />
             ))}
 
           {/* Neighbor pickup contact on Jl. Buring */}
@@ -487,7 +421,7 @@ export default function MissionWorld() {
             x={DELIVERY_ORIGIN.x}
             z={DELIVERY_ORIGIN.z}
             facing={Math.PI}
-            beacon={!main.testDrive.active && !state.delivery.run?.active && main.stage === "done"}
+            beacon={!state.delivery.run?.active && main.stage === "done"}
             beaconColour="#26d4b8"
           />
 
@@ -498,7 +432,7 @@ export default function MissionWorld() {
             x={PHOTO_GUIDE_SPOT.x}
             z={PHOTO_GUIDE_SPOT.z}
             facing={Math.PI}
-            beacon={!main.testDrive.active && Object.keys(state.photos).length === 0 && main.stage === "done"}
+            beacon={Object.keys(state.photos).length === 0 && main.stage === "done"}
             beaconColour="#ffb627"
           />
 
@@ -521,8 +455,7 @@ export default function MissionWorld() {
         </>
       )}
 
-      {/* Active Test Drive checkpoint gate */}
-      {main.testDrive.active && <CheckpointGate index={main.testDrive.nextCheckpoint} />}
+      <RunWorld />
     </group>
   );
 }

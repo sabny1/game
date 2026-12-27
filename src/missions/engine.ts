@@ -9,7 +9,6 @@ import {
   NEIGHBOR_WARUNG_SPOT,
   type PartId,
   SPARE_PARTS,
-  TEST_DRIVE_CHECKPOINTS,
   WORKSHOP_MEET_SPOT,
   WORKSHOP_NAME,
   WORKSHOP_STYLES,
@@ -54,13 +53,16 @@ export type CoffeeMethod = "kedai" | "neighbor";
 export type NeighborStep = "idle" | "fetch" | "return" | "done";
 export type DriveGrade = "S" | "A" | "B" | "C";
 
-export interface TestDriveRun {
-  active: boolean;
-  startedAt: number;
-  nextCheckpoint: number;
-  hits: number;
-  damage: number;
+/** What the people who were helped bring to the race. Earned by doing it well, never needed to win. */
+export interface Perks {
+  /** Mbak Sari: the rival starts two seconds later. */
+  headStart: boolean;
+  /** Budi: the barrier at Jalan Arjuno is open. */
+  shortcut: boolean;
+  /** Tante Lilis: marker lights in the bends. */
+  lights: boolean;
 }
+export const PERK_OF = { manifold: "headStart", coilovers: "shortcut", harness: "lights" } as const satisfies Record<PartId, keyof Perks>;
 
 export interface DeliveryRun {
   active: boolean;
@@ -88,7 +90,6 @@ export interface MissionState {
     coffeeMethod: CoffeeMethod | null;
     neighborStep: NeighborStep;
     thermosBumps: number;
-    testDrive: TestDriveRun;
     bestDriveGrade: DriveGrade | null;
     bestDriveSeconds: number | null;
     style: WorkshopStyle | null;
@@ -134,7 +135,6 @@ export function createInitialState(): MissionState {
       coffeeMethod: null,
       neighborStep: "idle",
       thermosBumps: 0,
-      testDrive: { active: false, startedAt: 0, nextCheckpoint: 0, hits: 0, damage: 0 },
       bestDriveGrade: null,
       bestDriveSeconds: null,
       style: null,
@@ -248,8 +248,6 @@ export function parseSave(raw: unknown): MissionState {
       coffeeMethod,
       neighborStep,
       thermosBumps: asInt(mainRaw.thermosBumps, 0, 999),
-      // Active timed runs always reset cleanly on reload so players never resume mid-timer stuck.
-      testDrive: { active: false, startedAt: 0, nextCheckpoint: 0, hits: 0, damage: 0 },
       bestDriveGrade,
       bestDriveSeconds,
       style,
@@ -462,33 +460,25 @@ export function meetWorkshop(state: MissionState): MissionState {
   return { ...state, main: { ...state.main, stage: "parts" } };
 }
 
-export function completePartSubstep(state: MissionState, partId: PartId): MissionState {
-  if (state.main.stage !== "parts" || state.main.parts[partId] || state.main.partSubsteps[partId]) return state;
-  return {
-    ...state,
-    main: {
-      ...state.main,
-      partSubsteps: { ...state.main.partSubsteps, [partId]: true },
-    },
-  };
-}
-
-export function collectPart(state: MissionState, partId: PartId, choice?: string): MissionState {
+/** `well` is whether it went well enough for the favour that comes with this part. */
+export function collectPart(state: MissionState, partId: PartId, well = false): MissionState {
   if (state.main.stage !== "parts" || state.main.parts[partId]) return state;
   const parts = { ...state.main.parts, [partId]: true };
-  const partSubsteps = { ...state.main.partSubsteps, [partId]: true };
-  const partChoices = choice ? { ...state.main.partChoices, [partId]: choice } : state.main.partChoices;
-  const allFound = VALID_PARTS.every((id) => parts[id]);
   return {
     ...state,
     main: {
       ...state.main,
       parts,
-      partSubsteps,
-      partChoices,
-      stage: allFound ? "coffee" : "parts",
+      partSubsteps: { ...state.main.partSubsteps, [partId]: true },
+      stage: VALID_PARTS.every((id) => parts[id]) ? "coffee" : "parts",
     },
+    extra: well ? { ...state.extra, perks: { ...perksOf(state), [PERK_OF[partId]]: true } } : state.extra,
   };
+}
+
+export function perksOf(state: MissionState): Perks {
+  const raw = (typeof state.extra.perks === "object" && state.extra.perks !== null ? state.extra.perks : {}) as Record<string, unknown>;
+  return { headStart: raw.headStart === true, shortcut: raw.shortcut === true, lights: raw.lights === true };
 }
 
 /**
@@ -536,80 +526,29 @@ export function deliverThermos(state: MissionState): MissionState {
   };
 }
 
-// ---- Test Drive Scoring & Flow ----
+// ---- Malam Roda Teduh: the race against Galang ----
 
-export function gradeTestDrive(seconds: number, damage: number): DriveGrade {
-  const safeSec = Math.max(1, seconds);
-  const safeDmg = Math.max(0, damage);
-  if (safeDmg <= 0.15 && safeSec <= 240) return "S";
-  if (safeDmg <= 0.65 && safeSec <= 300) return "A";
-  if (safeDmg <= 1.6 && safeSec <= 420) return "B";
-  return "C";
+/** Races lost so far. Each one makes the next a little easier. */
+export const lossesOf = (state: MissionState): number => asInt(state.extra.losses, 0, 99);
+export const canRace = ({ main }: MissionState): boolean => STAGE_RANK[main.stage] >= STAGE_RANK["test-drive"];
+
+export function loseRace(state: MissionState): MissionState {
+  return canRace(state) ? { ...state, extra: { ...state.extra, losses: Math.min(99, lossesOf(state) + 1) } } : state;
 }
 
-export function startTestDrive(state: MissionState, nowSec: number): MissionState {
-  if (state.main.stage !== "test-drive" && state.main.stage !== "choose" && state.main.stage !== "done") return state;
-  return {
-    ...state,
-    main: {
-      ...state.main,
-      testDrive: { active: true, startedAt: nowSec, nextCheckpoint: 0, hits: 0, damage: 0 },
-    },
-  };
-}
-
-export function recordDriveHit(state: MissionState, severity: number): MissionState {
-  if (!state.main.testDrive.active || severity <= 0) return state;
-  return {
-    ...state,
-    main: {
-      ...state.main,
-      testDrive: {
-        ...state.main.testDrive,
-        hits: state.main.testDrive.hits + 1,
-        damage: +(state.main.testDrive.damage + Math.min(1, severity)).toFixed(3),
-      },
-    },
-  };
-}
-
-export function passTestDriveCheckpoint(state: MissionState, index: number, nowSec: number): MissionState {
-  const run = state.main.testDrive;
-  if (!run.active || index !== run.nextCheckpoint) return state;
-  const next = index + 1;
-  if (next < TEST_DRIVE_CHECKPOINTS.length) {
-    return {
-      ...state,
-      main: { ...state.main, testDrive: { ...run, nextCheckpoint: next } },
-    };
-  }
-  const elapsed = Math.max(1, Math.round(nowSec - run.startedAt));
-  const grade = gradeTestDrive(elapsed, run.damage);
-  const prevRank = state.main.bestDriveGrade ? GRADE_RANK[state.main.bestDriveGrade] : 0;
-  const betterGrade = GRADE_RANK[grade] > prevRank;
-  const sameGradeFaster = grade === state.main.bestDriveGrade && (state.main.bestDriveSeconds === null || elapsed < state.main.bestDriveSeconds);
-  const bestDriveGrade = betterGrade ? grade : state.main.bestDriveGrade ?? grade;
-  const bestDriveSeconds = betterGrade || sameGradeFaster || state.main.bestDriveSeconds === null ? elapsed : state.main.bestDriveSeconds;
-
+/** Only a win moves the story on, and only a win is written into the memory. */
+export function winRace(state: MissionState, seconds: number, grade: DriveGrade): MissionState {
+  if (!canRace(state)) return state;
+  const time = Math.max(1, Math.round(seconds * 10) / 10);
+  const { bestDriveGrade: best, bestDriveSeconds: fastest } = state.main;
+  const better = !best || GRADE_RANK[grade] > GRADE_RANK[best] || (grade === best && (fastest === null || time < fastest));
   return {
     ...state,
     main: {
       ...state.main,
       stage: state.main.stage === "test-drive" ? "choose" : state.main.stage,
-      bestDriveGrade,
-      bestDriveSeconds,
-      testDrive: { active: false, startedAt: 0, nextCheckpoint: 0, hits: run.hits, damage: run.damage },
-    },
-  };
-}
-
-export function cancelTestDrive(state: MissionState): MissionState {
-  if (!state.main.testDrive.active) return state;
-  return {
-    ...state,
-    main: {
-      ...state.main,
-      testDrive: { active: false, startedAt: 0, nextCheckpoint: 0, hits: 0, damage: 0 },
+      bestDriveGrade: better ? grade : best,
+      bestDriveSeconds: better ? time : fastest,
     },
   };
 }
@@ -729,27 +668,19 @@ export function getActiveObjective(state: MissionState): ActiveObjective {
     };
   }
   const { main } = state;
-  if (main.testDrive.active) {
-    const cp = TEST_DRIVE_CHECKPOINTS[main.testDrive.nextCheckpoint]!;
-    return {
-      title: `Shakedown Test (${main.testDrive.nextCheckpoint + 1}/${TEST_DRIVE_CHECKPOINTS.length})`,
-      detail: `Drive smoothly through ${cp.name} — hits: ${main.testDrive.hits}`,
-      pin: { x: cp.x, z: cp.z, name: cp.name },
-    };
-  }
   switch (main.stage) {
     case "meet":
       return {
         title: WORKSHOP_NAME,
-        detail: "Visit the shuttered family workshop on Jl. Kawi and talk to Pak Darmo [G].",
+        detail: "Pak Darmo's family workshop on Jl. Kawi has been shut for months. Give him a hand with the door.",
         pin: { x: WORKSHOP_MEET_SPOT.x, z: WORKSHOP_MEET_SPOT.z, name: WORKSHOP_NAME },
       };
     case "parts": {
       const left = SPARE_PARTS.filter((p) => !main.parts[p.id]);
       const next = left[0]!;
       return {
-        title: `Spare Parts (${SPARE_PARTS.length - left.length}/${SPARE_PARTS.length})`,
-        detail: `Collect in any order — next: ${next.name} from ${next.npcName} (${next.spot.road}).`,
+        title: `Ready for race night (${SPARE_PARTS.length - left.length}/${SPARE_PARTS.length})`,
+        detail: `Three parts, any order. Next: ${next.name}. ${next.summary}`,
         pin: { x: next.spot.x, z: next.spot.z, name: `${next.npcName} (${next.name})` },
       };
     }
@@ -770,19 +701,19 @@ export function getActiveObjective(state: MissionState): ActiveObjective {
       }
       return {
         title: "Coffee for the Mechanics",
-        detail: "Optional shop path: complete a Kedai Mampir order — OR help neighbor Bu Ratna beside the workshop (no purchase needed).",
+        detail: "Any order at Kedai Mampir will do, or help Bu Ratna next door: no purchase needed.",
         pin: { x: NEIGHBOR_WARUNG_SPOT.x, z: NEIGHBOR_WARUNG_SPOT.z, name: "Bu Ratna / Kedai Mampir" },
       };
     case "test-drive":
       return {
-        title: "The Malang Shakedown",
-        detail: `Return to ${WORKSHOP_NAME} and talk to Raka [G] to start the test drive loop.`,
+        title: "Malam Roda Teduh",
+        detail: "One lap of closed streets against Galang. Talk to Raka at the workshop when you are ready.",
         pin: { x: WORKSHOP_MEET_SPOT.x, z: WORKSHOP_MEET_SPOT.z, name: WORKSHOP_NAME },
       };
     case "choose":
       return {
         title: "Choose the Workshop's Future",
-        detail: `Talk to Pak Darmo at ${WORKSHOP_NAME} [G] to pick Track, Restoration, or Street style.`,
+        detail: `You won. Now help Pak Darmo decide what ${WORKSHOP_NAME} will be.`,
         pin: { x: WORKSHOP_MEET_SPOT.x, z: WORKSHOP_MEET_SPOT.z, name: WORKSHOP_NAME },
       };
     case "done": {

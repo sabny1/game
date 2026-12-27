@@ -1,12 +1,12 @@
 # Pengujian
 
-Terakhir dijalankan 26 Desember 2026 di laptop Windows 11 (RTX 3050 dan Intel UHD), Edge.
+Terakhir dijalankan 27 Desember 2026 di laptop Windows 11 (RTX 3050 dan Intel UHD), Edge.
 
 ## Otomatis
 
 | Tes | Hasil |
 |---|---|
-| `npm test` | 88 lolos |
+| `npm test` | 350 lolos (27 Des 2026, 22:15) |
 | `npm run test:contract` | 15 lolos untuk kedai, 12 lolos untuk toko baju. Keduanya sudah dipasang di testnet |
 | `npm run build` | Lolos. Dari salinan bersih dengan `npm ci` terakhir dicoba sebelum kota diperbarui |
 | `npm run e2e:testnet -- refund` | Hasil di [proof.json](proof.json) |
@@ -56,6 +56,18 @@ Build uji, jam 10 pagi di game, laptop panas: kartu RTX 81 sampai 87 derajat dan
 
 Intel UHD di Kayutangan setelah rumah ditambahkan: pengukuran habis waktu, belum ada angka. HP asli belum diuji.
 Seluruh tes 27 Des: 216, satu gagal (`missions-engine`, satu titik antar terlalu dekat jalan, milik agent misi).
+
+### 27 Desember 2026, 22:10, setelah 119 gedung dari foto
+
+Build uji, jam 10 pagi di game. Tingkat gambar: 0 paling bagus, 4 paling ringan.
+
+| Perangkat | Museum | Ngebut di Ijen | Semeru |
+|---|---|---|---|
+| RTX | 122 | 93 | 97 |
+| RTX, ukuran HP 844x390 (emulasi, layar judul masih terbuka saat diukur) | 129 | 110 | 119 |
+| Intel UHD, tingkat 4 | 49 | 40, dengan satu macet 0,4 detik | 57 |
+
+HP asli belum diukur.
 
 ## Keamanan
 
@@ -147,3 +159,10 @@ Seluruh tes 27 Des: 216, satu gagal (`missions-engine`, satu titik antar terlalu
 - Panel: 1440x900, 390x844, 844x390.
 - **Belum diuji:** membayar dengan PIN akun Google dan dengan wallet Stellar asli, HP asli.
 - Seluruh tes pukul 19:42: 181 lolos, 1 gagal (`missions-engine.test.ts`, lokasi bengkel, sedang dikerjakan agent lain). Cek tipe lolos.
+
+## Menang balapan sampai NFT testnet (27 Des 2026)
+
+- Tamu baru di testnet, adegan 3D dimatikan, langkah misi dipanggil lewat fungsi yang sama dengan yang dipakai game (`meet` sampai `returnThermos`, lalu `raceLost`, lalu `raceWon`).
+- Sesudah kalah, kontrak Memori menyimpan 31 (nomor 0 sampai 4). Sesudah menang, 63 (nomor 5 ikut). Token nomor 36.
+- Wallet yang sama dibuka di browser kedua yang kosong: cerita kembali ke tahap memilih arah bengkel.
+- Belum diuji dalam satu jalan: menyetir balapannya sendiri di kota 3D sampai tersimpan, akun Google, wallet Stellar sendiri, dan HP asli.

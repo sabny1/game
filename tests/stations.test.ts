@@ -1,3 +1,4 @@
+import { onApron, YARD_LAMP } from "../src/workshop/place.ts";
 import { describe, expect, it } from "vitest";
 import { GOODS, planSlots } from "../src/game/goods.ts";
 import { consume, FILLERS, fillerOf, graspOf, hands, HOSE, HUNG, hangNozzle, nearestHung, plug, SLOTS, slotSpot, stepHands, takeGood, takeNozzle, type Nozzle, type Taken } from "../src/game/hands.ts";
@@ -42,7 +43,9 @@ describe("petrol stations", () => {
   });
   it("have a free way in: no tree or lamp before them", () => {
     const { trees, lamps } = planTown();
-    expect([...trees, ...lamps].filter(atEntrance)).toEqual([]);
+    // The workshop's yard has one lamp on purpose, clear of the drive at its very edge.
+    expect([...trees, ...lamps].filter((p) => p !== YARD_LAMP && atEntrance(p))).toEqual([]);
+    expect(onApron(YARD_LAMP, -0.5)).toBe(false);
   });
   it("let people walk from the street into the shop and round its shelves", () => {
     for (const s of petrol) {

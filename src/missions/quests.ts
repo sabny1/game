@@ -1,6 +1,7 @@
 // Modular mission data for Mampir (Malang).
 // All in-game text is in English. Every character, workshop and vehicle name is fictional;
 // street and public landmark names use real Malang names.
+import { fromSite, SITE } from "../workshop/place.ts";
 import { KEDAI, LANDMARKS } from "../game/layout.ts";
 import { COUNCIL } from "../game/ring.ts";
 
@@ -13,25 +14,15 @@ export interface Spot {
   road: string;
 }
 
-/** Approved by PM on 26 Dec 2026: Jl. Kawi (2-way, 10.4m wide, clear lot). */
-export const WORKSHOP_SITE = {
-  x: 218.6,
-  z: 908.5,
-  facing: 0.868,
-  road: "Jl. Kawi",
-} as const;
+/** Where the building stands is decided in src/workshop/place.ts. Everything here goes along with it. */
+export const WORKSHOP_SITE = { ...SITE, road: "Jl. Kawi" } as const;
 
-/** Safe standing / talk spot in front of Bay A (clear of the street tree at local -1.8, 7.1). */
-export const WORKSHOP_MEET_SPOT: Spot = {
-  x: 219.9,
-  z: 912.6,
-  road: "Jl. Kawi",
-};
+/** Safe standing / talk spot in front of Bay A. */
+export const WORKSHOP_MEET_SPOT: Spot = { ...fromSite(-2.3, 3.64), road: "Jl. Kawi" };
 
 /** Neighbor Bu Ratna's warung corner beside the workshop. */
 export const NEIGHBOR_WARUNG_SPOT: Spot = {
-  x: 224.8,
-  z: 903.9,
+  ...fromSite(7.5, 1.76),
   road: "Jl. Kawi",
 };
 
@@ -43,8 +34,6 @@ export const NEIGHBOR_PICKUP_SPOT: Spot = {
 };
 
 export type PartId = "manifold" | "coilovers" | "harness";
-export type PartTwist = "dialogue-choice" | "vehicle-nego" | "two-step-inspect";
-
 export interface SparePartDef {
   id: PartId;
   name: string;
@@ -53,20 +42,17 @@ export interface SparePartDef {
   npcColour: string;
   spot: Spot;
   heading: number;
-  twist: PartTwist;
+  /** What there is to do for it, in one sentence. */
   summary: string;
-  /** Short dialogue shown on arrival. */
-  introLines: { speaker: string; text: string }[];
-  /** Optional choice or second interaction prompt to keep each pickup distinct. */
-  choicePrompt?: {
-    question: string;
-    options: { id: string; label: string; reply: string }[];
-  };
-  /** Optional secondary crate/panel offset for two-step-inspect. */
-  inspectOffset?: { dx: number; dz: number; prompt: string; reply: string };
-  doneLine: { speaker: string; text: string };
+  /** Said on arrival, and the button that begins it. */
+  lines: readonly string[];
+  go: string;
+  /** Said once it is done, and what more there is when it was done well. */
+  done: string;
+  well: string;
 }
 
+/** Each part is a game of its own: see run.ts. */
 export const SPARE_PARTS: readonly SparePartDef[] = [
   {
     id: "manifold",
@@ -75,29 +61,15 @@ export const SPARE_PARTS: readonly SparePartDef[] = [
     npcModel: "sari",
     npcColour: "#4a5138",
     spot: { x: 111.6, z: -311.4, road: "Jl. Trunojoyo" },
-    heading: 0.0,
-    twist: "dialogue-choice",
-    summary: "Pick up the machined manifold from Mbak Sari near Malang Station.",
-    introLines: [
-      { speaker: "Mbak Sari", text: "Pak Darmo finally pulled the tarp off? I milled this manifold two years ago." },
-      { speaker: "Mbak Sari", text: "Tell me straight — is he actually reopening, or just chasing nostalgia?" },
+    heading: 0,
+    summary: "A courier rode off with Mbak Sari's box. Catch him.",
+    lines: [
+      "Your manifold? It was right here! My courier just rode off with the wrong box.",
+      "Stay close behind him and he'll notice you. He gets nervous and sprints, so don't let go.",
     ],
-    choicePrompt: {
-      question: "How do you answer Mbak Sari?",
-      options: [
-        {
-          id: "reopen",
-          label: "He's rebuilding it for real — Raka's staying on too.",
-          reply: "Good. That kid's got steady hands. Tell Darmo I'll drop by once the lights are back on.",
-        },
-        {
-          id: "one-last",
-          label: "One car first. If it runs right, the street will remember.",
-          reply: "Fair enough. Take the manifold — wrap it tight, the flange is freshly lapped.",
-        },
-      ],
-    },
-    doneLine: { speaker: "Mbak Sari", text: "Forged manifold's yours. Don't drop it on the cobbles." },
+    go: "Go after the courier",
+    done: "Wrong box? Oh no, sorry! Here, take it. Tell Mbak Sari I'm on my way back.",
+    well: "Mbak Sari heard how fast you were: you get a 2 second head start on race night.",
   },
   {
     id: "coilovers",
@@ -107,28 +79,14 @@ export const SPARE_PARTS: readonly SparePartDef[] = [
     npcColour: "#6d4a33",
     spot: { x: 518.9, z: 290.3, road: "Jl. Merdeka Timur" },
     heading: -0.24,
-    twist: "vehicle-nego",
-    summary: "Convince collector Budi near Alun-Alun to release the coilovers.",
-    introLines: [
-      { speaker: "Budi", text: "A broker from Surabaya already offered cash for these springs." },
-      { speaker: "Budi", text: "Why should I hand them to a half-shut garage on Jl. Kawi?" },
+    summary: "Budi wants to see you drift before he hands them over. Bring your car.",
+    lines: [
+      "A broker in Surabaya offered cash for these springs. Why should I give them to a shut garage?",
+      "Show me you can slide a car. One minute. Long slides count double, a crash loses what you were building.",
     ],
-    choicePrompt: {
-      question: "Convince Budi to back a local workshop:",
-      options: [
-        {
-          id: "credit",
-          label: "You get first look at the finished car — and first lift slot.",
-          reply: "Heh. A guaranteed bay with Pak Darmo's alignment? Better than Surabaya cash.",
-        },
-        {
-          id: "local",
-          label: "Keep good parts in Malang. Brokers just flip them out of town.",
-          reply: "True enough. Alright, take the box before I change my mind.",
-        },
-      ],
-    },
-    doneLine: { speaker: "Budi", text: "Coilovers packed. Tell Darmo those dampers still hold pressure." },
+    go: "Start the drift challenge",
+    done: "Ha! Now that is what they were made for. The coilovers are in your boot.",
+    well: "Budi will open the barrier at Jl. Arjuno for you on race night: a shortcut.",
   },
   {
     id: "harness",
@@ -138,42 +96,15 @@ export const SPARE_PARTS: readonly SparePartDef[] = [
     npcColour: "#8fa3a0",
     spot: { x: -432.5, z: 1036.6, road: "Jl. Semeru Barat" },
     heading: -2.32,
-    twist: "two-step-inspect",
-    summary: "Help Tante Lilis check her parts crate on Jl. Semeru Barat to grab the wiring loom.",
-    introLines: [
-      { speaker: "Tante Lilis", text: "The loom Pak Darmo asked for is sealed inside my dry crate right beside me." },
-      { speaker: "Tante Lilis", text: "Check the fuse tag on the crate first — make sure the damp didn't reach the relays." },
+    summary: "Carry Tante Lilis's fragile wiring to the workshop, fast and without a knock.",
+    lines: [
+      "Three weeks I soldered on this loom. One hard knock and it goes straight in the bin.",
+      "Pak Darmo needs it now, before the glue sets. Passing cars closely saves you time, touching them does not!",
     ],
-    inspectOffset: {
-      dx: 1.6,
-      dz: -0.8,
-      prompt: "Check the relay seal on the crate",
-      reply: "Dry as a bone! Good eye — grab the wiring harness and bring it back to Jl. Kawi.",
-    },
-    doneLine: { speaker: "Tante Lilis", text: "Every wire's labelled by hand. Even Raka can't plug it in backwards." },
+    go: "Take the loom to the workshop",
+    done: "Every connector still in one piece! Tante Lilis picked the right driver.",
+    well: "Tante Lilis puts marker lights in the bends for you on race night.",
   },
-];
-
-export interface CheckpointDef {
-  id: string;
-  name: string;
-  x: number;
-  z: number;
-  heading: number;
-  road: string;
-  radius: number;
-}
-
-/**
- * Verified main-road loop starting and finishing at Bengkel Roda Teduh (Jl. Kawi),
- * passing through Jl. Buring, Jl. Jaksa Agung Suprapto, and past Kedai Mampir on Kayutangan.
- */
-export const TEST_DRIVE_CHECKPOINTS: readonly CheckpointDef[] = [
-  { id: "cp-1", name: "Jl. Kawi West", x: -126.1, z: 1316.0, heading: -0.732, road: "Jl. Kawi", radius: 14 },
-  { id: "cp-2", name: "Jl. Buring Bend", x: -550.8, z: 666.0, heading: 2.547, road: "Jl. Buring", radius: 14 },
-  { id: "cp-3", name: "Jl. Suprapto", x: -362.9, z: 423.3, heading: -2.173, road: "Jl. Jaksa Agung Suprapto", radius: 14 },
-  { id: "cp-4", name: "Kayutangan Strip", x: 77.6, z: 518.5, heading: -1.57, road: "Jl. Jend. Basuki Rahmat", radius: 15 },
-  { id: "cp-5", name: `${WORKSHOP_NAME} Return`, x: 230.0, z: 915.4, heading: -0.702, road: "Jl. Kawi", radius: 16 },
 ];
 
 export type WorkshopStyle = "race" | "restore" | "daily";
@@ -436,14 +367,14 @@ export const QUESTLINES: readonly QuestlineDef[] = [
   {
     id: "bengkel-kolektif",
     title: WORKSHOP_NAME,
-    subtitle: "Help Pak Darmo & Raka revive their 1970s family workshop on Jl. Kawi.",
+    subtitle: "Get Pak Darmo's shut workshop ready for race night, and beat Galang.",
     kind: "main",
     enabled: true,
   },
   {
     id: "kayutangan-express",
     title: "Kayutangan Express",
-    subtitle: "Motorbike deliveries from Kedai Mampir across Malang with a Clean Ride bonus.",
+    subtitle: "Motorbike deliveries from Kedai Mampir, against the clock and without a bump.",
     kind: "side",
     enabled: true,
   },

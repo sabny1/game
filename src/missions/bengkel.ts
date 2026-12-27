@@ -1,7 +1,7 @@
 // Workshop layout, coordinate transforms, collision boxes for live.placed,
 // and state bridge for the upcoming workshop model built by the game agent.
 import { useEffect } from "react";
-import type { Point } from "../game/layout.ts";
+import { type Point, roadDistance } from "../game/layout.ts";
 import type { Obstacle } from "../game/ride.ts";
 import { live } from "../game/world.ts";
 import type { MissionState } from "./engine.ts";
@@ -20,6 +20,18 @@ export function fromWorkshop(lx: number, lz: number): Point {
     z: +(WORKSHOP_SITE.z - SIN * lx + COS * lz).toFixed(2),
   };
 }
+
+/** Metres of forecourt between the hall and the street, more than when the scenes were staged. */
+export const STREET = (() => {
+  let z = 5;
+  for (; z < 20; z += 0.05) {
+    const p = fromWorkshop(2.1, z);
+    if (roadDistance(p.x, p.z) < 0) break;
+  }
+  return z - 6.75;
+})();
+/** The middle of Jalan Kawi in front of the door: start and finish of the race. */
+export const START: Point = fromWorkshop(2.1, 13.15 + STREET);
 
 /** Converts a workshop-local heading (0 faces -z into bay; PI faces +z towards street) to world heading. */
 export const workshopHeading = (localHeading: number) => WORKSHOP_SITE.facing + localHeading;

@@ -170,7 +170,8 @@ export function Life() {
     stage.current ??= { crowd: people, cars: live.traffic, bays: street.bays, around, closed: false, sky: 0, noise: (kind, { x, z }, tone) => live.noises.length < 24 && live.noises.push({ kind, x, z, ...(tone !== undefined && { tone }) }) };
     Object.assign(stage.current, { crowd: people, cars: live.traffic, around, closed: closing(day, hour + 0.3), sky });
     if (import.meta.env.DEV) Object.assign(window, { stageEvent: (kind: Kind) => moments.start(kind, stage.current!, true) });
-    if (useWorld.getState().mode !== "title") moments.step(stage.current, dt);
+    if (live.clear) moments.stop();
+    else if (useWorld.getState().mode !== "title") moments.step(stage.current, dt);
     live.rain = sky;
     live.detours = [...moments.detours];
     live.blocks = [...moments.obstacles];

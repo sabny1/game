@@ -20,6 +20,7 @@ import { curbTexture, loadTexture, signAtlas } from "./textures.ts";
 import { cityFiles, createStream, shapeOf } from "./tiles.ts";
 import { type Copies, SQUARE, sortCopies, TREE_KINDS, type TreeKind, TREES, unpackCopy } from "./trees.ts";
 import { isLowPower, live } from "./world.ts";
+import { APRON, fromSite } from "../workshop/place.ts";
 import { veiled } from "./veil.ts";
 import { rippled } from "./water.ts";
 
@@ -271,6 +272,21 @@ function lampLight(url: string) {
   return map;
 }
 
+/** The workshop's yard: asphalt from its doors down to the road, over the kerb. */
+function apronShape() {
+  const { x0, x1, z0, kerb, ramp, thick } = APRON;
+  const top = CURB_HEIGHT + thick;
+  const rows = [[z0, top], [kerb, top], [kerb + ramp, 0.004]] as const;
+  const at = rows.flatMap(([z, y]) => [x0, x1].flatMap((x) => { const p = fromSite(x, z); return [p.x, y, p.z]; }));
+  // Its sides, where the ramp stands above the road.
+  const foot = [x0, x1].flatMap((x) => { const [p, q] = [fromSite(x, kerb), fromSite(x, kerb - 0.6)]; return [p.x, 0, p.z, q.x, top, q.z, q.x, 0, q.z]; });
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute("position", new THREE.Float32BufferAttribute([...at, ...foot], 3));
+  shape.setIndex([0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 6, 4, 2, 9, 3, 5, 7, 8, 6, 7, 6, 2, 10, 9, 11, 10, 3, 9]);
+  shape.computeVertexNormals();
+  return shape;
+}
+
 export function City() {
   const gl = useThree((state) => state.gl);
   const facades = useGLTF(MODELS.facades, false, true);
@@ -286,6 +302,7 @@ export function City() {
     };
   }, [files, street]);
   const surfaces = useMemo(createSurfaces, []);
+  const apron = useMemo(apronShape, []);
   const ground = useMemo(() => Object.fromEntries(files.ground.map((part) => [part.layer, shapeOf(part)])), [files]);
 
   const { close, stream, look, spare } = useMemo(() => {
@@ -342,6 +359,7 @@ export function City() {
   return (
     <group>
       <mesh geometry={ground.road} material={surfaces.asphalt} receiveShadow />
+      <mesh geometry={apron} material={surfaces.asphalt} receiveShadow />
       <mesh geometry={ground.land} material={surfaces.ground} receiveShadow />
       <primitive object={stream.group} />
       <primitive object={spare} />

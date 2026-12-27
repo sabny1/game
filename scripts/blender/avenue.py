@@ -1455,6 +1455,7 @@ MAKE = {"cathedral": cathedral, "leaning-office": leaning_office, "library": lib
         "layered-roof": layered_roof, "blue-roof-bank": blue_roof_bank, "garden-hotel": garden_hotel, "red-warung": red_warung, "gable-shop": gable_shop, "brick-church": brick_church, "balcony-hall": balcony_hall,
         "curved-white": curved_white, "yellow-bank": yellow_bank, "stadium": stadium, "main-stand": main_stand, "brick-market": brick_market, "timber-house": timber_house, "gates": lane_gates, "monument": monument, "boards": billboards, "lotus": lotus, "gate": college_gate, "street": street}
 exec(compile(open("scripts/blender/riyadi.py", encoding="utf8").read(), "riyadi.py", "exec"))
+exec(compile(open("scripts/blender/ijen.py", encoding="utf8").read(), "ijen.py", "exec"))
 preview = sys.argv[sys.argv.index("preview") + 1:] if "preview" in sys.argv else None
 for name, make in MAKE.items():
     if not preview or name in preview:
@@ -1462,7 +1463,7 @@ for name, make in MAKE.items():
 
 PIECES = {}
 for h in DONE:
-    if not getattr(h, "plain", False) and h.name in ("glass-cafe", "green-gifts", "old-complex", "old-corner", "brick-market"):
+    if not getattr(h, "plain", False) and h.name in ("glass-cafe", "green-gifts", "old-complex", "drum-corner", "brick-market"):
         worn.dress(h, paint, h.busy)
         if h.flat and not hasattr(h, "turned_from"):
             worn.roof_things(h, paint)
@@ -1473,7 +1474,7 @@ for h in DONE:
         key = "stadium"
     if h.name == "site":
         key = "avenue-site"
-    if h.name in ("old-complex", "old-corner"):
+    if h.name in ("old-complex", "drum-corner"):
         key = "avenue-old"
     s = PIECES.setdefault(key, Shape())
     h.settle(s)

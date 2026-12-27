@@ -555,6 +555,19 @@
   cursor: pointer;
 }
 
+/* Black while a scene gets ready, then up like a curtain. */
+.ms-film-dark {
+  position: absolute;
+  inset: 0;
+  background: #050607;
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+}
+.ms-film-dark[data-on] {
+  opacity: 1;
+  transition: none;
+}
+
 .ms-film-bar {
   position: absolute;
   left: 0;
@@ -781,4 +794,109 @@
   .ms-action {
     bottom: calc(156px + env(safe-area-inset-bottom));
   }
+}
+
+/* ---- What a mission shows while it is played: under the green sign, clear of the thumbs ---- */
+.ms-run {
+  position: absolute;
+  left: 50%;
+  top: calc(104px + env(safe-area-inset-top));
+  translate: -50% 0;
+  min-width: 230px;
+  padding: 7px 18px 10px;
+  display: grid;
+  justify-items: center;
+  color: #fff;
+  background: rgb(23 26 28 / 0.8);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.ms-run p { margin: 0; font-size: 14px; font-weight: 650; }
+.ms-run b { font-size: 38px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+.ms-run span { font-size: 15px; font-weight: 600; }
+.ms-run i { width: 100%; height: 6px; margin-top: 7px; overflow: hidden; background: rgb(255 255 255 / 0.22); border-radius: 3px; }
+.ms-run u { display: block; height: 100%; background: var(--amber); transform-origin: left; }
+.ms-run[data-tone="good"] b { color: #7fe0ad; }
+.ms-run[data-tone="good"] u { background: #6fd39a; }
+.ms-run[data-tone="bad"] b { color: #ff8c74; }
+.ms-run[data-tone="bad"] u { background: #ff6a4a; }
+
+/* The hints of the first minute stand in the same place. */
+.play:has(.ms-run) .hud .note { display: none; }
+/* A chase and a drift lead nowhere: the way to the cafe would only confuse. */
+.play:has(.ms-run[data-kind="chase"]) .sign, .play:has(.ms-run[data-kind="drift"]) .sign { display: none; }
+
+.ms-pop {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  translate: -50% 0;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.75);
+  text-align: center;
+  animation: ms-pop 1.3s ease-out both;
+}
+.ms-pop[data-tone="good"] { color: #8ff0bf; }
+.ms-pop[data-tone="bad"] { color: #ff9b85; }
+@keyframes ms-pop {
+  0% { opacity: 0; transform: scale(0.8); }
+  12% { opacity: 1; transform: scale(1.06); }
+  22%, 70% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+
+.ms-run-ways {
+  position: absolute;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+}
+.ms-run-ways .ms-btn { background: rgb(23 26 28 / 0.72); }
+
+.ms-root .ms-beat {
+  position: absolute;
+  left: 50%;
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  color: var(--ink);
+  background: var(--amber);
+  border: 0;
+  border-radius: 50%;
+  font-size: 20px;
+  touch-action: none;
+}
+.ms-beat-ring { position: absolute; inset: -4px; border: 5px solid #fff; border-radius: 50%; pointer-events: none; }
+.ms-beat-ring[data-now] { border-color: #6fd39a; }
+
+.ms-result { text-align: center; width: min(430px, calc(100vw - 28px)); }
+.ms-result h3 { margin: 0 0 6px; font-size: 25px; font-weight: 800; }
+.ms-result[data-won] h3 { color: var(--sign); }
+.ms-result p { margin: 0 0 6px; font-size: 16.5px; line-height: 1.4; }
+.ms-result .ms-tracker-bar { justify-content: center; }
+
+@media (max-height: 520px) and (min-width: 560px) {
+  .ms-run { top: calc(74px + env(safe-area-inset-top)); min-width: 200px; padding: 4px 14px 7px; }
+  .ms-run b { font-size: 25px; }
+  .ms-run p, .ms-run span { font-size: 13px; }
+  .ms-pop { font-size: 22px; }
+  /* Beside the two at the door, not in front of them. */
+  .ms-root .ms-beat { left: 68%; bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
+@media (pointer: coarse) {
+  /* Between the meters and the thumb that steers. */
+  .ms-run-ways { bottom: auto; top: calc(228px + env(safe-area-inset-top)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-pop { animation: none; }
 }

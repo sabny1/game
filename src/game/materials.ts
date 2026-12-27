@@ -1,5 +1,6 @@
 // Scanned surfaces (CC0, Poly Haven) and the shader changes that let one small
 // texture cover a whole city without looking repeated.
+import { APRON, SITE } from "../workshop/place.ts";
 import * as THREE from "three";
 import { BOUNDS } from "./layout.ts";
 import { KAMPUNG } from "./kampung.ts";
@@ -216,6 +217,8 @@ const zones = () => {
   texture.minFilter = THREE.LinearFilter;
   return texture;
 };
+const cos = (angle: number) => Math.cos(angle).toFixed(5);
+const sin = (angle: number) => Math.sin(angle).toFixed(5);
 const ZONES = /* glsl */ `
   uniform sampler2D zones;
   vec3 zoneAt(vec2 p) {
@@ -423,6 +426,9 @@ export function createSurfaces() {
       finish: /* glsl */ `
         wet = wetness(vWorld.xz) * (1.0 - smoothstep(60.0, 220.0, vViewPosition.z) * 0.5);
         vec3 zone = zoneAt(vWorld.xz);
+        // The workshop's yard is as black as the road before it.
+        vec2 yard = mat2(${cos(SITE.facing)}, ${sin(SITE.facing)}, ${sin(-SITE.facing)}, ${cos(SITE.facing)}) * (vWorld.xz - vec2(${SITE.x}, ${SITE.z}));
+        if (yard.x > ${APRON.x0 - 0.1} && yard.x < ${APRON.x1 + 0.1} && yard.y > -0.1 && yard.y < ${APRON.kerb + 0.1}) zone.x = -3.2;
         float lane = smoothstep(0.5, 4.0, zone.x);
         float away = vViewPosition.z;
         // Sun-bleached and brown with dust, coarse stones showing.

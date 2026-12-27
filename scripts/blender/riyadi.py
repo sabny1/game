@@ -172,7 +172,7 @@ def corner_drum():
     BRICKS = [paint(c) for c in ("#8f3f33", "#9b493a", "#83392e")]
     JARS = [room(c) for c in ("#8e3a2c", "#b4532f", "#3f6b43", "#c79a45", "#7a4a2c", "#d8cfb4", "#a23b3a", "#51708a", "#c7c2b0", "#5e7f4a")]
     BOARD, HOLLOW, METAL = room("#8b8f8d"), room("#2c2a28"), [paint("#cfc9ba"), paint("#b7b1a2")]
-    h = house("old-corner", CREAM, 0.6, side=CREAM, roof=None)
+    h = house("drum-corner", CREAM, 0.6, side=CREAM, roof=None)
     s, w = h.part, h.long
     r = random.Random(9)
     n, out = 24, 3.0
@@ -1183,6 +1183,6 @@ CLOTHS, LEAFY = (paint("#c9524c"), paint("#d98a80")), paint("#3f8a4c")
 for _name, _make in {"tiled-shed": tiled_shed, "oil-workshop": oil_workshop, "raw-tower": raw_tower, "blue-stall": blue_stall, "play-school": play_school, "lantern-house": lantern_house, "fin-corner": fin_corner, "plastic": plastic_line}.items():
     MAKE[_name] = _make
 
-for _name, _make in {"old-complex": old_complex, "old-corner": corner_drum, "site": building_site, "stair-office": stair_office, "glass-wedge": glass_wedge, "white-mansion": white_mansion,
+for _name, _make in {"old-complex": old_complex, "drum-corner": corner_drum, "site": building_site, "stair-office": stair_office, "glass-wedge": glass_wedge, "white-mansion": white_mansion,
                      "arch-hotel": arch_hotel, "tower-office": tower_office, "tile-row": tile_row, "corner-bank": corner_bank, "sofa-shop": sofa_shop, "green-glass": green_glass}.items():
     MAKE[_name] = _make

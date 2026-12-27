@@ -1,5 +1,6 @@
 // Works out the whole town: ground, buildings, street things and trees.
 // This takes a slow computer many seconds, so scripts/bake-city.mjs does it once and saves the result.
+import { onApron, SITE } from "../workshop/place.ts";
 import { atEntrance } from "./stations.ts";
 import * as THREE from "three";
 import { type Sign, unitsOf } from "./buildings.ts";
@@ -17,6 +18,7 @@ import { parkPosts } from "./parkShapes.ts";
 import { LIP, planPavement } from "./pavement.ts";
 import { HALL_TREES, onRing } from "./ring.ts";
 import { RIYADI_TREES } from "./avenue.ts";
+import { PHOTO_TREES } from "./photo-houses.ts";
 import { GAJAH_TREES, nearGajah } from "./gajahmada.ts";
 import { streetOf } from "./streets.ts";
 import { Solids } from "./solids.ts";
@@ -251,6 +253,18 @@ function createSteps(loop: readonly Point[], step: number): Point[] {
 }
 
 /** Kerb stones along every edge of the road: painted on main roads, plain in lanes. */
+/** Kerbs, in half metres along the workshop, where its yard runs over them and they are left out. */
+const CUT_KERBS: Point[][] = KERBS.map((kerb) =>
+  kerb.flatMap((a, i) => {
+    const b = kerb[(i + 1) % kerb.length]!;
+    const long = Math.hypot(b.x - a.x, b.z - a.z);
+    const t = long && Math.max(0, Math.min(1, ((SITE.x - a.x) * (b.x - a.x) + (SITE.z - a.z) * (b.z - a.z)) / long ** 2));
+    if (Math.hypot(a.x + (b.x - a.x) * t - SITE.x, a.z + (b.z - a.z) * t - SITE.z) > 20) return [a];
+    const steps = Math.ceil(long / 0.5);
+    return Array.from({ length: steps }, (_, k) => ({ x: a.x + ((b.x - a.x) * k) / steps, z: a.z + ((b.z - a.z) * k) / steps }));
+  }),
+);
+
 export function curbGeometry(painted: boolean) {
   const positions: number[] = [];
   const normals: number[] = [];
@@ -258,7 +272,7 @@ export function curbGeometry(painted: boolean) {
   const colours: number[] = [];
   const h = CURB_HEIGHT + 0.012;
   const lip = painted ? 0.22 : 0.14;
-  for (const kerb of KERBS) {
+  for (const kerb of CUT_KERBS) {
     let along = 0;
     // On Ijen, Kayutangan and Kahuripan the stones are painted black and white, half a metre each.
     const marked = (p: Point) => onIjen(p, 1) || onKayutangan(p, 1) || onKahuripan(p);
@@ -274,6 +288,7 @@ export function curbGeometry(painted: boolean) {
       along += length;
       const middle = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
       if (mainDistance(middle.x, middle.z) < 0.4 !== painted) return;
+      if (onApron(middle)) return;
       // Yellow where nobody may park.
       const keepClear = painted && [...CROSSINGS, ...SIGNALS].some((p) => Math.hypot(p.x - middle.x, p.z - middle.z) < 15);
       for (const [x, y, z, s, t, up] of [
@@ -322,8 +337,8 @@ export function walkGeometry(kind: "plain" | "heritage" | "avenue") {
   const laid: number[] = [];
   const index: number[] = [];
   for (const ribs of [
-    ...planPavement(KERBS, (p) => mainDistance(p.x, p.z) <= 3.4 && style(p) === kind && (!heritage || onPlot(p, 0.6) || (onKahuripan(p) && !onKayutangan(p, 2))), kind === "avenue" ? 5.4 : undefined),
-    ...(heritage ? planPavement(KERBS, (p) => mainDistance(p.x, p.z) <= 3.4 && onKayutangan(p, 2) && !onPlot(p, 0.6), 5.4) : []),
+    ...planPavement(CUT_KERBS, (p) => mainDistance(p.x, p.z) <= 3.4 && style(p) === kind && !onApron(p) && (!heritage || onPlot(p, 0.6) || (onKahuripan(p) && !onKayutangan(p, 2))), kind === "avenue" ? 5.4 : undefined),
+    ...(heritage ? planPavement(CUT_KERBS, (p) => mainDistance(p.x, p.z) <= 3.4 && onKayutangan(p, 2) && !onPlot(p, 0.6), 5.4) : []),
   ]) {
     const start = positions.length / 3;
     for (const { inner, outer, along, deep } of ribs) {
@@ -518,7 +533,7 @@ export function planStreet({ trees: allTrees, shrubs, lamps: allLamps, blocked }
   const kayutangan = planKayutangan(blocked);
   const gardens = planGardens(blocked);
   const elsewhere = (p: Point) => !(mainDistance(p.x, p.z) < 5 && onKayutangan(p, 5)) && !inTuguPark(p) && !onIjen(p, 7);
-  const trees = allTrees.filter((p) => elsewhere(p) && !inForecourt(p) && !nearGajah(p) && !RIYADI_TREES.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 6));
+  const trees = allTrees.filter((p) => elsewhere(p) && !inForecourt(p) && !nearGajah(p) && ![...RIYADI_TREES, ...PHOTO_TREES].some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 6));
   const lamps = allLamps.filter(elsewhere);
   const random = createRandom(99);
   const grown = Object.fromEntries(TREE_KINDS.map((kind) => [kind, []])) as unknown as Record<TreeKind, Copy[]>;
@@ -555,7 +570,7 @@ export function planStreet({ trees: allTrees, shrubs, lamps: allLamps, blocked }
     }
   }
   for (const { x, z, kind, size } of [...KAHURIPAN_TREES, ...HALL_TREES]) plant(kind, x, z, size * (kind === "rain" ? 0.86 : 1));
-  for (const { x, z, kind, size } of [...GAJAH_TREES, ...RIYADI_TREES]) plant(kind, x, z, size);
+  for (const { x, z, kind, size } of [...GAJAH_TREES, ...RIYADI_TREES, ...PHOTO_TREES]) plant(kind, x, z, size);
   for (const { x, z } of kayutangan.trees) {
     // The photographs show grown trees between young tabebuyas, some in yellow blossom.
     if (random() < 0.3) plant("street", x, z, 0.6 + random() * 0.14);

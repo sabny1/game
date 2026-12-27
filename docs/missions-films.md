@@ -1,3 +1,25 @@
+> **Catatan 27 Des 2026:** dokumen ini tentang animasi lama dari Blender, yang sudah diganti. Adegan sekarang digerakkan langsung oleh kode di `src/missions/films/`. Keadaan terbaru ada di [missions-rework.md](missions-rework.md).
+
+## Asal suara dan lisensinya (dicek 27 Des 2026)
+
+| File | Asal | Lisensi |
+|---|---|---|
+| `public/missions/voices/*.mp3` (23) | Dibuat di PC pemilik dengan Kokoro-82M v1.0 lewat `kokoro-js` 1.2.1. Kalimatnya tulisan sendiri | Model, versi ONNX, dan pustakanya Apache-2.0 |
+| `public/missions/sounds/shutter.wav` | Dihitung oleh `scripts/missions-shutter-sound.py`, tanpa rekaman | Karya sendiri |
+
+**Suara bawaan Kokoro yang dipakai:** Pak Darmo `bm_george`, Galang `am_fenrir`, Raka `am_puck`, Mbak Sari `af_heart`, Mas Bagus `am_michael`, Mbak Sekar `af_bella`. Tidak ada tiruan suara orang yang dibuat untuk game ini.
+
+**Pemakaian komersial:** Apache-2.0 mengizinkannya, dan halaman model menyebut Kokoro sudah dipakai di API komersial. Tidak ada kewajiban menyebut sumber untuk audio hasilnya di halaman yang dibaca. Kami tetap mencantumkannya di sini.
+
+**Yang perlu diketahui:**
+- Menurut pembuatnya, model dilatih dengan audio domain publik, audio berlisensi Apache atau MIT, dan audio sintetis dari model suara tertutup milik penyedia besar. Pernyataan itu tidak bisa kami periksa sendiri.
+- Data latihnya juga memuat Koniwa (CC BY 3.0) dan SIWIS (CC BY 4.0). Di daftar suara, catatan itu hanya melekat pada suara Jepang dan Prancis, yang tidak dipakai di sini.
+- Ini hasil membaca halaman resmi, bukan nasihat hukum.
+- Percobaan pertama memakai suara bawaan Windows. File itu tidak masuk game: ke-23 MP3 dibandingkan dengan rekaman Kokoro aslinya dan semuanya cocok (kemiripan 0,997 ke atas).
+- Dialog di luar adegan dibacakan oleh suara yang sudah ada di perangkat pemain lewat browser. Tidak ada file suara untuk itu.
+
+**Sumber:** [model](https://huggingface.co/hexgrad/Kokoro-82M), [daftar suara](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md), [versi ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), [pustaka](https://github.com/hexgrad/kokoro). Skrip pembuatnya ada di `assets/build/missions/voice-tools.tar.gz` (tidak masuk git).
+
 # Mampir Mission Cutscenes (M7)
 
 Dibuat sendiri 100% secara prosedural di Blender 5.3 (tanpa motion capture / tanpa Mixamo), diekspor sebagai armature 16 tulang (`src/game/body.ts`) + kamera kosong (`shot`, `aim`) ke `public/missions/anim/*.glb`, lalu diputar langsung secara *real-time* di dalam game lewat `src/game/film.ts` dan `src/game/Actor.tsx`.

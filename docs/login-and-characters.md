@@ -93,9 +93,9 @@ Usul pemilik: setelah login, game memanggil NFT memori di wallet pemain dan meng
 | Karakter | Saat dipilih atau diganti |
 | Baju yang dibeli, dan mana yang dipakai | Sesudah pembayaran masuk. Baju yang cuma dicoba tidak ikut. Pesanan yang dibatalkan atau dikembalikan menghapusnya |
 | Tempat yang pernah dikunjungi | 12 tempat di `src/memory/places.ts`, satu bit per tempat. Urutannya tidak boleh berubah |
-| Misi selesai | Kolomnya sudah ada, isinya masih kosong sampai misinya dibangun. `finishMission(nomor)` di `src/memory/memory.ts`, daftar nomor di bawah |
+| Misi selesai | Terisi dari misi di `src/missions/` lewat `finishMission(nomor)` di `src/memory/memory.ts`, daftar nomor di bawah |
 
-**Nomor misi** (disepakati dengan agent game 26 Des 2026, artinya tidak boleh berubah): 0 bertemu Pak Darmo dan Raka; 1 sampai 3 suku cadang (Forged Manifold, Custom Coilovers, Hand-Wired Harness); 4 kopi atau bantuan Bu Ratna; 5 test drive; 6, 7, 8 arah bengkel (race, restore, daily; yang terkecil dipakai kalau lebih dari satu); 9 antar barang pertama; 10 sampai 18 foto landmark; 19 sampai 31 kosong.
+**Nomor misi** (disepakati dengan agent game 26 Des 2026, artinya tidak boleh berubah): 0 bertemu Pak Darmo dan Raka; 1 sampai 3 suku cadang (Forged Manifold, Custom Coilovers, Hand-Wired Harness); 4 kopi atau bantuan Bu Ratna; 5 menang balapan malam lawan Galang, "Malam Roda Teduh" (sampai 26 Des 2026: test drive); 6, 7, 8 arah bengkel (race, restore, daily; yang terkecil dipakai kalau lebih dari satu); 9 antar barang pertama; 10 sampai 18 foto landmark; 19 sampai 31 kosong.
 
 - **Kontrak** `contracts/memori`: satu NFT per wallet, hanya pemiliknya yang bisa menulis, tidak bisa dipindahtangankan. Mengikuti [SEP-50](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0050.md) v0.2.0 (diperbarui 11 Des 2026, status Draft). Gambar dan keterangannya dibuat kontrak sendiri, tanpa hosting.
 - **Testnet:** `CBA6NOWN3JP4VZRYMOD5ALOPSAZBEESX6OSNKFJP3U2SP7X5NUFPJDKL`. Bukti di [proof-memori.json](proof-memori.json).

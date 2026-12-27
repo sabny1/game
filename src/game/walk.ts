@@ -1,6 +1,7 @@
 // Moving on foot. Like the ride, this is plain data and maths.
 import { CAFE_BOXES, cafeFloor, inHall } from "./cafe.ts";
 import { DISTRO_BOXES, distroFloor, inDistro } from "./distro.ts";
+import { apronFloor } from "../workshop/place.ts";
 import { STATION_FURNITURE, stationFloor } from "./stations.ts";
 import { homeBoxes, homeFloor, indoors, type Level, onDrive, storeyAt, upstairsBoxes, upstairsWalls } from "./home.ts";
 import {
@@ -243,7 +244,7 @@ export function stepWalk(
 }
 
 /** The pavement is a little higher than the road. */
-export const groundAt = (p: Level): number => (inMuseum(p) ? museumGround(p) : roadDistance(p.x, p.z) > 0 ? CURB_HEIGHT + homeFloor(p) + cafeFloor(p) + distroFloor(p) + stationFloor(p) : 0);
+export const groundAt = (p: Level): number => apronFloor(p, CURB_HEIGHT) ?? (inMuseum(p) ? museumGround(p) : roadDistance(p.x, p.z) > 0 ? CURB_HEIGHT + homeFloor(p) + cafeFloor(p) + distroFloor(p) + stationFloor(p) : 0);
 
 /**
  * Where a scooter stands clear of traffic: against the nearest kerb, facing the

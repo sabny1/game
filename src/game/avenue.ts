@@ -4,6 +4,7 @@
 // copied; docs/photo-notes.md says what each picture shows. Outlines follow OpenStreetMap,
 // straightened. Names on signs are invented. scripts/blender/avenue.py builds all of it.
 // No imports from layout.ts, which needs these outlines itself.
+import { photoPosts, photoWalls, PHOTO_HOUSES } from "./photo-houses.ts";
 import type { Point } from "./roads.ts";
 import type { TreeKind } from "./trees.ts";
 
@@ -29,7 +30,7 @@ export const AVENUE_HOUSES = [
   front("cathedral", [-1006, 1035.6], [-988.4, 1043.2], 42),
   front("leaning-office", [-1063.5, 1036], [-1040, 1042], 23),
   front("library", [-666.8, 1264.9], [-629.4, 1286.4], 24),
-  front("glass-cafe", [-563.5, 1146], [-548.6, 1120.6], 15),
+  front("glass-cafe", [-551.4, 1153.1], [-536.5, 1127.7], 15),
   front("cream-villa", [-459, 1020], [-434, 997.5], 22),
   front("green-gifts", [-481, 1113.5], [-490.5, 1129.5], 19),
   front("white-school", [-340, 890.5], [-293, 853], 13),
@@ -43,7 +44,7 @@ export const AVENUE_HOUSES = [
   front("curved-white", [-442.2, 706.4], [-462.2, 693.7], 22),
   front("yellow-bank", [-494.4, 670.9], [-508.5, 662.1], 22),
   front("old-complex", [-425, 501.8], [-377.1, 462.5], 13),
-  front("old-corner", [-376.7, 461.6], [-371.9, 444.4], 14),
+  front("drum-corner", [-376.7, 461.6], [-371.9, 444.4], 14),
   front("arch-hotel", [-320.6, 477], [-339.8, 489.8], 20),
   front("tower-office", [-349, 409], [-306, 432], 17),
   front("tower-block", [-309.5, 441], [-295.5, 448], 26),
@@ -72,11 +73,13 @@ export const AVENUE_HOUSES = [
   front("brick-market", [-576.8, 1218], [-568.7, 1202], 23),
   front("timber-house", [-608.2, 1255.9], [-600.5, 1240], 14),
   front("main-stand", [-287.2, 1032.8], [-198.1, 1045.8], 14),
+  ...PHOTO_HOUSES.map(({ name, points }) => ({ name, points })),
+  // Stays last: scripts/build-map.mjs keeps the ground around it open.
   { name: "stadium", points: Array.from({ length: 48 }, (_, k) => oval(Math.PI / 2 - (k / 48) * Math.PI * 2)) },
 ];
 
 /** Houses on the map that the photographs do not show, or show as something of ours that stands a little further on. */
-export const AVENUE_GONE = [{ x: -432, z: 531, radius: 7 }];
+export const AVENUE_GONE = [{ x: -432, z: 531, radius: 7 }, /* behind the workshop */ { x: 166.2, z: 922, radius: 6 }];
 
 /** Moves a line sideways, to its right when positive. */
 const beside = (line: readonly Corner[], by: number): Point[] =>
@@ -154,5 +157,5 @@ export const RIYADI_TREES: { x: number; z: number; kind: TreeKind; size: number 
 ] as const).map(([x, z, kind, size]) => ({ x, z, kind, size }));
 
 const pairs = (points: readonly Point[]) => points.slice(1).map((b, i) => ({ ax: points[i]!.x, az: points[i]!.z, bx: b.x, bz: b.z }));
-export const avenueBarriers = () => [...DIVIDERS, BLUE_WALL, RIYADI.hoarding, RIYADI.scallop, RIYADI.pickets, RIYADI.lot, RIYADI.yard, RIYADI.greenwall, line([-532.7, 599], [-532.7, 594.3]), ...RIYADI.plastic].flatMap(pairs);
-export const avenuePosts = () => [...BALLS.map(({ x, z }) => ({ x, z, radius: 0.35 })), { x: LOTUS.x, z: LOTUS.z, radius: 3.4 }, { x: MONUMENT.x, z: MONUMENT.z, radius: 5.2 }, ...BOARDS.map(({ x, z }) => ({ x, z, radius: 0.5 })), { ...RIYADI.clock, radius: 3 }, { ...RIYADI.totem, radius: 0.5 }, ...RIYADI.kiosks.map(({ x, z }) => ({ x, z, radius: 1.9 })), ...[...LANE_GATES, RIYADI.alley, COLLEGE_GATE].flatMap(({ x, z, facing, width }) => [-0.5, 0.5].map((k) => ({ x: x + Math.cos(facing) * width * k, z: z - Math.sin(facing) * width * k, radius: width > 9 ? 1.2 : 0.35 })))];
+export const avenueBarriers = () => [...DIVIDERS, BLUE_WALL, RIYADI.hoarding, RIYADI.scallop, RIYADI.pickets, RIYADI.lot, RIYADI.yard, RIYADI.greenwall, line([-532.7, 599], [-532.7, 594.3]), ...RIYADI.plastic, ...photoWalls()].flatMap(pairs);
+export const avenuePosts = () => [...photoPosts(), ...BALLS.map(({ x, z }) => ({ x, z, radius: 0.35 })), { x: LOTUS.x, z: LOTUS.z, radius: 3.4 }, { x: MONUMENT.x, z: MONUMENT.z, radius: 5.2 }, ...BOARDS.map(({ x, z }) => ({ x, z, radius: 0.5 })), { ...RIYADI.clock, radius: 3 }, { ...RIYADI.totem, radius: 0.5 }, ...RIYADI.kiosks.map(({ x, z }) => ({ x, z, radius: 1.9 })), ...[...LANE_GATES, RIYADI.alley, COLLEGE_GATE].flatMap(({ x, z, facing, width }) => [-0.5, 0.5].map((k) => ({ x: x + Math.cos(facing) * width * k, z: z - Math.sin(facing) * width * k, radius: width > 9 ? 1.2 : 0.35 })))];

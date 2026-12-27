@@ -1,272 +1,321 @@
-// 3D Cutscene Player for M7 (mounted inside MissionWorld ONLY while a film is active).
-// Lazy-loads the scene GLB with a 4s timeout, plays armatures on real townsfolk Actor meshes
-// and the player's own character (Rangga/Nadia + store clothes), respects prefersStill & camera shake,
-// and ALWAYS calls endFilm() on completion, skip, error, timeout, or unmount.
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+// Shows a scene. stage.ts decides what happens; here it gets its people, cars, things, lamp and
+// camera. Whatever goes wrong, the camera and the keys go back to the player.
+import { useFrame, useThree } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { Actor } from "../../game/Actor.tsx";
 import type { Body } from "../../game/body.ts";
-import { createSkeleton, endFilm, type Film, startFilm } from "../../game/film.ts";
-import { CURB_HEIGHT } from "../../game/layout.ts";
+import { endFilm, type Film, startFilm } from "../../game/film.ts";
+import { ACTOR_MODELS, useActorShapes } from "../../game/actors.ts";
+import { onLight } from "../../game/light.ts";
 import { useSettings } from "../../game/settings.ts";
+import { groundAt } from "../../game/walk.ts";
 import { live, prefersStill } from "../../game/world.ts";
 import { setWorkshop } from "../../workshop/state.ts";
-import { bindSceneRig, type BoundSceneRig, sampleSceneRig } from "./armature.ts";
-import { cutAt, FILMS, type FilmDef, fromFilmOrigin, subtitleAt } from "./catalog.ts";
+import plan from "../../workshop/plan.json" with { type: "json" };
+import { WORKSHOP_STYLES } from "../quests.ts";
+import { around, askQuiet, endQuiet, keepClear } from "../street.ts";
+import { OldCar, Vehicle, type VehicleNow } from "../vehicles.tsx";
+import type { Actor as Performer } from "./acting.ts";
+import { type CarDef, type FilmDef, FILMS, fromFilmOrigin, OLD_CAR, type ThingDef } from "./catalog.ts";
+import { setMouth } from "./mouth.ts";
+import { createPuppet, PlayerPuppet, Puppet } from "./Puppet.tsx";
+import { lamp, shine } from "./lamp.ts";
+import { skinOf } from "./skin.ts";
+import { sceneSound } from "./sounds.ts";
+import { HEAD, createStage, heldAt, type Stage, stepStage, settle } from "./stage.ts";
 import { type ActiveFilmSession, useFilms } from "./store.ts";
+import { hush, readyVoices } from "./voice.ts";
 
-const LOAD_TIMEOUT_MS = 4000;
+const night = { value: 0 };
+onLight((on) => (night.value = on));
 
-interface ActorSlot {
-  role: string;
-  who: string;
-  colour: string;
-  x: number;
-  z: number;
-  yaw: number;
-  skeleton: THREE.Skeleton;
-  places: THREE.Vector3[];
-  turns: THREE.Quaternion[];
-}
-
-function ActiveFilmScene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
-  const [rig, setRig] = useState<BoundSceneRig | null>(null);
-
-  // Pre-allocate actor skeletons & bone-buffer arrays once per scene (zero allocations in act/shoot!)
-  const actorSlots = useMemo<ActorSlot[]>(
-    () =>
-      def.actors.map((spec) => {
-        const skeleton = createSkeleton();
-        return {
-          ...spec,
-          skeleton,
-          places: skeleton.bones.map((b) => b.position),
-          turns: skeleton.bones.map((b) => b.quaternion),
-        };
-      }),
-    [def],
-  );
-
-  // Pre-allocated scratch vectors for shoot() / act()
-  const scratch = useRef({
-    elapsed: 0,
-    camTimeSmooth: def.styleTimes?.[session.interactiveChoice] ?? 0,
-    lastFov: -1,
-    firedNoise: new Set<number>(),
-    firedWorkshop: new Set<number>(),
-    shotPos: new THREE.Vector3(),
-    aimPos: new THREE.Vector3(),
-    worldShot: new THREE.Vector3(),
-    worldAim: new THREE.Vector3(),
-    originQuat: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), def.origin.facing),
-    originPos: new THREE.Vector3(def.origin.x, CURB_HEIGHT, def.origin.z),
-  });
-
-  // 1. Lazy-load the scene GLB with a strict 4-second timeout fallback so player is never locked
-  useEffect(() => {
-    let cancelled = false;
-    const loader = new GLTFLoader();
-    const timer = window.setTimeout(() => {
-      if (!cancelled) {
-        cancelled = true;
-        useFilms.getState().finish(true);
-      }
-    }, LOAD_TIMEOUT_MS);
-
-    const roles = [...def.actors.map((a) => a.role), ...(def.player ? ["player"] : [])];
-    loader.load(
-      def.glb,
-      (gltf) => {
-        window.clearTimeout(timer);
-        if (cancelled) return;
-        try {
-          const bound = bindSceneRig(gltf.scene, gltf.animations, roles, def.interactive === "choose-style");
-          setRig(bound);
-        } catch {
-          useFilms.getState().finish(true);
-        }
-      },
-      undefined,
-      () => {
-        window.clearTimeout(timer);
-        if (!cancelled) useFilms.getState().finish(true);
-      },
-    );
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [def]);
-
-  // 2. Start `startFilm()` once the rig is bound, and ALWAYS clean up with `endFilm()` on unmount
-  useEffect(() => {
-    if (!rig) return;
-    const s = scratch.current;
-    s.elapsed = 0;
-    s.lastFov = -1;
-    s.firedNoise.clear();
-    s.firedWorkshop.clear();
-    s.originQuat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), def.origin.facing);
-    s.originPos.set(def.origin.x, CURB_HEIGHT, def.origin.z);
-
-    const playerOrigin = def.player ? fromFilmOrigin(def.origin, def.player.x, def.player.z) : null;
-    const playerYaw = def.player ? def.origin.facing + def.player.yaw : 0;
-
-    const stepRig = (dt: number) => {
-      const filmStore = useFilms.getState();
-      const curSession = filmStore.active;
-      if (!curSession || curSession !== session) return null;
-
-      s.elapsed += dt;
-      const stillMode = prefersStill || !useSettings.getState().shake;
-
-      // Determine actor animation timestamp & camera timestamp
-      let actorT = Math.min(s.elapsed, def.duration);
-      let camT = actorT;
-
-      if (def.interactive === "choose-style" && def.styleTimes) {
-        actorT = s.elapsed % def.duration;
-        const targetCamT = def.styleTimes[curSession.interactiveChoice] ?? 2.0;
-        if (stillMode) {
-          s.camTimeSmooth = targetCamT;
-        } else {
-          s.camTimeSmooth += (targetCamT - s.camTimeSmooth) * Math.min(1, dt * 6.0);
-        }
-        camT = s.camTimeSmooth;
-      } else if (stillMode) {
-        // Reduced motion: keep camera completely still at the midpoint of each cut with clean cuts between shots
-        const c = cutAt(def, actorT);
-        camT = (c.start + c.end) * 0.5;
-      }
-
-      sampleSceneRig(rig, actorT, camT);
-
-      // Update NPC Actor skeletons from their bound armatures
-      for (const slot of actorSlots) {
-        const bound = rig.actors.get(slot.role);
-        if (bound) bound.read(slot.places, slot.turns);
-      }
-
-      // Fire one-shot sound cues at exact timestamps
-      if (def.noises) {
-        for (let i = 0; i < def.noises.length; i++) {
-          if (s.firedNoise.has(i)) continue;
-          const cue = def.noises[i]!;
-          if (s.elapsed >= cue.at) {
-            s.firedNoise.add(i);
-            const pos = fromFilmOrigin(def.origin, cue.lx, cue.lz);
-            live.noises.push({ kind: cue.kind, x: pos.x, z: pos.z });
-          }
-        }
-      }
-
-      // Fire live workshop events (e.g. Scene 5 lights on at 1.6s, rolling doors climbing at 3.2s)
-      if (def.workshopEvents) {
-        for (let i = 0; i < def.workshopEvents.length; i++) {
-          if (s.firedWorkshop.has(i)) continue;
-          const ev = def.workshopEvents[i]!;
-          if (s.elapsed >= ev.at) {
-            s.firedWorkshop.add(i);
-            setWorkshop({
-              ...(ev.open ? { open: ev.open } : {}),
-              ...(ev.look ? { look: ev.look } : {}),
-              ...(ev.useChosenStyle ? { style: curSession.chosenStyle ?? "restore" } : {}),
-            });
-          }
-        }
-      }
-
-      // Update subtitle (store deduplicates identical cues -> zero per-frame React re-renders)
-      const subT = def.interactive === "choose-style" ? camT : actorT;
-      filmStore.setSubtitle(subtitleAt(def, subT));
-
-      return { actorT, camT };
-    };
-
-    const film: Film = {
-      player: Boolean(def.player),
-      act: (body: Body, dt: number) => {
-        const res = stepRig(dt);
-        if (!res || !def.player || !playerOrigin) return;
-        body.root.x = playerOrigin.x;
-        body.root.y = CURB_HEIGHT;
-        body.root.z = playerOrigin.z;
-        body.root.yaw = playerYaw;
-        const playerBound = rig.actors.get("player");
-        if (playerBound) playerBound.read(body.places, body.turns);
-      },
-      shoot: (camera: THREE.PerspectiveCamera, dt: number) => {
-        // If there is no player in this film, drive the rig from shoot()
-        if (!def.player) {
-          const res = stepRig(dt);
-          if (!res) return;
-        }
-        const curSession = useFilms.getState().active;
-        if (!curSession || curSession !== session) return;
-
-        // Place camera from Blender's `shot` & `aim` empties transformed to Malang world coords
-        if (rig.shot && rig.aim) {
-          s.shotPos.copy(rig.shot.position);
-          s.aimPos.copy(rig.aim.position);
-          s.worldShot.copy(s.shotPos).applyQuaternion(s.originQuat).add(s.originPos);
-          s.worldAim.copy(s.aimPos).applyQuaternion(s.originQuat).add(s.originPos);
-          camera.position.copy(s.worldShot);
-          camera.lookAt(s.worldAim);
-        }
-
-        // Apply cut lens FOV cleanly
-        const c = cutAt(def, def.interactive === "choose-style" ? s.camTimeSmooth : s.elapsed);
-        if (Math.abs(camera.fov - c.fov) > 0.05) {
-          camera.fov = c.fov;
-          camera.updateProjectionMatrix();
-        }
-
-        // Finish non-interactive scenes once duration completes
-        if (!def.interactive && s.elapsed >= def.duration) {
-          useFilms.getState().finish(false);
-        }
-      },
-    };
-
-    const started = startFilm(film);
-    if (!started) {
-      useFilms.getState().finish(true);
-      return () => {
-        rig.dispose();
-        endFilm();
-      };
-    }
-
-    return () => {
-      rig.dispose();
-      endFilm();
-    };
-  }, [rig, def, session, actorSlots]);
-
+function Person({ stage, performer }: { stage: Stage; performer: Performer }) {
+  const group = useRef<THREE.Group>(null);
+  const skeleton = useMemo(() => createPuppet(), []);
+  const { role } = performer;
+  useFrame(() => {
+    const own = group.current;
+    if (!own) return;
+    const { root } = performer.body;
+    own.position.set(root.x, root.y, root.z);
+    own.rotation.y = root.yaw;
+    // Whoever waits for their entrance does so far away.
+    own.visible = root.z < 26;
+    performer.places.forEach((place, i) => skeleton.bones[i]!.position.copy(place));
+    performer.turns.forEach((turn, i) => skeleton.bones[i]!.quaternion.copy(turn));
+    setMouth(skeleton, performer.lips);
+  }, 0.5);
   return (
-    <group
-      name={`film-${def.id}`}
-      position={[def.origin.x, CURB_HEIGHT, def.origin.z]}
-      rotation={[0, def.origin.facing, 0]}
-    >
-      {actorSlots.map((slot) => (
-        <group key={slot.role} position={[slot.x, 0, slot.z]} rotation={[0, slot.yaw, 0]}>
-          <Suspense fallback={null}>
-            <Actor who={slot.who} skeleton={slot.skeleton} colour={slot.colour} />
-          </Suspense>
-        </group>
-      ))}
+    <group ref={group} visible={!stage.done}>
+      <Suspense fallback={null}>
+        {role.id === "player" ? <PlayerPuppet skeleton={skeleton} /> : <Puppet who={role.who} skeleton={skeleton} colour={role.colour} />}
+      </Suspense>
     </group>
   );
 }
 
-/** Mounted inside MissionWorld; renders nothing & loads zero animation files when idle. */
+function FilmCar({ stage, car, style }: { stage: Stage; car: CarDef; style: string }) {
+  const look = car.style ? WORKSHOP_STYLES.find(({ id }) => id === style) : undefined;
+  const shape = useActorShapes(ACTOR_MODELS.vehicles)[look?.carModel ?? car.shape];
+  useEffect(() => void (shape && stage.skins.set(car.id, skinOf(shape))), [stage, car.id, shape]);
+  const now = useMemo<VehicleNow>(() => ({ x: 0, y: 0, z: 0, heading: 0, rolled: 0, steer: 0, pitch: 0, roll: 0 }), []);
+  return (
+    <Vehicle
+      shape={look?.carModel ?? car.shape}
+      colour={look?.carColour ?? car.colour}
+      where={() => {
+        const at = stage.cars.get(car.id)!;
+        const y = stage.ground?.(at.x, at.z) ?? 0;
+        now.y += (y - now.y) * 0.25;
+        return Object.assign(now, { x: at.x, z: at.z, heading: at.heading, rolled: at.rolled, steer: at.steer, pitch: at.dip.at, roll: at.lean.at, show: Math.abs(at.x) < 18.5 });
+      }}
+    />
+  );
+}
+
+const BAYS = plan.bays as [number, number][];
+
+/** What somebody carries: plain boxes and tubes, which is all one sees of it. */
+function Thing({ stage, thing }: { stage: Stage; thing: ThingDef }) {
+  const group = useRef<THREE.Group>(null);
+  const [at, eyes] = useMemo(() => [new THREE.Vector3(), new THREE.Vector3()], []);
+  useFrame(() => {
+    const own = group.current;
+    if (!own) return;
+    own.visible = stage.time >= (thing.from ?? -1) && stage.time < (thing.until ?? Infinity);
+    heldAt(stage, thing.holder, thing.hand, at);
+    const { root } = stage.actors.get(thing.holder)!.body;
+    // A hand is a little further out than its wrist.
+    eyes.set(-Math.sin(root.yaw), 0, -Math.cos(root.yaw));
+    own.position.copy(at).addScaledVector(eyes, 0.09);
+    own.rotation.y = root.yaw;
+  }, 0.6);
+  return (
+    <group ref={group}>
+      {thing.kind === "camera" && (
+        <group position={[0, 0.045, 0]}>
+          <mesh castShadow><boxGeometry args={[0.13, 0.085, 0.055]} /><meshStandardMaterial color="#17181a" roughness={0.55} /></mesh>
+          <mesh position={[0, 0, -0.055]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.031, 0.034, 0.07, 18]} /><meshStandardMaterial color="#0d0e10" roughness={0.3} /></mesh>
+          <mesh position={[0, 0.03, 0.01]}><boxGeometry args={[0.132, 0.022, 0.056]} /><meshStandardMaterial color="#8d8f91" roughness={0.4} metalness={0.7} /></mesh>
+        </group>
+      )}
+      {thing.kind === "bag" && (
+        // Takeaway in paper, by its two handles.
+        <group position={[0, -0.03, 0]}>
+          {[-0.035, 0.035].map((x) => <mesh key={x} position={[x * 0.5, -0.05, 0]} rotation={[0, Math.PI / 2, x * 5]}><torusGeometry args={[0.05, 0.004, 6, 14, Math.PI]} /><meshLambertMaterial color="#7d5f3d" /></mesh>)}
+          <mesh castShadow position={[0, -0.18, 0]}><boxGeometry args={[0.13, 0.26, 0.22]} /><meshLambertMaterial color="#9a7850" /></mesh>
+          {[-0.0655, 0.0655].map((x) => <mesh key={x} position={[x, -0.17, 0]} rotation-y={Math.sign(x) * Math.PI / 2}><planeGeometry args={[0.11, 0.08]} /><meshLambertMaterial color="#e2d5bb" /></mesh>)}
+        </group>
+      )}
+      {thing.kind === "wrench" && (
+        <mesh rotation-x={0.5} castShadow><boxGeometry args={[0.02, 0.016, 0.24]} /><meshStandardMaterial color="#9aa0a4" metalness={0.9} roughness={0.35} /></mesh>
+      )}
+      {thing.kind === "thermos" && (
+        <mesh castShadow><cylinderGeometry args={[0.05, 0.05, 0.28, 18]} /><meshStandardMaterial color="#a33a2a" roughness={0.4} /></mesh>
+      )}
+    </group>
+  );
+}
+
+const [right, toEye, sway] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+/** The lamp of the crew: half in front of whoever is in the picture, a little above, and to one side. */
+/** The picture the lamp stands ready for. In a new one it is there at once, it does not fly over. */
+let lampFor: { stage: Stage | null; shot: number } = { stage: null, shot: -1 };
+function light(stage: Stage, dt: number) {
+  const { camera, def, shot } = stage;
+  const { side = 1, colour = "#ffd9ae", power = 1 } = def.shots[shot]!.lamp ?? {};
+  toEye.copy(camera.at).sub(camera.aim).setY(0);
+  const far = Math.min(3.4, toEye.length() * 0.62);
+  toEye.normalize();
+  right.set(toEye.z, 0, -toEye.x);
+  sway.copy(camera.aim).addScaledVector(toEye, far * 0.72).addScaledVector(right, far * 0.8 * side);
+  sway.y = Math.max(1.9, camera.aim.y + 0.9);
+  const { x, z } = fromFilmOrigin(def.origin, sway.x, sway.z);
+  sway.set(x, def.floor + sway.y, z);
+  if (camera.cut || !dt || lampFor.stage !== stage || lampFor.shot !== shot) lamp.at.copy(sway);
+  else lamp.at.lerp(sway, 1 - Math.exp(-dt * 4));
+  lampFor = { stage, shot };
+  lamp.colour.set(colour);
+  // By day it only opens the shadows under the brows.
+  lamp.power = power * (def.dim ?? 1) * (2.2 + night.value * 5.5) * Math.max(1, (far / 1.6) ** 2 * 0.8);
+  shine();
+}
+
+function Scene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
+  const still = prefersStill || !useSettings.getState().shake;
+  const stage = useMemo(() => {
+    const ground = (x: number, z: number) => {
+      const p = fromFilmOrigin(def.origin, x, z);
+      return groundAt(p) - def.floor;
+    };
+    const made = createStage(def, { still, ground });
+    if (def.choices) made.stay = def.choices[session.interactiveChoice];
+    return made;
+  }, [def]); // eslint-disable-line react-hooks/exhaustive-deps
+  const style = session.chosenStyle ?? "restore";
+  const me = stage.actors.get("player");
+
+  useEffect(() => {
+    if (def.quiet) askQuiet("film", around(def.origin, def.quiet));
+    const turn = new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, def.origin.facing);
+    const from = new THREE.Vector3(def.origin.x, def.floor, def.origin.z);
+    const [eye, aim] = [new THREE.Vector3(), new THREE.Vector3()];
+    const heard = new Set<number>();
+    const happened = new Set<number>();
+    let calm = 0;
+    readyVoices(def.lines.map(({ text }) => text));
+    let begun = 0;
+    const sound = def.sound && sceneSound(def.sound);
+
+    // Where cameras stand in this scene; one that goes along with somebody has no place of its own.
+    const spots = def.shots.flatMap(({ from: a, to: b, follow }) => (follow ? [] : [a, b ?? a].map(([x, , z]) => fromFilmOrigin(def.origin, x, z))));
+    let checked = 0;
+    const clear = (unseen: boolean, dt: number) => {
+      if (!unseen && (checked += dt) < 0.2) return;
+      checked = 0;
+      const crowd = live.people;
+      if (!crowd) return;
+      eye.copy(stage.camera.at).applyQuaternion(turn).add(from);
+      aim.copy(stage.camera.aim).applyQuaternion(turn).add(from).sub(eye).setY(0).normalize();
+      keepClear(crowd.people, (person) => crowd.release(person as (typeof crowd.people)[number]), spots, eye, aim, unseen);
+    };
+
+    const step = (delta: number) => {
+      const films = useFilms.getState();
+      if (films.active?.id !== session.id) return;
+      const dt = Math.min(delta, 0.05);
+      // Dark until everybody is there: their materials are made for the first picture, which takes a moment.
+      if (!begun) {
+        calm = delta < 0.09 ? calm + 1 : 0;
+        clear(true, 0);
+        if (calm < 5 && performance.now() - opened < 3500) return stepStage(stage, 0);
+        begun = performance.now();
+        if (stage.skins.size) settle(stage);
+        films.setDark(false);
+        sound?.start(() => stage.time);
+      }
+      if (def.choices) stage.stay = def.choices[films.active.interactiveChoice];
+      stepStage(stage, dt);
+      clear(stage.camera.cut, dt);
+      def.noises?.forEach((noise, i) => {
+        if (heard.has(i) || stage.time < noise.t) return;
+        heard.add(i);
+        live.noises.push({ kind: noise.kind, ...fromFilmOrigin(def.origin, noise.x, noise.z) });
+      });
+      events();
+      films.setSubtitle(stage.line ? { speaker: stage.line.speaker, text: stage.line.text } : null);
+      if (stage.done) films.finish(false);
+    };
+    const events = () =>
+      def.events?.forEach(({ t, open, look, style: styled }, i) => {
+        if (happened.has(i) || stage.time < t) return;
+        happened.add(i);
+        if (open) stage.doorGoal = [...open];
+        setWorkshop({ ...(open ? { open } : {}), ...(look ? { look } : {}), style: styled ? style : look === "before" ? null : style });
+      });
+    const opened = performance.now();
+    if (def.doors) setWorkshop({ open: def.doors });
+    // How the place looks can change in the dark. What moves waits until somebody sees it.
+    const first = def.events?.find(({ t, look }) => t === 0 && look);
+    if (first) setWorkshop({ look: first.look!, style: first.style ? style : first.look === "before" ? null : style });
+
+    const film: Film = {
+      // In a scene the player has hands like everybody else: PlayerPuppet.
+      player: false,
+      act(body: Body, dt) {
+        step(dt);
+        if (!me) return;
+        const { root } = me.body;
+        const at = fromFilmOrigin(def.origin, root.x, root.z);
+        Object.assign(body.root, { x: at.x, y: def.floor + root.y, z: at.z, yaw: def.origin.facing + root.yaw });
+        body.places.forEach((place, i) => place.copy(me.places[i]!));
+        body.turns.forEach((bone, i) => bone.copy(me.turns[i]!));
+      },
+      shoot(view, dt) {
+        eye.copy(stage.camera.at).applyQuaternion(turn).add(from);
+        aim.copy(stage.camera.aim).applyQuaternion(turn).add(from);
+        view.position.copy(eye);
+        view.lookAt(aim);
+        // Tall screens see less to the sides, so they step back with the lens.
+        const fov = view.aspect < 1.2 ? Math.min(74, stage.camera.fov * (1.2 / view.aspect) ** 0.75) : stage.camera.fov;
+        if (Math.abs(view.fov - fov) > 0.02) {
+          view.fov = fov;
+          view.updateProjectionMatrix();
+        }
+        light(stage, dt);
+      },
+    };
+    if (!startFilm(film)) {
+      useFilms.getState().finish(true);
+      return;
+    }
+    if (import.meta.env.DEV) (window as unknown as { stage: Stage }).stage = stage;
+    return () => {
+      hush();
+      sound?.stop();
+      endQuiet("film");
+      if (live.film === film) endFilm();
+    };
+  }, [stage, def, session.id, style, me]);
+
+  return (
+    <group name={`film-${def.id}`} position={[def.origin.x, def.floor, def.origin.z]} rotation-y={def.origin.facing}>
+      {[...stage.actors.values()].map((performer) => <Person key={performer.role.id} stage={stage} performer={performer} />)}
+      <Suspense fallback={null}>
+        {def.cars?.map((car) => <FilmCar key={car.id} stage={stage} car={car} style={style} />)}
+        {def.tarp && (
+          <OldCar
+            {...OLD_CAR}
+            y={0}
+            cover={(drape) => {
+              stage.drape = drape;
+              const { from, until } = def.tarp!;
+              return stage.time >= until ? null : Math.max(0, (stage.time - from) / (until - from));
+            }}
+          />
+        )}
+      </Suspense>
+      {def.doors && <Doors stage={stage} />}
+      {def.things?.map((thing) => <Thing key={`${thing.holder}${thing.kind}`} stage={stage} thing={thing} />)}
+    </group>
+  );
+}
+
+/**
+ * The shutters of the workshop go where the scene has them, to the hair: hands are on them. The hall
+ * moves them by a clock of its own, which runs apart from the scene's as soon as a picture is late.
+ */
+function Doors({ stage }: { stage: Stage }) {
+  const { scene } = useThree();
+  const found = useRef<(THREE.Object3D | null)[]>([null, null]);
+  const { x, z } = stage.def.origin;
+  useFrame(() => {
+    if (!found.current[1]) {
+      const box = new THREE.Box3();
+      scene.traverse((group) => {
+        if (Math.hypot(group.position.x - x, group.position.z - z) > 0.01) return;
+        for (const piece of group.children) {
+          if (piece.children.length === 0 || !piece.children.every((part) => (part as THREE.Mesh).isMesh)) continue;
+          box.makeEmpty();
+          for (const { geometry } of piece.children as THREE.Mesh[]) {
+            if (!geometry.boundingBox) geometry.computeBoundingBox();
+            box.union(geometry.boundingBox!);
+          }
+          // One leaf as wide as its bay, and thin.
+          BAYS.forEach(([from, to], i) => {
+            if (Math.abs(box.min.x - from) < 0.12 && Math.abs(box.max.x - to) < 0.12 && box.max.z - box.min.z < 0.4) found.current[i] = piece;
+          });
+        }
+      });
+    }
+    found.current.forEach((door, i) => door && (door.position.y = stage.doors[i as 0 | 1] * HEAD));
+  }, 0.5);
+  return null;
+}
+
+/** Part of the mission world. Costs nothing while no scene runs. */
 export function FilmPlayer() {
   const active = useFilms((s) => s.active);
   if (!active) return null;
-  const def = FILMS[active.id];
-  if (!def) return null;
-  return <ActiveFilmScene key={`${active.id}-${active.replay}`} session={active} def={def} />;
+  return <Scene key={`${active.id}${active.replay}`} session={active} def={FILMS[active.id]} />;
 }

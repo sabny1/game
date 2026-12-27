@@ -6,31 +6,29 @@ import { finishMission, useMemory } from "../memory/memory.ts";
 import { useShop } from "../shop/store.ts";
 import {
   cancelDelivery,
-  cancelTestDrive,
   chooseWorkshopStyle,
   collectPart,
   completeDelivery,
-  completePartSubstep,
   createInitialState,
   deliverThermos,
   loadProgress,
+  loseRace,
   markFilmWatched,
   meetWorkshop,
   mergeMemoryBits,
+  type DriveGrade,
   type MissionState,
   newMemoryBits,
-  passTestDriveCheckpoint,
   pickupThermos,
   recordDeliveryHit,
-  recordDriveHit,
   recordLandmarkPhoto,
   recordThermosBump,
   resetProgress,
   saveProgress,
   startDelivery,
   startNeighborErrand,
-  startTestDrive,
   syncCoffeeOrder,
+  winRace,
 } from "./engine.ts";
 import type { PartId, WorkshopStyle } from "./quests.ts";
 import type { FrameQuality } from "./photo.ts";
@@ -96,16 +94,13 @@ interface MissionStore {
 
   // High-level mission actions (automatically persist + emit finishMission bits)
   meet(): void;
-  partSubstep(id: PartId): void;
-  takePart(id: PartId, choice?: string): void;
+  takePart(id: PartId, well?: boolean): void;
   startNeighbor(): void;
   takeThermos(): void;
   bumpThermos(): void;
   returnThermos(): void;
-  beginTestDrive(nowSec: number): void;
-  driveHit(severity: number): void;
-  checkpoint(index: number, nowSec: number): void;
-  abortTestDrive(): void;
+  raceWon(seconds: number, grade: DriveGrade): void;
+  raceLost(): void;
   pickStyle(style: WorkshopStyle): void;
   beginDelivery(nowSec: number): void;
   deliveryHit(): void;
@@ -195,16 +190,13 @@ export const useMissions = create<MissionStore>((set, get) => ({
   triggerHandover: (x, z, durationMs = 1700) => set({ handover: { x, z, until: performance.now() + durationMs } }),
 
   meet: () => get().apply(meetWorkshop),
-  partSubstep: (id) => get().apply((s) => completePartSubstep(s, id)),
-  takePart: (id, choice) => get().apply((s) => collectPart(s, id, choice)),
+  takePart: (id, well) => get().apply((s) => collectPart(s, id, well)),
   startNeighbor: () => get().apply(startNeighborErrand),
   takeThermos: () => get().apply(pickupThermos),
   bumpThermos: () => get().apply(recordThermosBump),
   returnThermos: () => get().apply(deliverThermos),
-  beginTestDrive: (nowSec) => get().apply((s) => startTestDrive(s, nowSec)),
-  driveHit: (severity) => get().apply((s) => recordDriveHit(s, severity)),
-  checkpoint: (index, nowSec) => get().apply((s) => passTestDriveCheckpoint(s, index, nowSec)),
-  abortTestDrive: () => get().apply(cancelTestDrive),
+  raceWon: (seconds, grade) => get().apply((s) => winRace(s, seconds, grade)),
+  raceLost: () => get().apply(loseRace),
   pickStyle: (style) => get().apply((s) => chooseWorkshopStyle(s, style)),
   beginDelivery: (nowSec) => get().apply((s) => startDelivery(s, nowSec)),
   deliveryHit: () => get().apply(recordDeliveryHit),

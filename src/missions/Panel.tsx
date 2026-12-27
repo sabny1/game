@@ -5,7 +5,7 @@ import { clockText, dayText } from "../game/clock.ts";
 import { KEDAI } from "../game/layout.ts";
 import { isLowPower, live, setPin, useWorld } from "../game/world.ts";
 import { WORKSHOP_SPOTS } from "./bengkel.ts";
-import { getActiveObjective } from "./engine.ts";
+import { getActiveObjective, perksOf } from "./engine.ts";
 import { FILM_LIST } from "./films/catalog.ts";
 import { FilmOverlay } from "./films/FilmOverlay.tsx";
 import { useFilms } from "./films/store.ts";
@@ -15,13 +15,13 @@ import {
   DELIVERY_STOPS,
   LANDMARK_PHOTOS,
   NEIGHBOR_PICKUP_SPOT,
-  type PartId,
   PHOTO_GUIDE_SPOT,
   SPARE_PARTS,
-  TEST_DRIVE_CHECKPOINTS,
   WORKSHOP_NAME,
   WORKSHOP_STYLES,
 } from "./quests.ts";
+import { beginChase, beginDrift, beginExpress, beginLoom, beginRace, beginShutter, backOnTrack, giveUp, nightfall, play, pull, usePlay } from "./play.ts";
+import { pulls, races, RunHud } from "./RunHud.tsx";
 import { startMissionSync, useMissions } from "./store.ts";
 import "./missions.css";
 
@@ -45,6 +45,9 @@ export default function MissionPanel() {
   const toast = useMissions((s) => s.toast);
   const photoFrame = useMissions((s) => s.photoFrame);
   const activeFilm = useFilms((s) => s.active);
+  const dark = useFilms((s) => s.dark);
+  const playing = usePlay((s) => s.kind);
+  const carded = usePlay((s) => s.card !== null);
 
   const [tab, setTab] = useState<"main" | "side" | "album">("main");
   const [flash, setFlash] = useState(false);
@@ -97,13 +100,10 @@ export default function MissionPanel() {
     filming ||
     (mode !== "walking" && mode !== "riding" && mode !== "driving");
 
-  const startDriveNow = useCallback(() => {
-    const store = useMissions.getState();
-    store.closeDialog();
-    store.beginTestDrive(performance.now() / 1000);
-    const first = TEST_DRIVE_CHECKPOINTS[0]!;
-    setPin({ x: first.x, z: first.z, name: first.name });
-    store.showToast("Shakedown Test started! Drive smoothly through all 5 checkpoints.");
+  /** To the line: night falls, everybody comes to watch, and then the lights count down. */
+  const lineUp = useCallback(() => {
+    useMissions.getState().closeDialog();
+    if (useFilms.getState().play("scene-3-startline", { onComplete: beginRace })) nightfall();
   }, []);
 
   const openStylePicker = useCallback(() => {
@@ -118,7 +118,7 @@ export default function MissionPanel() {
       store.pickStyle(st.id);
       live.noises.push({ kind: "bell", x: WORKSHOP_SPOTS.ownerAfter.x, z: WORKSHOP_SPOTS.ownerAfter.z });
       setPin(null);
-      useFilms.getState().play("scene-5-reopen", {
+      useFilms.getState().play("scene-5-night", {
         chosenStyle: st.id,
         onComplete: () => {
           store.openDialog({
@@ -181,164 +181,78 @@ export default function MissionPanel() {
     if (!p) return;
     const { main } = store.state;
 
-    if (p.id === "workshop-meet") {
-      const afterArrival = () => {
-        store.meet();
-        const firstPart = SPARE_PARTS[0]!;
-        setPin({ x: firstPart.spot.x, z: firstPart.spot.z, name: `${firstPart.npcName} (${firstPart.name})` });
-        store.openDialog({
-          speaker: "Pak Darmo & Raka",
-          npcPos: WORKSHOP_SPOTS.ownerBefore,
-          lines: [
-            `Pak Darmo: "Three parts waiting with Mbak Sari, Budi, and Tante Lilis across Malang — grab them in any order."`,
-          ],
-          index: 0,
-          choices: [
-            {
-              id: "watch-parts-brief",
-              label: "Check the parts list with Pak Darmo & Raka",
-              onPick: () => {
-                store.closeDialog();
-                useFilms.getState().play("scene-2-parts", {
-                  onComplete: () => store.showToast("Quest updated: Collect 3 spare parts in any order (press J for pins)."),
-                });
-              },
-            },
-            {
-              id: "head-out-now",
-              label: "Got it — I'll head straight out for the parts",
-              onPick: () => {
-                store.closeDialog();
-                store.showToast("Quest updated: Collect 3 spare parts in any order.");
-              },
-            },
-          ],
-        });
-      };
+    const onFoot = useWorld.getState().mode === "walking";
+    const wheels = useWorld.getState().mode;
 
-      // Play Scene 1 cutscene when on foot; automatically falls back to afterArrival if in vehicle or already watched
-      useFilms.getState().play("scene-1-arrival", { onComplete: afterArrival });
+    if (p.id === "workshop-meet") {
+      if (!onFoot) return store.showToast("Get off your ride first (F), then give him a hand.");
+      store.openDialog({
+        speaker: "Pak Darmo",
+        npcPos: WORKSHOP_SPOTS.ownerBefore,
+        lines: ["Ah, just in time! This door has been stuck for six months. Pull when I say, not before."],
+        index: 0,
+        choices: [{ id: "pull", label: "Grab the other side", onPick: beginShutter }, { id: "later", label: "In a moment", onPick: () => store.closeDialog() }],
+      });
       return;
     }
 
     if (p.id === "workshop-parts-hint") {
       const left = SPARE_PARTS.filter((sp) => !main.parts[sp.id]);
-      const showHint = () =>
-        store.openDialog({
-          speaker: "Pak Darmo",
-          npcPos: WORKSHOP_SPOTS.ownerBefore,
-          lines: [`Still missing ${left.map((x) => x.name).join(", ")}. Grab them in any order.`],
-          index: 0,
-        });
-      if (!store.state.watchedFilms.includes("scene-2-parts")) {
-        useFilms.getState().play("scene-2-parts", { onComplete: showHint });
-      } else {
-        showHint();
-      }
-      return;
-    }
-
-    if (p.id.startsWith("inspect-")) {
-      const partId = p.id.replace("inspect-", "") as PartId;
-      const part = SPARE_PARTS.find((sp) => sp.id === partId);
-      if (!part?.inspectOffset) return;
-      store.partSubstep(partId);
-      store.triggerHandover(part.spot.x, part.spot.z);
-      live.noises.push({ kind: "bell", x: part.spot.x, z: part.spot.z });
       store.openDialog({
-        speaker: part.npcName,
-        npcPos: part.spot,
-        lines: [part.inspectOffset.reply],
+        speaker: "Pak Darmo",
+        npcPos: WORKSHOP_SPOTS.ownerBefore,
+        lines: ["Race night won't wait! Who do you want to see first?"],
         index: 0,
-        onDone: () => {
-          store.takePart(partId);
-          const updated = useMissions.getState().state;
-          if (updated.main.stage === "coffee") {
-            setPin({ x: WORKSHOP_SPOTS.neighbor.x, z: WORKSHOP_SPOTS.neighbor.z, name: "Bu Ratna / Kedai Mampir" });
-            store.showToast("All 3 parts collected! Next: Coffee for the crew (shop OR neighbor).");
-          } else {
-            const next = SPARE_PARTS.find((sp) => !updated.main.parts[sp.id]);
-            if (next) setPin({ x: next.spot.x, z: next.spot.z, name: `${next.npcName} (${next.name})` });
-            store.showToast(`Picked up: ${part.name}!`);
-          }
-        },
+        choices: left.map((part) => ({
+          id: part.id,
+          label: `${part.npcName}, ${part.spot.road}: ${part.summary}`,
+          onPick: () => {
+            setPin({ x: part.spot.x, z: part.spot.z, name: `${part.npcName} (${part.name})` });
+            store.closeDialog();
+          },
+        })),
       });
       return;
     }
 
     if (p.id.startsWith("part-")) {
-      const partId = p.id.replace("part-", "") as PartId;
-      const part = SPARE_PARTS.find((sp) => sp.id === partId);
+      const part = SPARE_PARTS.find((sp) => `part-${sp.id}` === p.id);
       if (!part) return;
-
-      if (part.inspectOffset && !main.partSubsteps[partId]) {
-        store.openDialog({
-          speaker: part.npcName,
-          npcPos: part.spot,
-          lines: part.introLines.map((l) => l.text),
-          index: 0,
-          onDone: () => {
-            store.showToast(`Check the teal marker beside ${part.npcName} [G].`);
-          },
-        });
-        return;
-      }
-
-      if (part.choicePrompt) {
-        store.openDialog({
-          speaker: part.npcName,
-          npcPos: part.spot,
-          lines: [...part.introLines.map((l) => l.text), part.choicePrompt.question],
-          index: 0,
-          choices: part.choicePrompt.options.map((opt) => ({
-            id: opt.id,
-            label: opt.label,
-            onPick: () => {
-              store.takePart(partId, opt.id);
-              store.triggerHandover(part.spot.x, part.spot.z);
-              live.noises.push({ kind: "bell", x: part.spot.x, z: part.spot.z });
-              const updated = useMissions.getState().state;
-              store.openDialog({
-                speaker: part.npcName,
-                npcPos: part.spot,
-                lines: [opt.reply, part.doneLine.text],
-                index: 0,
-                onDone: () => {
-                  if (updated.main.stage === "coffee") {
-                    setPin({ x: WORKSHOP_SPOTS.neighbor.x, z: WORKSHOP_SPOTS.neighbor.z, name: "Bu Ratna / Kedai Mampir" });
-                    store.showToast("All 3 parts collected! Next: Coffee for the crew (shop OR neighbor).");
-                  } else {
-                    const next = SPARE_PARTS.find((sp) => !updated.main.parts[sp.id]);
-                    if (next) setPin({ x: next.spot.x, z: next.spot.z, name: `${next.npcName} (${next.name})` });
-                    store.showToast(`Picked up: ${part.name}!`);
-                  }
-                },
-              });
-            },
-          })),
-        });
-        return;
-      }
-
-      store.takePart(partId);
-      store.triggerHandover(part.spot.x, part.spot.z);
-      live.noises.push({ kind: "bell", x: part.spot.x, z: part.spot.z });
-      store.openDialog({ speaker: part.npcName, npcPos: part.spot, lines: [part.doneLine.text], index: 0 });
+      const go = () => {
+        store.closeDialog();
+        if (part.id === "manifold") beginChase();
+        else if (part.id === "coilovers") beginDrift();
+        else {
+          store.triggerHandover(part.spot.x, part.spot.z);
+          beginLoom();
+        }
+      };
+      const ready = part.id === "coilovers" ? wheels === "driving" : !onFoot;
+      store.openDialog({
+        speaker: part.npcName,
+        npcPos: part.spot,
+        lines: [...part.lines],
+        index: 0,
+        choices: [
+          { id: "go", label: ready ? part.go : `${part.go} (${part.id === "coilovers" ? "you need your car" : "you need your car or motorbike"})`, onPick: go },
+          { id: "later", label: "Not yet", onPick: () => store.closeDialog() },
+        ],
+      });
       return;
     }
 
     if (p.id === "workshop-coffee-info") {
-      store.openDialog({
+      const askCoffee = () => store.openDialog({
         speaker: "Pak Darmo",
         npcPos: WORKSHOP_SPOTS.ownerBefore,
         lines: [
-          "The crew's been up half the night fitting your parts. Either way works — buying coffee is completely optional:",
+          "Your parts fit like a glove. But nobody holds a wrench without coffee! Either way is fine, and you never have to buy anything:",
         ],
         index: 0,
         choices: [
           {
             id: "pin-kedai",
-            label: "Path A (Optional Shop): Pin Kedai Mampir — any completed order counts immediately.",
+            label: "Order coffee at Kedai Mampir. Any order counts",
             onPick: () => {
               setPin({ x: KEDAI.x, z: KEDAI.z + 5, name: "Kedai Mampir" });
               store.closeDialog();
@@ -347,7 +261,7 @@ export default function MissionPanel() {
           },
           {
             id: "pin-neighbor",
-            label: "Path B (No Purchase): Help neighbor Bu Ratna right beside the workshop.",
+            label: "Help Bu Ratna next door. She makes it for free",
             onPick: () => {
               setPin({ x: WORKSHOP_SPOTS.neighbor.x, z: WORKSHOP_SPOTS.neighbor.z, name: "Bu Ratna's Warung" });
               store.closeDialog();
@@ -356,6 +270,8 @@ export default function MissionPanel() {
           },
         ],
       });
+      // The first time they show what they did with the parts.
+      useFilms.getState().play("scene-2-fitted", { onComplete: askCoffee });
       return;
     }
 
@@ -405,31 +321,29 @@ export default function MissionPanel() {
           bumps === 0
             ? "Not a single spill! Fresh coffee's headed straight to Pak Darmo and Raka."
             : `A couple of bumps (${bumps}), still steaming hot! Coffee's on the way to Pak Darmo and Raka.`,
-          "Raka says the build is ready for its shakedown test drive.",
+          "Raka says the car is ready. Tonight is Malam Roda Teduh!",
         ],
         index: 0,
       });
-      store.showToast("Coffee delivered! Talk to Raka for the Shakedown Test Drive.");
+      store.showToast("Coffee delivered! Talk to Raka when you are ready to race.");
       return;
     }
 
-    if (p.id === "workshop-test-drive") {
-      const launchDrive = () =>
-        useFilms.getState().play("scene-3-testdrive", {
-          requireFoot: false,
-          onComplete: startDriveNow,
-        });
+    if (p.id === "workshop-race") {
+      if (!onFoot) return store.showToast("Get off your ride first (F), then come and talk.");
+      const perks = perksOf(store.state);
+      const favours = [perks.headStart && "a 2 second head start from Mbak Sari", perks.shortcut && "Budi's shortcut over Jl. Arjuno", perks.lights && "Tante Lilis's lights in the bends"].filter(Boolean);
       store.openDialog({
         speaker: "Raka",
         npcPos: WORKSHOP_SPOTS.mechanicBefore,
         lines: [
-          "Everything's torqued down. Take your car or motorbike around the 5-checkpoint Malang loop through Jl. Buring, Jl. Suprapto, and Kayutangan.",
-          "We're grading on smooth control and low damage — not reckless speeding. Ready to roll?",
+          "The streets are closed, everybody has a permit, and Galang is already warming up. One lap: Kayutangan, Semeru, Bromo, home.",
+          favours.length ? `You've got ${favours.join(", ")}. Ready?` : "Follow the arrows on the road. Red means brake. Ready?",
         ],
         index: 0,
         choices: [
-          { id: "go-drive", label: "Start Shakedown Test now (5 checkpoints)", onPick: launchDrive },
-          { id: "later", label: "Hold on, let me get my vehicle first", onPick: () => store.closeDialog() },
+          { id: "race", label: "To the start line!", onPick: lineUp },
+          { id: "later", label: "Give me a minute", onPick: () => store.closeDialog() },
         ],
       });
       return;
@@ -444,10 +358,10 @@ export default function MissionPanel() {
       store.openDialog({
         speaker: "Pak Darmo & Raka",
         npcPos: WORKSHOP_SPOTS.ownerAfter,
-        lines: [`${WORKSHOP_NAME} is buzzing again! Want to run the shakedown loop again or switch the neon theme?`],
+        lines: [`${WORKSHOP_NAME} is buzzing again! Galang is here every week now. What will it be?`],
         index: 0,
         choices: [
-          { id: "replay-drive", label: "Replay Shakedown Test (aim for Grade S)", onPick: startDriveNow },
+          { id: "race-again", label: main.bestDriveSeconds ? `Race Galang again (your best: ${main.bestDriveSeconds} s, grade ${main.bestDriveGrade})` : "Race Galang again", onPick: lineUp },
           { id: "switch-style", label: "Change workshop direction / neon colour", onPick: openStylePicker },
           { id: "bye", label: "Just dropping by", onPick: () => store.closeDialog() },
         ],
@@ -476,7 +390,7 @@ export default function MissionPanel() {
           npcPos: DELIVERY_ORIGIN,
           lines: [
             `Fresh order ready for ${nextStop.recipient} (${nextStop.label}): ${nextStop.item}.`,
-            "Ride your motorbike cleanly with zero bumps to earn a Clean Ride Bonus and grow your streak!",
+            "Beat the clock without a single bump. Slip past traffic closely and you win back seconds!",
           ],
           index: 0,
           choices: [
@@ -486,7 +400,7 @@ export default function MissionPanel() {
               onPick: () => {
                 store.triggerHandover(DELIVERY_ORIGIN.x, DELIVERY_ORIGIN.z);
                 store.beginDelivery(performance.now() / 1000);
-                setPin({ x: nextStop.spot.x, z: nextStop.spot.z, name: nextStop.label });
+                beginExpress(DELIVERY_ORIGIN, nextStop);
                 store.closeDialog();
                 store.showToast(`Delivery started: ${nextStop.item} -> ${nextStop.label} (motorbike).`);
               },
@@ -503,8 +417,10 @@ export default function MissionPanel() {
     if (p.id === "delivery-drop") {
       const activeRun = store.state.delivery.run;
       const stop = activeRun ? DELIVERY_STOPS[activeRun.stopIndex] : null;
+      const run = play.now?.kind === "load" && play.now.stop ? play.now.load : null;
       const res = store.finishDelivery();
       if (!res) return;
+      if (run) giveUp();
       const updated = useMissions.getState().state;
       if (stop) {
         store.triggerHandover(stop.spot.x, stop.spot.z);
@@ -517,8 +433,9 @@ export default function MissionPanel() {
         lines: [
           `"${res.thanks}"`,
           res.cleanRide
-            ? `Clean Ride Bonus! Zero bumps — streak: ${updated.delivery.streak} (best: ${updated.delivery.bestStreak}).`
-            : `Delivered! Try zero bumps next run to earn the Clean Ride Bonus.`,
+            ? `Clean ride, not a bump! Streak: ${updated.delivery.streak} (best: ${updated.delivery.bestStreak}).`
+            : "Delivered, with a bump or two. A clean ride keeps your streak going.",
+          run ? `On time with ${Math.ceil(run.left)} s left and ${run.near} close call${run.near === 1 ? "" : "s"}.` : "A little late, but it got there.",
         ],
         index: 0,
         choices: [
@@ -637,7 +554,7 @@ export default function MissionPanel() {
       useFilms.getState().play("scene-6b-photo", { requireFoot: false, onComplete: openPhotoGuideDialog });
       return;
     }
-  }, [openStylePicker, snapLandmark, startDriveNow]);
+  }, [openStylePicker, snapLandmark, lineUp]);
 
   // Keyboard listener for G (interact / advance) and J (journal), ignored while typing or outside active play modes
   useEffect(() => {
@@ -646,7 +563,7 @@ export default function MissionPanel() {
       if (isTypingTarget(event.target)) return;
       const w = useWorld.getState();
       const activeMode = w.mode === "walking" || w.mode === "riding" || w.mode === "driving";
-      if (!activeMode || w.mapOpen || w.settingsOpen || w.travelling || w.away || w.filming) return;
+      if (!activeMode || w.mapOpen || w.settingsOpen || w.travelling || w.away || (w.filming && !pulls())) return;
 
       if (event.code === "KeyJ") {
         event.preventDefault();
@@ -656,12 +573,16 @@ export default function MissionPanel() {
       }
       if (event.code === "KeyG") {
         const ms = useMissions.getState();
-        if (ms.dialog || ms.prompt) {
+        if (pulls() || ms.dialog || ms.prompt) {
+          // On wheels G also leads to a filling station: not while somebody wants to talk.
+          event.stopImmediatePropagation();
           event.preventDefault();
-          handleInteract();
+          if (pulls()) pull();
+          else handleInteract();
         }
         return;
       }
+      if (event.code === "KeyR" && races()) return backOnTrack();
       if (event.code === "Escape") {
         const ms = useMissions.getState();
         if (ms.dialog) {
@@ -671,11 +592,16 @@ export default function MissionPanel() {
         }
       }
     };
-    addEventListener("keydown", onKeyDown);
-    return () => removeEventListener("keydown", onKeyDown);
+    addEventListener("keydown", onKeyDown, true);
+    return () => removeEventListener("keydown", onKeyDown, true);
   }, [handleInteract]);
 
-  if (activeFilm) return <FilmOverlay />;
+  if (activeFilm) return (
+    <>
+      <FilmOverlay />
+      {playing === "shutter" && !dark && <div className="ms-root"><RunHud /></div>}
+    </>
+  );
   if (hidden) return null;
 
   const objective = getActiveObjective(state);
@@ -686,30 +612,13 @@ export default function MissionPanel() {
   return (
     <div className="ms-root">
       {/* Compact Mission Tracker (bottom-left desktop / top-left beside map on landscape phone) */}
-      {!journalOpen && (
+      {/* While a mission is played its own signs are enough */}
+      {!(playing || carded) && !journalOpen && (
         <section className="ms-tracker" aria-label="Active mission">
           <div className="ms-tracker-head">
             <h2 className="ms-tracker-title">{objective.title}</h2>
           </div>
           <p className="ms-tracker-detail">{objective.detail}</p>
-
-          {main.testDrive.active && (
-            <div className="ms-drive-bar">
-              <span>
-                Gate {main.testDrive.nextCheckpoint + 1}/{TEST_DRIVE_CHECKPOINTS.length} · Hits: {main.testDrive.hits}
-              </span>
-              <button
-                type="button"
-                className="ms-btn ms-btn-danger"
-                onClick={() => {
-                  useMissions.getState().abortTestDrive();
-                  setPin(null);
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          )}
 
           {state.delivery.run?.active && (
             <div className="ms-drive-bar">
@@ -751,6 +660,8 @@ export default function MissionPanel() {
           </div>
         </section>
       )}
+
+      {!journalOpen && <RunHud />}
 
       {/* M6: Subtle Camera Viewfinder brackets when framing a Malang landmark */}
       {photoFrame && !dialog && !journalOpen && (
@@ -861,8 +772,8 @@ export default function MissionPanel() {
             {tab === "main" && (
               <>
                 <div className="ms-card">
-                  <h3>1. Meet Pak Darmo & Raka</h3>
-                  <p>Shuttered family garage on Jl. Kawi.</p>
+                  <h3>1. The Stuck Shutter</h3>
+                  <p>Help Pak Darmo open his workshop on Jl. Kawi again.</p>
                   <div className="ms-tracker-bar">
                     <span className={`ms-badge ${main.stage !== "meet" ? "ms-badge-ok" : ""}`}>
                       {main.stage !== "meet" ? "Done" : "Current"}
@@ -883,7 +794,8 @@ export default function MissionPanel() {
                 </div>
 
                 <div className="ms-card">
-                  <h3>2. Spare Parts ({partsDone}/{SPARE_PARTS.length} · Any Order)</h3>
+                  <h3>2. Ready for Race Night ({partsDone}/{SPARE_PARTS.length}, any order)</h3>
+                  <p>Do it well and each of them helps you in the race.</p>
                   <ul className="ms-list">
                     {SPARE_PARTS.map((p) => {
                       const done = main.parts[p.id];
@@ -893,7 +805,7 @@ export default function MissionPanel() {
                             <strong>{p.name}</strong>
                             <br />
                             <small>
-                              {p.npcName} · {p.spot.road}
+                              {p.npcName}, {p.spot.road}. {p.summary}
                             </small>
                           </div>
                           {done ? (
@@ -955,11 +867,11 @@ export default function MissionPanel() {
                 </div>
 
                 <div className="ms-card">
-                  <h3>4. The Malang Shakedown (Test Drive)</h3>
-                  <p>5-checkpoint loop graded on smooth driving and low damage.</p>
+                  <h3>4. Malam Roda Teduh</h3>
+                  <p>One lap against Galang on closed streets. Try as often as you like.</p>
                   <div className="ms-tracker-bar">
                     <span className={`ms-badge ${main.bestDriveGrade ? "ms-badge-ok" : ""}`}>
-                      {main.bestDriveGrade ? `Best: Grade ${main.bestDriveGrade} (${main.bestDriveSeconds}s)` : "Not finished"}
+                      {main.bestDriveGrade ? `Best: grade ${main.bestDriveGrade}, ${main.bestDriveSeconds} s` : "Not won yet"}
                     </span>
                   </div>
                 </div>
@@ -969,7 +881,7 @@ export default function MissionPanel() {
                   <p>
                     {main.style
                       ? `Active style: ${WORKSHOP_STYLES.find((s) => s.id === main.style)?.title ?? main.style}. Saved permanently.`
-                      : "Pick Track, Restoration, or Community Street once the shakedown is complete."}
+                      : "Pick Track, Restoration, or Community Street once you have beaten Galang."}
                   </p>
                 </div>
 

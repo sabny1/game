@@ -11,6 +11,7 @@ import sharp from "sharp";
 import { RING_FENCES } from "../src/game/ring.ts";
 import { createRoadMap } from "../src/game/roads.ts";
 import { AVENUE_GONE, AVENUE_HOUSES, avenueBarriers, avenuePosts } from "../src/game/avenue.ts";
+import { PHOTO_HOUSES, PHOTO_YARDS } from "../src/game/photo-houses.ts";
 import { ROW } from "../src/game/row.ts";
 import { inKampung, LANE, SIDE_LANE } from "../src/game/kampung.ts";
 import { streetOf } from "../src/game/streets.ts";
@@ -210,7 +211,7 @@ let wallsNear;
 const replaced = (b) => {
   const [bx0, bz0, bx1, bz1] = extent(b.points);
   if (AVENUE_GONE.some((g) => Math.hypot((bx0 + bx1) / 2 - g.x, (bz0 + bz1) / 2 - g.z) < g.radius)) return true;
-  const near = AVENUE_HOUSES.filter(({ points }) => points.some(({ x, z }) => x > bx0 - 60 && x < bx1 + 60 && z > bz0 - 60 && z < bz1 + 60));
+  const near = [...AVENUE_HOUSES, ...PHOTO_YARDS.map((points) => ({ points }))].filter(({ points }) => points.some(({ x, z }) => x > bx0 - 60 && x < bx1 + 60 && z > bz0 - 60 && z < bz1 + 60));
   if (!near.length) return false;
   let [all, taken] = [0, 0];
   for (let x = bx0 + 0.4; x < bx1; x += 0.8) for (let z = bz0 + 0.4; z < bz1; z += 0.8) {
@@ -740,6 +741,8 @@ const river = lines((t) => /^(river|stream)$/.test(t.waterway ?? "") && !t.tunne
     return [...probes, middle].every(({ x, z }) =>
       roads.distance(x, z) > 0.9 &&
       !buildingAt(x, z) &&
+      !AVENUE_HOUSES.some((h) => contains(h.points, x, z)) &&
+      !PHOTO_YARDS.some((yard) => contains(yard, x, z)) &&
       !wallsNear.at(x, z).some(([p, q]) => gapTo([x, z], [p.x, p.z], [q.x, q.z]) < 1) &&
       !taken.at(x, z).some((other) => contains(other, x, z)) &&
       !tracks.at(x, z).some(([a, b, room]) => gapTo([x, z], [a.x, a.z], [b.x, b.z]) < room) &&
@@ -753,7 +756,8 @@ const river = lines((t) => /^(river|stream)$/.test(t.waterway ?? "") && !t.tunne
   // The photographs show villas behind walls all along these streets, also where the map has only a gap:
   // width, depth, how far back from the kerb, room between two.
   const VILLAS = [[/Besar Ijen/, [15, 20, 13, 17, 13, 5]], [/Guntur|Buring|Pahlawan TRIP|Merbabu|Wilis|Retawu|Semeru|Tangkuban|Lawu|Welirang|Kawi|Balapan/, [12, 16, 11, 15, 7.5, 3.5]]];
-  const ours = AVENUE_HOUSES.flatMap(({ points }) => points);
+  const drawn = new Set(PHOTO_HOUSES.map(({ name }) => name));
+  const ours = AVENUE_HOUSES.filter(({ name }) => !drawn.has(name)).flatMap(({ points }) => points);
   const tried = {};
   for (const [streets, [w0, w1, d0, d1, back, gap]] of VILLAS) for (const edge of edges) {
     if (edge.kind !== 0 || !streets.test(edge.name)) continue;
@@ -1101,7 +1105,7 @@ const parks = await sharp(
     .join("")}</svg>`),
 ).removeAlpha().raw().toBuffer();
 // Shopfronts stand on paving that runs from the kerb to the door.
-const GREEN_YARDS = new Set(["cathedral", "cream-villa", "brick-church", "white-school", "stadium", "library", "scallop-house"]);
+const GREEN_YARDS = new Set([...PHOTO_HOUSES.filter(({ name, fence }) => fence && name !== "museum").map(({ name }) => name), "cathedral", "cream-villa", "brick-church", "white-school", "stadium", "library", "scallop-house"]);
 const PAVED = new Set(["shop", "modern", "tower"]);
 const fronts = await sharp(
   Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${wide}" height="${high}"><rect width="100%" height="100%"/>${buildings

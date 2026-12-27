@@ -2,6 +2,7 @@
 // every frame; React only hears about it when the player parks.
 import { inYard, keepOnYard, YARD_BOXES } from "./cafe.ts";
 import { keepOnDrive } from "./home.ts";
+import { keepOnApron } from "../workshop/place.ts";
 import { keepOnStation, STATION_BOXES } from "./stations.ts";
 import { CRAWL } from "./fuel.ts";
 import { TWIN } from "./vehicles.ts";
@@ -65,7 +66,7 @@ export function keepOnTrack(p: Point, radius = RIDER_RADIUS): Point & { hit: boo
   // Deep in a yard the map no longer knows where the road is.
   const lost = roadDistance(road.x, road.z) > 0;
   let nearest = { over: lost ? Infinity : Math.hypot(road.x - p.x, road.z - p.z), spot: road as Point };
-  for (const place of [keepOnDrive(p, radius), keepOnYard(p, radius), keepOnStation(p, radius)]) if (place.over < nearest.over) nearest = place;
+  for (const place of [keepOnDrive(p, radius), keepOnYard(p, radius), keepOnStation(p, radius), keepOnApron(p, radius)]) if (place.over < nearest.over) nearest = place;
   return nearest.over < 0.002 ? { ...p, hit: false } : { x: nearest.spot.x, z: nearest.spot.z, hit: true };
 }
 
