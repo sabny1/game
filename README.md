@@ -171,5 +171,13 @@ Nothing in the game. An earlier version used a coffee shop model from 12 Decembe
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. `src/game/malang-map.json` is derived from it and stays under ODbL.
 - Trees, street lamps and surface textures from [Poly Haven](https://polyhaven.com), CC0. The list is in `assets/polyhaven.json`.
 - Buildings, landmarks, interiors, vehicles, people and their clothes are our own models, made by the scripts in `scripts/blender`.
+- Sounds in `public/sounds` are CC0 recordings from Freesound, listed in [docs/sounds.md](docs/sounds.md). The voices in the missions were made with Kokoro-82M (Apache-2.0).
+
+## License
+
+The code and our own models are under the [MIT license](LICENSE). These keep their own terms:
+
+- the map data (ODbL) and the Poly Haven, Freesound and Kokoro material listed above,
+- the shirt designs in `public/prints`, which belong to the clothes shop. All rights reserved.
 
 More: [clothes shop](docs/clothes-shop.md), [architecture](docs/architecture.md), [user flow](docs/user-flow.md), [the map of Malang](docs/malang.md), [Kayutangan](docs/kayutangan.md), [the Tugu circle](docs/tugu.md), [home, vehicles, people and sound](docs/drive-and-home.md), [testing](docs/testing.md), [handoff](docs/handoff.md). These are in Indonesian.
