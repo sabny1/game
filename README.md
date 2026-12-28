@@ -38,6 +38,14 @@ On 29 December 2026 a script pressing the buttons in a browser did step 1 in 69 
 
 When two people need somebody to hold the money, a contract on Stellar does it, and its rules are public. Coins, stakes, house deeds and vehicle papers live there too, under your own address, not as rows in our database.
 
+## Why the shops are inside a game
+
+Shopping online has become ordinary. You click, you pay, and it is over. We want buying something to be part of the fun, so we put the marketplace inside a game.
+
+In Ngalamverse you walk to the shop, see who else is around, take a shirt off the rail, try it on in front of a mirror and pay at the till, without leaving the game. A motorbike you buy is one you ride away on, and a house you buy is one you walk into.
+
+This is our own idea of how shopping could feel, not the result of a survey. Finding out whether buyers and sellers agree, with real shops, is our next step.
+
 ## Who it is for
 
 - **First, small shops and people who sell on their own.** They get a counter in a place where people already spend time: menu, stock, orders and refunds, for one percent of a sale. We have not tested this with real shops yet. That is the next step, before any real money.
