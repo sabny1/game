@@ -1,9 +1,11 @@
 // The two gates of the villa: dark iron bars that swing into the garden for whoever holds its deed.
+// And the short walls that close the yards of the other houses beside the house.
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { fromHome, HOME } from "../game/home.ts";
+import { yardSides } from "../game/photo-houses.ts";
 import { GATE_FLOOR, GATE_Z, LEAVES, villa } from "./gates.ts";
 
 const TALL = 1.75;
@@ -21,7 +23,32 @@ function wing(wide: number) {
   return whole;
 }
 
+const [HIGH, THICK] = [1.9, 0.14];
+/** One shape for all of them: they never move. */
+function sideWalls() {
+  const parts = yardSides().map(([a, b]) => {
+    const long = Math.hypot(b.x - a.x, b.z - a.z);
+    return new THREE.BoxGeometry(long + 0.1, HIGH, THICK).rotateY(-Math.atan2(b.z - a.z, b.x - a.x)).translate((a.x + b.x) / 2, GATE_FLOOR + HIGH / 2 - 0.05, (a.z + b.z) / 2);
+  });
+  const whole = mergeGeometries(parts)!;
+  for (const part of parts) part.dispose();
+  return whole;
+}
+function SideWalls() {
+  const [shape, plaster] = useMemo(() => [sideWalls(), new THREE.MeshStandardMaterial({ color: "#d8d0c0", roughness: 0.92 })] as const, []);
+  useEffect(() => () => (shape.dispose(), plaster.dispose()), [shape, plaster]);
+  return <mesh geometry={shape} material={plaster} receiveShadow />;
+}
+
 export function Gates() {
+  return (
+    <>
+      <SideWalls />
+      <VillaGates />
+    </>
+  );
+}
+function VillaGates() {
   const group = useRef<THREE.Group>(null);
   const [shapes, iron] = useMemo(() => [LEAVES.map(({ x0, x1, wings }) => wing((x1 - x0) / wings.length - 0.03)), new THREE.MeshStandardMaterial({ color: "#1d2022", roughness: 0.5, metalness: 0.45 })] as const, []);
   useEffect(() => () => {

@@ -281,3 +281,7 @@ FPS naik turun antar putaran sekitar 5, karena laptop juga dipakai hal lain. Kot
 - Belum dicek: HP sungguhan.
 
 **Ongkos ojek tertahan.** Kalau driver bilang sudah menerima ongkos padahal belum, penumpang sekarang bisa menariknya begitu perjalanan selesai, tidak menunggu 20 menit. Dites di `tests/stakes.test.ts` dengan kontrak tiruan, belum di testnet.
+
+**Kunci rumah (28 Des, 14.30 WIB).** Gerbang rumah nomor 5 dicoba di game dengan data kepemilikan tiruan: orang lain melihat "This house is private" dan tetap di luar walau lari dan lompat, pemilik masuk dengan E. Belum dicoba dengan NFT asli di wallet.
+
+Yang bocor: 75 dari 76 halaman bisa dimasuki dengan berjalan 16 sampai 47 meter memutar lewat samping rumah. Celahnya ditutup tembok pendek (`yardSides` di `src/game/photo-houses.ts`). Sesudahnya tidak ada jalan masuk ke 76 halaman itu. Tes tetap: `tests/house-key.test.ts`.

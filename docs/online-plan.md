@@ -59,7 +59,7 @@ Batas yang dibaca 27 Desember 2026:
 ## Batas versi pertama
 - Satu kota berisi paling banyak 70 pemain (pilihan pemilik 28 Des, supaya jatah gratis Cloudflare lebih awet; sebelumnya 24, lalu 100). Yang datang saat penuh menunggu di layar "The town is full right now", dan 8 yang terdekat digambar penuh.
 - Mobil pemain lain tembus, tidak tabrakan. Jeda internet bikin tabrakan terasa ngaco.
-- Rumah yang dibeli belum bisa dimasuki. Dapatnya papan nama, tempat parkir, dan titik muncul.
+- Rumah yang dibeli belum punya isi dan pintunya belum bisa dibuka. Dapatnya halaman berpagar yang cuma bisa dibuka pemegang akta, papan nama, dan titik muncul. Yang punya isi baru vila (nomor 900).
 - Hadiah misi dilaporkan oleh browser pemain, jadi bisa dicurangi. Dibatasi sekali per misi per akun.
 - NPC dan lalu lintas dihitung di tiap browser, jadi tidak sama persis antar pemain.
 

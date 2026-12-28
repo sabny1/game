@@ -186,13 +186,21 @@ export const PHOTO_TREES: { x: number; z: number; kind: TreeKind; size: number }
   [-664, 1373, "pillar", 0.9], [-655, 1377.6, "pillar", 1], [-640, 1384.6, "pillar", 0.95], [-629, 1390, "pillar", 0.9], [-662, 1382, "coco", 0.8], [-634, 1397, "coco", 0.75], [-620, 1398, "pine", 0.9], [-686.6, 1379, "rain", 0.7],
 ] as const).map(([x, z, kind, size]) => ({ x, z, kind, size }));
 
+/** Shops and offices: anybody may walk round these. */
+const PUBLIC = new Set(["museum", "portal-modern", "maroon-office", "barrel-house", "orange-cafe", "black-cream-bungalow", "tooth-clinic"]);
+/** Between the end of a fence and the corner of its house: without these, a yard could be entered past the side of the house. */
+export const yardSides = (): [Point, Point][] =>
+  PLOTS.filter((plot) => plot[5] && !PUBLIC.has(plot[0])).flatMap((plot): [Point, Point][] => {
+    const long = width(plot);
+    return [[spot(plot, -1.2, -0.5), spot(plot, 0, -0.5)], [spot(plot, long, -0.5), spot(plot, long + 1.2, -0.5)]];
+  });
 /** Fences are closed in front and at both ends; the museum's gates stand open. */
 export const photoWalls = (): Point[][] => [
   ...PLOTS.filter((plot) => plot[5] && plot[0] !== "museum").map((plot) => {
     const [z, long] = [plot[5]!, width(plot)];
     return [spot(plot, -1.2, -0.5), spot(plot, -1.2, z), spot(plot, long + 1.2, z), spot(plot, long + 1.2, -0.5)];
   }),
-  MUSEUM.fence, ...MUSEUM.sides, MUSEUM.loop,
+  ...yardSides(), MUSEUM.fence, ...MUSEUM.sides, MUSEUM.loop,
 ];
 export const photoPosts = () => [
   ...MUSEUM.gates.flatMap(({ x, z, facing, width: w }) => [-0.5, 0.5].map((k) => ({ x: x + Math.cos(facing) * w * k, z: z - Math.sin(facing) * w * k, radius: 1.5 }))),
