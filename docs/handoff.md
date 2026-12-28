@@ -44,7 +44,9 @@ Berikutnya: tes di iPhone sungguhan, rekam ulang motor di video, video demo mini
 - c1e78fd sudah di-push. iPhone teman pemilik bisa masuk kota, lalu tertutup lagi beberapa detik kemudian.
 - Belum di-push: memori HP dipangkas lagi, dan logo baru (N satu garis, `public/logo.svg` dan `public/icon.svg`). Rinciannya di akhir [testing.md](testing.md). Server tidak berubah.
 - Kalau rumah atau kendaraan dibuat ulang, jalankan juga `node scripts/phone-models.mjs`.
-- Berikutnya: rekam ulang motor dengan jalan kosong, demo minimal 3 menit, video Instagram, tiap video sekitar 30 MB.
+- Video: rekam ulang motor, demo 3 menit 5 detik, dan satu film Instagram (sinematik lalu balapan) dibuat 28 Desember sore. File ada di `D:\ngalamverse-tes\sosmed`, bukan di repo. Rincian di [demo-video.md](demo-video.md).
+- Setir di HP: bulat untuk mobil, stang untuk motor (`src/ui/wheel.ts`, `Wheel` di `src/ui/Hud.tsx`). Belum dicoba di HP sungguhan.
+- Berikutnya: laporan pemilik soal iPhone temannya, tes login Google di domain baru, lalu submit.
 
 ## Posisi
 Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Repo git lokal sudah ada (cabang main, remote sabny1/game), siap deploy ke Vercel lewat vercel.json. Pemilik yang push.

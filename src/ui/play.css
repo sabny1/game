@@ -171,17 +171,8 @@ kbd {
 .stick { position: relative; display: grid; place-items: center; flex: none; width: 124px; height: 124px; border-radius: 50%; background: rgb(23 26 28 / 0.45); border: 2px solid rgb(255 255 255 / 0.45); pointer-events: auto; touch-action: none; }
 .stick span { width: 54px; height: 54px; border-radius: 50%; background: #fff; }
 .touch { position: absolute; inset: auto 16px calc(18px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
-.steer {
-  display: grid;
-  place-items: center;
-  flex: 0 1 190px;
-  height: 76px;
-  border-radius: 38px;
-  background: rgb(23 26 28 / 0.55);
-  border: 2px solid rgb(255 255 255 / 0.45);
-  touch-action: none;
-}
-.steer span { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; color: var(--ink); background: #fff; }
+.steer { flex: none; width: min(148px, 100dvh - 190px); aspect-ratio: 1; border-radius: 50%; background: rgb(23 26 28 / 0.35); touch-action: none; }
+.steer svg { display: block; width: 100%; height: 100%; }
 .pedals { display: flex; gap: 12px; align-items: flex-end; }
 .pedal { width: 76px; padding: 0; border: 2px solid rgb(255 255 255 / 0.5); border-radius: 14px; color: #fff; font-size: 17px; font-weight: 750; touch-action: none; }
 .pedal.gas { height: 116px; background: rgb(24 122 82 / 0.9); }
@@ -302,6 +293,8 @@ kbd {
   .play:has(.ms-tracker) .hud .note { top: calc(94px + env(safe-area-inset-top)); }
   .hud .park { padding: 12px 20px; font-size: 18px; }
   .touch { left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
+  /* The wheel is tall, so the petrol and the health stand beside it. */
+  .play:has(.steer) .meters { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); left: calc(174px + env(safe-area-inset-left)); width: clamp(100px, 50vw - 232px, 128px); }
   .title h1 { font-size: 72px; }
   .title { gap: 12px; padding: 20px 32px; }
   .counter { inset: 10px calc(10px + env(safe-area-inset-right)) 10px auto; width: min(430px, 60vw); max-height: none; }
@@ -309,6 +302,12 @@ kbd {
   .board h1 { font-size: 20px; }
   .board .from-link { margin-top: 2px; font-size: 13.5px; }
   .sheet { padding: 12px 18px 16px; border-radius: 0 0 10px 10px; }
+}
+/* Safari keeps its own bar on a phone held sideways. The row of buttons then ends above the gas. */
+@media (max-height: 372px) and (min-width: 560px) {
+  .play:has(.steer) .hud .side { gap: 4px; }
+  .play:has(.steer) .hud .side .mount { min-height: 36px; padding: 4px 12px; }
+  .play:has(.steer) .pedal.gas { height: 98px; }
 }
 /* With pedals on the screen, the dial moves out from under them. */
 @media (pointer: coarse) {

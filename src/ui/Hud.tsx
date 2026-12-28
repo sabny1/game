@@ -24,6 +24,7 @@ import { others } from "../online/town.ts";
 import { feel } from "../game/feel.ts";
 import { air } from "../game/weather.ts";
 import { ARRIVED, drawPlayer, drawWay, pinSpot, roundMetres, wayToGoal } from "./way.ts";
+import { angleOn, steerOf, turnWheel } from "./wheel.ts";
 
 const hereText = (ride: { x: number; z: number; heading: number }, onFoot: boolean) => {
   if (onFoot || useWorld.getState().goal === "toko") return "Right here";
@@ -249,20 +250,79 @@ function WalkStick() {
   );
 }
 
-/** Slide to steer, hold to go. Shown on touch screens only. */
+/** Turn it with a thumb, like a real one; let go and it comes back to the middle. A motorbike gets its handlebars. */
+function Wheel({ bike }: { bike: boolean }) {
+  const drawing = useRef<SVGSVGElement>(null);
+  const held = useRef<{ id: number; at: number | null; turn: number } | null>(null);
+  const show = (turn: number, loose: boolean) => {
+    live.controls.steer = steerOf(turn);
+    if (!drawing.current) return;
+    drawing.current.style.transition = loose ? "transform 0.18s ease-out" : "none";
+    drawing.current.style.transform = `rotate(${turn}deg)`;
+  };
+  const where = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return angleOn(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2, box.width / 2);
+  };
+  const letGo = (event: PointerEvent<HTMLDivElement>) => {
+    if (held.current?.id !== event.pointerId) return;
+    held.current = null;
+    show(0, true);
+  };
+  return (
+    <div
+      className="steer"
+      role="application"
+      aria-label="Turn to steer"
+      onPointerDown={(e) => {
+        if (held.current) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        held.current = { id: e.pointerId, at: where(e), turn: 0 };
+        show(0, false);
+      }}
+      onPointerMove={(e) => {
+        const hand = held.current;
+        if (hand?.id !== e.pointerId) return;
+        const at = where(e);
+        if (at !== null && hand.at !== null) show((hand.turn = turnWheel(hand.turn, hand.at, at)), false);
+        hand.at = at;
+      }}
+      onPointerUp={letGo}
+      onPointerCancel={letGo}
+      onLostPointerCapture={letGo}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <svg ref={drawing} viewBox="0 0 120 120" aria-hidden="true">
+        {bike ? (
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="60" cy="60" r="57" fill="#17191c" fillOpacity="0.4" stroke="#fff" strokeOpacity="0.45" strokeWidth="2" />
+            <path d="M42 60 34 34M78 60l8-26" stroke="#d9dde0" strokeWidth="3" />
+            <path d="M26 31h16M78 31h16" stroke="#d9dde0" strokeWidth="9" />
+            <path d="M22 70 40 62h40l18 8" stroke="#d9dde0" strokeWidth="8" />
+            <path d="M12 76 30 67M108 76 90 67" stroke="#fff" strokeWidth="18" />
+            <path d="M12 76 30 67M108 76 90 67" stroke="#17191c" strokeWidth="14" />
+            <circle cx="60" cy="60" r="15" fill="#17191c" stroke="#ffb629" strokeWidth="4" />
+            <path d="M60 60V51" stroke="#fff" strokeWidth="3" />
+          </g>
+        ) : (
+          <g fill="none">
+            <path d="M16 60h88M60 66v38" stroke="#fff" strokeOpacity="0.55" strokeWidth="16" />
+            <path d="M14 60h92M60 66v42" stroke="#2b2f33" strokeWidth="13" />
+            <circle cx="60" cy="60" r="50" stroke="#fff" strokeOpacity="0.55" strokeWidth="17" />
+            <circle cx="60" cy="60" r="50" stroke="#17191c" strokeWidth="14" />
+            <path d="M54 10.4a50 50 0 0 1 12 0" stroke="#ffb629" strokeWidth="14" />
+            <circle cx="60" cy="61" r="17" fill="#17191c" stroke="#fff" strokeOpacity="0.45" strokeWidth="2" />
+            <path d="M54 68V55l12 12V54" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
+
+/** A wheel to steer, pedals to go. Shown on touch screens only. */
 function TouchControls({ mode }: { mode: Moving }) {
   const onFoot = mode === "walking";
-  const knob = useRef<HTMLSpanElement>(null);
-  const steer = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const value = Math.max(-1, Math.min(1, ((event.clientX - box.left) / box.width - 0.5) * 2.5));
-    live.controls.steer = value;
-    if (knob.current) knob.current.style.transform = `translateX(${value * (box.width / 2 - 30)}px)`;
-  };
-  const letGo = () => {
-    live.controls.steer = 0;
-    if (knob.current) knob.current.style.transform = "";
-  };
   useEffect(
     () => () => {
       Object.assign(live.controls, { steer: 0, gas: false, brake: false, jump: false });
@@ -295,24 +355,7 @@ function TouchControls({ mode }: { mode: Moving }) {
   }
   return (
     <div className="touch">
-      <div
-        className="steer"
-        aria-label="Slide to steer"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          steer(e);
-        }}
-        onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && steer(e)}
-        onPointerUp={letGo}
-        onPointerCancel={letGo}
-        onLostPointerCapture={letGo}
-      >
-        <span ref={knob}>
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-            <path d="M8 6 2 12l6 6M16 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.6" />
-          </svg>
-        </span>
-      </div>
+      <Wheel bike={mode === "riding"} />
       <div className="pedals">
         {mode === "driving" && pedal("jump", "Drift")}
         {pedal("brake", "Brake")}
@@ -414,7 +457,7 @@ export function Hud({ mode }: { mode: Moving }) {
         !helped && (
           <p className="note">
             {isLowPower ? (
-              onFoot ? "Push the ring to walk, all the way to run, further to sprint. Drag the picture to look. No vehicle yet? Order a ride on your phone." : driving ? "Hold Go, slide to steer. Hold Drift in a corner to slide." : "Hold Go, slide to steer. Follow the green sign."
+              onFoot ? "Push the ring to walk, all the way to run, further to sprint. Drag the picture to look. No vehicle yet? Order a ride on your phone." : driving ? "Hold Go, turn the wheel to steer. Hold Drift in a corner to slide." : "Hold Go, turn the handlebars to steer. Follow the green sign."
             ) : onFoot ? (
               <>
                 {mouseHeld ? "Mouse to look" : "Click the picture to look with the mouse"}. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk{" "}

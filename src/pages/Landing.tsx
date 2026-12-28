@@ -134,7 +134,7 @@ export default function Landing() {
                 </div>
               ))}
             </dl>
-            <p className="by-touch">Push the ring to walk, all the way to run, and drag the picture to look around. On your bike, hold Go and slide to steer. It plays best with the phone on its side.</p>
+            <p className="by-touch">Push the ring to walk, all the way to run, and drag the picture to look around. On your bike, hold Go and turn the handlebars; in a car, turn the wheel. It plays best with the phone on its side.</p>
           </div>
         </section>
 

@@ -1,10 +1,26 @@
 # Video demo Ngalamverse: naskah
 
 Status: **disetujui dan direkam 28 Desember 2026.** Videonya untuk media sosial, jadi tidak ada di repo dan tidak ditautkan dari README.
-Panjang 2 menit 13 detik, 1080p, landscape. Suara dan tulisan bahasa Inggris. Video tidak wajib di lomba ini menurut [catatan syarat](research-and-sources.md), jadi ini nilai tambah.
+Versi kedua, 28 Desember sore: panjang 3 menit 5 detik, 1080p, landscape, sekitar 36 MB. Suara dan tulisan bahasa Inggris. Video tidak wajib di lomba ini menurut [catatan syarat](research-and-sources.md), jadi ini nilai tambah.
 
 ## Gaya
 Film animasi pendek yang tokohnya Rangga dan Nadia. Semua gambar diambil dari game yang berjalan: kota, tokoh, dan layarnya asli. Bagian cerita memakai kamera film dan bilah hitam atas bawah. Bagian demo memakai layar game apa adanya, jadi penonton tahu mana cerita dan mana produk.
+
+## Tambahan di versi 3 menit
+Tabel di bawah ini naskah versi pertama, jadi waktunya tidak lagi sama persis. Yang ditambah:
+
+| Sekitar | Gambar | Narasi (Inggris) |
+|---|---|---|
+| 0:52 | Mobil di Ijen dan Tugu, lalu klik tempat di peta | "Every street follows the real map. Pick a place, and the signs lead you there." |
+| 1:20 | Film misi Bengkel Roda Teduh | "There is a story to follow, too. Bring a family workshop back to life, and get paid in the town's own coin." |
+| 1:35 | Ruang di dalam rumah | "Inside, the rooms are furnished, and yours to use. The door opens only for the wallet that holds the deed." |
+| 1:49 | Balapan dilihat dari kamera film | "Down the main street, round the monument, and home again. One lap, side by side." |
+| 2:46 | Kota dari atas | "This is a testnet build. No real money, and no real deliveries yet. But the contracts are live, and the stakes you saw went in and out through one of them." |
+
+Motor diganti chopper rancangan sendiri. Jalan di adegan motor, mobil, dan ojek dikosongkan untuk rekaman.
+
+## Video Instagram
+Satu film tegak, 50 detik, dalam dua ukuran (1080 x 1920 30,8 MB, dan 720 x 1280 9,8 MB): mobil dan motor di sore sampai malam dengan narasi pelan, lalu balapan. Gaya narasinya terinspirasi iklan yang dikirim pemilik; naskah, suara, musik, dan gambarnya buatan sendiri. Mobilnya digerakkan skrip, dan itu ditulis di kartu akhir.
 
 ## Adegan
 
@@ -36,7 +52,7 @@ Tidak dipakai: angka "51% pemain kesal tidak bisa menjual barangnya", karena hal
 
 ## Yang diatur untuk rekaman
 - Pemain lain di video dijalankan skrip, bukan orang sungguhan. Mereka masuk lewat server kota yang sama, di komputer ini.
-- Rumah di adegan gerbang cuma dipinjamkan di browser. Akta aslinya tidak pindah tangan.
+- Rumah di adegan gerbang dan ruang dalam cuma dipinjamkan di browser. Akta aslinya tidak pindah tangan.
 - Mobil saat balapan disetir skrip, dan jam kota kadang dimajukan supaya cahayanya pas.
 - Tulisan "Back to the track!" dihapus dari satu potongan, karena mobilnya diletakkan di tengah lintasan untuk gambar itu.
 - Yang sungguhan di Stellar testnet: beli Pecel 100, bayar kopi, dan taruhan balap 10 OJIR per orang sampai cair ([transaksi pencairannya](https://stellar.expert/explorer/testnet/tx/36a231c92d84fe8183a9ae6ec49319289d7f2f3ca1093d9e77b1ed519a7596d9)).

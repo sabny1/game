@@ -334,3 +334,9 @@ Diukur di Edge 844x390 dengan layar sentuh, bukan di iPhone. Angkanya memori skr
 - Pengukuran jam 15.15 tidak menghitung gambar yang dibongkar, jadi kebocoran ini terlewat waktu itu.
 
 Dilihat di Kayutangan, kampung, Ijen, dan di atas motor, versi HP dan desktop: tidak ada yang hilang. Seluruh tes: 497 lolos. **Belum dicek di iPhone sungguhan.**
+
+## 28 Desember 17.10, setir di HP
+- Di HP, mobil sekarang disetir dengan setir bulat yang diputar jempol, dan motor dengan stang. Dilepas, setirnya kembali ke tengah. Hitungannya di `src/ui/wheel.ts`, tesnya di `tests/wheel.test.ts`.
+- Dicoba dengan sentuhan tiruan di layar 844 x 390, mobil dan motor: diputar 105 derajat berarti belok penuh, gas bisa ditahan sambil memutar, dan melepas satu jari tidak melepas yang lain. Tampilannya juga dilihat di 667 x 330.
+- Bensin dan kesehatan dipindah ke samping setir supaya tidak saling menutupi.
+- **Belum dicoba dengan jari sungguhan di HP sungguhan.**
