@@ -1,4 +1,10 @@
-# Handoff, 28 Des 2026, 08:45 WIB
+# Handoff, 28 Des 2026, 13:30 WIB
+
+**Terbaru:** alamat resmi `https://ngalamverse.web.id/` sudah hidup (dialihkan ke `www`). README ditulis ulang, ada logo dan banner. Server diperketat: batas koneksi per alamat, koneksi diam ditutup, taruhan yang terlalu lama antre dibatalkan, dan browser memeriksa taruhan lawan di chain sebelum balapan. `vercel.json` memuat header keamanan; CSP penuh masih `Report-Only` sampai login Google dicoba dengan header itu.
+
+**Pasang server dulu (`cd server`, `npx wrangler deploy`), baru push situs.** Pemilik juga perlu menambahkan domain baru di Privy.
+
+**Ditunda, aman selama testnet:** bukti alamat wallet untuk mic dan ajakan balap, penanda deal yang sudah selesai di kontrak Griya, dan server TURN untuk menyembunyikan IP.
 
 **Posisi sekarang:** mulai tanpa kendaraan, showroom, surat kendaraan dan rumah sebagai NFT, gerbang rumah pakai akta, balap malam dengan taruhan, jalan rutenya dilebarkan, open mic 20 m, dan batas 70 pemain sudah jadi ([balap malam dan lainnya](race-night.md), [showroom](showroom.md)). Ojek antar pemain juga jadi, dari pesan sampai ongkos cair di testnet ([ojek](ojek.md)). Semua sejak commit 0a2aee5 belum di-commit.
 

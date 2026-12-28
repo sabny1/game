@@ -109,13 +109,19 @@ const send = (message: FromPlayer) => {
 };
 /** Metres: a little more than the server's CLOSE, so that both are awake before they see each other. */
 const HEEDS = 300;
+/** Milliseconds: whoever stands still says so now and then, or the server takes them for gone (SILENT in server/src/index.ts). */
+const STILL_HERE = 30_000;
+let spoke = 0;
+let last: At | null = null;
 let quiet = 0;
 /** Whether something goes on that the server has to see closely, such as a race. */
 let minds: (() => boolean) | null = null;
 export const mindMe = (when: () => boolean) => void (minds = when);
 function report() {
   const at = whereNow();
-  if (!at || useOnline.getState().line !== "on") return;
+  if (useOnline.getState().line !== "on") return;
+  if (last && performance.now() - spoke > STILL_HERE) tellWhere(at ?? last);
+  if (!at) return;
   const look = lookNow();
   const words = { at: at.join(), look: JSON.stringify(look) };
   if (words.look !== said.look) {
@@ -126,8 +132,12 @@ function report() {
   // With nobody around, once in a while is enough: the server's free plan counts every word.
   const alone = !minds?.() && !Object.values(useOnline.getState().people).some(({ id }) => { const now = others.tracks.get(id)?.now; return now && Math.hypot(now.x - at[0], now.z - at[1]) < HEEDS; });
   if (alone && ++quiet % CALM) return;
-  send({ t: "at", at });
+  tellWhere(at);
   said = words;
+}
+function tellWhere(at: At) {
+  send({ t: "at", at });
+  [last, spoke] = [at, performance.now()];
 }
 
 function hear(message: FromServer) {
@@ -259,6 +269,7 @@ function connect() {
   mine.onopen = () => {
     clearTimeout(wait);
     said = { at: "", look: JSON.stringify(lookNow()) };
+    [last, spoke] = [at, performance.now()];
     // Guests have a wallet of their own too, but prizes are for accounts that last.
     send({ t: "hello", v: VERSION, name: myName(), look: lookNow(), at, ...(kind !== "guest" && address && { who: address }) });
   };

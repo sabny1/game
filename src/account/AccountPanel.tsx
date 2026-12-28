@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { formatUsdc } from "../chain/money.ts";
 import { useShop } from "../shop/store.ts";
-import { Cancelled, chooseCharacter, messageOf, revealKey, signOut, useAccount } from "./account.ts";
+import { Cancelled, chooseCharacter, messageOf, NotProven, revealKey, signOut, useAccount } from "./account.ts";
 import { MemoryPanel } from "../memory/MemoryPanel.tsx";
-import { CHARACTERS } from "./Gate.tsx";
+import { AgainButton, CHARACTERS } from "./Gate.tsx";
 import "./account.css";
 
 const WHO = { guest: "Playing as a guest", google: "Signed in with Google", wallet: "Using your own wallet" };
@@ -14,6 +14,7 @@ export function AccountPanel() {
   const balance = useShop((s) => s.balance);
   const [copied, setCopied] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
+  const [prove, setProve] = useState(false);
   if (!kind || !address) return null;
   const copy = () =>
     navigator.clipboard.writeText(address).then(
@@ -23,7 +24,8 @@ export function AccountPanel() {
   const reveal = () => {
     setWrong(null);
     revealKey().catch((error: unknown) => {
-      if (!(error instanceof Cancelled)) setWrong(messageOf(error));
+      if (error instanceof NotProven) setProve(true);
+      else if (!(error instanceof Cancelled)) setWrong(messageOf(error));
     });
   };
   return (
@@ -54,9 +56,16 @@ export function AccountPanel() {
       <MemoryPanel />
       {kind === "google" && (
         <>
-          <button type="button" onClick={reveal}>
-            See my private key
-          </button>
+          {prove ? (
+            <>
+              <p>First, Google has to say it is you. The game opens again after that. Then come back here within five minutes.</p>
+              <AgainButton />
+            </>
+          ) : (
+            <button type="button" onClick={reveal}>
+              See my private key
+            </button>
+          )}
           <p>Whoever has this key has your wallet. Never send it to anyone, us included.</p>
         </>
       )}

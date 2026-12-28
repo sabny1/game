@@ -7,7 +7,8 @@
 .gate button { min-height: 52px; }
 .gate .main { width: 100%; }
 .gate .plain { color: var(--sign); border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
-.gate p + .plain { padding-inline: 0; }
+.gate :is(p, .main) + .plain { margin-top: 4px; padding-inline: 0; }
+.loading-screen .gate .main + .wrong { margin: 12px 0 0; font-size: 16px; font-weight: 600; }
 .ways { display: grid; gap: 10px; }
 .ways .google { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 18px; background: #fff; }
 .ways .plain { min-height: 44px; }

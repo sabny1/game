@@ -1,8 +1,9 @@
 // Players who take other players along: who is asked, who pays, and when a ride counts as driven.
 // The fare is put aside with the contract before the driver sets off, and goes to them only when
-// both have been seen at the goal. Plain logic, like room.ts.
+// they have been seen at the goal with the passenger on board, and not sooner than anybody could
+// drive there. Plain logic, like room.ts.
 import type { At, FromServer, Point2, VerdictWords } from "../../src/online/protocol.ts";
-import { BOARDS, fareOf, FETCHES, GOAL, JOB_LEFT, MOST_ASKED, NEAR_ENOUGH, PAYS, RIDES } from "../../src/online/rides.ts";
+import { BOARDS, fareOf, FETCHES, GOAL, JOB_LEFT, MOST_ASKED, NEAR_ENOUGH, PAYS, RIDES, SWIFT } from "../../src/online/rides.ts";
 
 /** What of a player matters here. */
 export interface Traveller {
@@ -25,6 +26,8 @@ export interface Ride {
   phase: "asks" | "pays" | "comes" | "aboard";
   until: number;
   asked: Set<number>;
+  /** When the passenger got on. */
+  left: number;
   /** The passenger's coins are there, and the driver's yes. */
   paid: [boolean, boolean];
 }
@@ -51,7 +54,7 @@ export class Rides {
     const none = () => this.out.send(me.id, { t: "rode", role: "rider", how: "none", fare: 0, verdict: null });
     // Only from where they stand, and no trips round the corner for coins.
     if (!me.who || gap(me.at, from) > NEAR_ENOUGH || Math.hypot(to[0] - from[0], to[1] - from[1]) < 100) return none();
-    const ride: Ride = { rider: me.id, driver: null, from, to, fare: fareOf(from, to), deal: String(now * 1000 + (me.id % 1000)), phase: "asks", until: 0, asked: new Set(), paid: [false, false] };
+    const ride: Ride = { rider: me.id, driver: null, from, to, fare: fareOf(from, to), deal: String(now * 1000 + (me.id % 1000)), phase: "asks", until: 0, asked: new Set(), left: 0, paid: [false, false] };
     me.ride = ride;
     this.all.add(ride);
     this.askNext(ride, now);
@@ -111,19 +114,24 @@ export class Rides {
     if (on) {
       if (ride.phase !== "comes" || gap(driver.at, [me.at[0], me.at[1]]) > BOARDS) return;
       ride.phase = "aboard";
+      ride.left = now;
       ride.until = now + RIDES;
       return this.say(ride, null, now);
     }
-    if (ride.phase === "aboard") this.leave(me);
+    if (ride.phase === "aboard") this.leave(me, now);
+  }
+  /** Whether anybody could be there by now. Whoever is sooner jumped. */
+  private driven({ from, to, left }: Ride, now: number) {
+    return now - left > (Math.hypot(to[0] - from[0], to[1] - from[1]) / SWIFT) * 1000;
   }
   /** One of the two does not want to go on, or is gone. */
-  leave(me: Traveller) {
+  leave(me: Traveller, now: number) {
     const { ride } = me;
     if (!ride) return;
     const driver = ride.driver === null ? undefined : this.guests.get(ride.driver);
     // Whoever is nearly there cannot get off without paying.
     const whole = Math.hypot(ride.to[0] - ride.from[0], ride.to[1] - ride.from[1]);
-    const left = ride.phase === "aboard" && driver ? gap(driver.at, ride.to) : Infinity;
+    const left = ride.phase === "aboard" && driver && this.driven(ride, now) ? gap(driver.at, ride.to) : Infinity;
     this.close(ride, left < GOAL || (ride.rider === me.id && left < whole * 0.3) ? "done" : "off");
   }
   /** Asked, but gone or no longer on duty: the next one, please. */
@@ -133,7 +141,7 @@ export class Rides {
   beat(now: number) {
     for (const ride of [...this.all]) {
       const driver = this.guests.get(ride.driver ?? 0);
-      if (ride.phase === "aboard" && driver && gap(driver.at, ride.to) < GOAL && Math.abs(driver.at[4]) < 0.6) this.close(ride, "done");
+      if (ride.phase === "aboard" && driver && gap(driver.at, ride.to) < GOAL && Math.abs(driver.at[4]) < 0.6 && this.driven(ride, now)) this.close(ride, "done");
       else if (now <= ride.until) continue;
       else if (ride.phase === "asks") this.askNext(ride, now);
       else this.close(ride, "off");

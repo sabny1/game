@@ -15,6 +15,7 @@ export const STARTING_USDC = 200_000_000n;
 const parameter = new URLSearchParams(globalThis.location?.search ?? "").get("shop");
 /** Which shop stands in the city: the demo shop, or one from a merchant's link. */
 export const SHOP_ID = parameter && /^\d{1,9}$/.test(parameter) ? Number(parameter) : deployment.shopId;
+export const isDemoShop = SHOP_ID === deployment.shopId;
 
 /** Kept in the browser so a closed tab never loses the pickup code. */
 interface Ticket {

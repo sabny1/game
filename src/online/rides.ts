@@ -6,8 +6,10 @@ export const fareOf = (from: Point2, to: Point2) => Math.min(12, 2 + Math.round(
 /** Milliseconds a driver has to answer, and each of the two for the contract. */
 export const JOB_LEFT = 16_000;
 export const PAYS = 90_000;
-/** Milliseconds to come, and to drive. The contract gives everything back after 20 minutes. */
-export const RIDES = 9 * 60_000;
+/** Milliseconds to come, and to drive. The contract gives everything back after 20 minutes, and the driver needs two of them to collect. */
+export const RIDES = 8 * 60_000;
+/** Metres a second as the crow flies. Whoever is there sooner did not drive. */
+export const SWIFT = 50;
 /** Drivers asked before the town's own drivers take over. */
 export const MOST_ASKED = 3;
 /** Metres. */

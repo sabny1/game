@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { approve, Cancelled, useAccount } from "../account/account.ts";
 import type { Deed } from "../chain/akte.ts";
-import { describeError } from "../chain/calls.ts";
+import { ContractError, describeError } from "../chain/calls.ts";
 import type { Purse } from "../chain/griya.ts";
 import { prepareWallet } from "../chain/wallet.ts";
 import { akte, bpkb, griya, griyaDeployment } from "../config/griya.ts";
@@ -38,6 +38,8 @@ export interface Kept {
   verdict: VerdictWords | null;
   /** A fare and not a race. */
   ride?: true;
+  /** The other one never put anything in, so it can be taken back at once. */
+  open?: true;
 }
 interface PurseState {
   /** Null before the first 50 coins were taken. */
@@ -160,7 +162,7 @@ export async function collectPrize(): Promise<boolean> {
 
 /** Until then the contract gives nothing back without the referee: HOLD in contracts/griya, and a little. */
 const HOLD_MS = 1200_000 + 30_000;
-export const canTakeBack = ({ since, verdict }: Kept) => verdict === null && Date.now() > since + HOLD_MS;
+export const canTakeBack = ({ since, verdict, open }: Kept) => verdict === null && (open === true || Date.now() > since + HOLD_MS);
 const stakeSlot = () => accountSlot("ngalamverse.stakes");
 function keepStakes(stakes: Kept[]) {
   set({ stakes });
@@ -180,6 +182,28 @@ export function openStakes() {
   }
   set({ stakes });
 }
+/** Milliseconds after which a transaction that was sent cannot go through any more. */
+const TOO_OLD = 330_000;
+/** Whether the contract holds anything of this player's under that number. Without an answer the note stays. */
+async function compare(deal: string): Promise<void> {
+  const { address } = useAccount.getState();
+  const held = await griya.deal(BigInt(deal)).catch(() => undefined);
+  if (held === undefined || held?.on) return;
+  if (held?.from !== address) return forgetStake(deal);
+  keepStakes(usePurse.getState().stakes.map((s) => (s.deal === deal ? { ...s, open: true as const } : s)));
+}
+/** Writes the stake down before it is sent: the page may be closed, or the answer lost, while the coins are on their way. */
+async function noted<T>(stake: Kept, send: () => Promise<T>): Promise<T> {
+  keepStakes([...usePurse.getState().stakes.filter(({ deal }) => deal !== stake.deal), stake].slice(-20));
+  try {
+    return await send();
+  } catch (error) {
+    // Refused by the contract or by the player: the chain knows now. Otherwise it may still go through.
+    if (error instanceof ContractError || error instanceof Cancelled) await compare(stake.deal);
+    else setTimeout(() => void compare(stake.deal), TOO_OLD);
+    throw error;
+  }
+}
 /** Puts the stake aside with the contract. Neither of the two can touch it until the race is over. */
 export const putAside = ({ deal, coins: whole, name, who, first }: Stake) =>
   run("race for OJIR", `${whole} OJIR put aside`, async () => {
@@ -187,9 +211,7 @@ export const putAside = ({ deal, coins: whole, name, who, first }: Stake) =>
     const held = first ? null : await griya.deal(BigInt(deal));
     if (!first && (held?.from !== who || held.stake !== coins(whole))) throw new Error(`${name} has not put anything aside. Nothing was taken from you.`);
     await approve(`put ${whole} OJIR aside for the race`);
-    const done = await (first ? griya.openDeal(me(), who, BigInt(deal), coins(whole), true) : griya.acceptDeal(me(), BigInt(deal), coins(whole)));
-    keepStakes([...usePurse.getState().stakes, { deal, coins: whole, since: Date.now(), verdict: null }].slice(-20));
-    return done;
+    return noted({ deal, coins: whole, since: Date.now(), verdict: null }, () => (first ? griya.openDeal(me(), who, BigInt(deal), coins(whole), true) : griya.acceptDeal(me(), BigInt(deal), coins(whole))));
   });
 /** The same for a ride: the passenger's fare, and the driver's yes to it, which costs them nothing. */
 export const putFareAside = ({ deal, coins: whole, name, who, first }: Stake) =>
@@ -197,9 +219,8 @@ export const putFareAside = ({ deal, coins: whole, name, who, first }: Stake) =>
     const held = first ? null : await griya.deal(BigInt(deal));
     if (!first && (held?.from !== who || held.stake !== coins(whole))) throw new Error(`${name} has not put the fare aside`);
     await approve(first ? `put ${whole} OJIR aside for the ride` : `take ${name} along for ${whole} OJIR`);
-    const done = await (first ? griya.openDeal(me(), who, BigInt(deal), coins(whole), false) : griya.acceptDeal(me(), BigInt(deal), coins(whole)));
-    if (first) keepStakes([...usePurse.getState().stakes, { deal, coins: whole, since: Date.now(), verdict: null, ride: true as const }].slice(-20));
-    return done;
+    if (!first) return griya.acceptDeal(me(), BigInt(deal), coins(whole));
+    return noted({ deal, coins: whole, since: Date.now(), verdict: null, ride: true }, () => griya.openDeal(me(), who, BigInt(deal), coins(whole), false));
   });
 /** What the chain said last is about something else. */
 export const forgetOutcome = () => void (usePurse.getState().busy || set({ done: null, error: null }));
@@ -208,15 +229,35 @@ export function addVerdict(verdict: VerdictWords, stake: number, ride = false) {
   const { stakes } = usePurse.getState();
   keepStakes([...stakes.filter(({ deal }) => deal !== verdict.deal), { deal: verdict.deal, coins: stake, since: Date.now(), verdict, ...(ride && { ride: true as const }) }]);
 }
-/** The race went to somebody else. */
-export const loseStake = (deal: string) => keepStakes(usePurse.getState().stakes.filter((s) => s.deal !== deal));
+const forgetStake = (deal: string) => keepStakes(usePurse.getState().stakes.filter((s) => s.deal !== deal));
+/** The race went to somebody else, and the stake with it, unless the winner never put anything in: then it can be taken back at once. */
+export async function loseStake(deal: string): Promise<void> {
+  const held = await griya.deal(BigInt(deal)).catch(() => undefined);
+  // Without an answer it stays on the list, and goes when the contract says that it is settled.
+  if (held === undefined) return;
+  if (held === null || held.on) return forgetStake(deal);
+  keepStakes(usePurse.getState().stakes.map((s) => (s.deal === deal ? { ...s, open: true as const } : s)));
+}
+/** Whether the other one's stake is with the contract too. The server only has their word for it. Null when the chain does not answer. */
+export async function bothPutIn(deal: string): Promise<boolean | null> {
+  for (let tries = 0; ; tries++) {
+    const held = await griya.deal(BigInt(deal)).catch(() => undefined);
+    if (held?.on) return true;
+    // A node may be a few seconds behind.
+    if (tries === 3) return held === undefined ? null : false;
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+  }
+}
 export async function collectStake(stake: Kept): Promise<boolean> {
   const { deal, verdict, coins: whole } = stake;
   // Somebody else may have brought the same signature already.
-  if ((await griya.deal(BigInt(deal)).catch(() => undefined)) === null) return loseStake(deal), void refreshPurse(), true;
+  const held = await griya.deal(BigInt(deal)).catch(() => undefined);
+  if (held === null) return forgetStake(deal), void refreshPurse(), true;
+  // Won against somebody who never put anything in: there is nothing to win, but the own coins come back.
+  const alone = held !== undefined && !held.on && Boolean(verdict?.to);
   const signature = verdict && Uint8Array.from(verdict.signature.match(/../g)!, (pair) => parseInt(pair, 16));
-  const done = await run("collect OJIR", verdict?.to ? (stake.ride ? "Your fare" : "The stakes are yours") : `${whole} OJIR back`, () => (verdict ? griya.settleDeal(me(), { deal: BigInt(deal), to: verdict.to, signature: signature! }) : griya.cancelDeal(me(), BigInt(deal))));
-  if (done) loseStake(deal);
+  const done = await run("collect OJIR", verdict?.to && !alone ? (stake.ride ? "Your fare" : "The stakes are yours") : `${whole} OJIR back`, () => (verdict && !alone ? griya.settleDeal(me(), { deal: BigInt(deal), to: verdict.to, signature: signature! }) : griya.cancelDeal(me(), BigInt(deal))));
+  if (done) forgetStake(deal);
   return done;
 }
 

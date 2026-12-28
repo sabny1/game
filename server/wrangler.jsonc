@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-01",
   "durable_objects": { "bindings": [{ "name": "CITY", "class_name": "City" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["City"] }],
-  // Sites that may connect. Add the address of the game here if it gets a domain of its own.
-  "vars": { "HOSTS": "localhost,127.0.0.1,vercel.app" },
+  // Sites that may connect. Previews on other addresses of Vercel play without the others.
+  "vars": { "HOSTS": "localhost,127.0.0.1,game-omega-ruby.vercel.app,ngalamverse.web.id" },
   "send_metrics": false
 }

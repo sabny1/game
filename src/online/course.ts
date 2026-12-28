@@ -49,5 +49,8 @@ export const NOTICE = 60_000;
 export const CLOSING = 20_000;
 /** Milliseconds that each of them has to put the stake aside. */
 export const PAYS = 90_000;
+/** Milliseconds from the first stake until a race that still waits is called off. The contract gives stakes back after 20 minutes (HOLD in
+ *  contracts/griya), and before that the race has to be announced and driven, and the winner needs time to collect. */
+export const PATIENT = 1200_000 - NOTICE - LONGEST * 1000 - 120_000;
 /** Pairs that may wait for the streets. */
 export const MOST_WAITING = 3;

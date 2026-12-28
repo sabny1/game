@@ -9,7 +9,8 @@ import { browse, choose, type Chosen, chosenGarment, leave, putBack, sayThanks, 
 import { live, useWorld } from "../game/world.ts";
 import { bestSize, type Body, guessBody, isBody, RANGES, room, sits } from "../shop/fit.ts";
 import { useShop } from "../shop/store.ts";
-import { bagTotal, inBag, isDemoToko, isYours, useToko } from "../shop/toko.ts";
+import { FromLink } from "./FromLink.tsx";
+import { bagTotal, inBag, isDemoToko, isYours, TOKO_ID, useToko } from "../shop/toko.ts";
 import { sameGarment, useWardrobe } from "../shop/wardrobe.ts";
 import { Wallet } from "./Hud.tsx";
 import { Parcels } from "./Parcels.tsx";
@@ -491,9 +492,12 @@ export function Fitting() {
     <>
       <section className="counter fitting" aria-labelledby="toko-name" data-acting={acting || undefined}>
         <header className="board">
-          <h1 id="toko-name" ref={heading} tabIndex={-1}>
-            {name}
-          </h1>
+          <div>
+            <h1 id="toko-name" ref={heading} tabIndex={-1}>
+              {name}
+            </h1>
+            {!isDemoToko && <FromLink shop={TOKO_ID} />}
+          </div>
           <button type="button" onClick={leave}>
             Step away
           </button>

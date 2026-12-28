@@ -226,6 +226,7 @@ kbd {
 }
 .board { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 14px 22px; color: var(--paper); background: #1c1a19; border-radius: 10px 10px 0 0; }
 .board h1 { margin: 0; font-size: 25px; font-weight: 800; line-height: 1.1; outline: none; overflow-wrap: anywhere; }
+.board .from-link { margin: 5px 0 0; font-size: 14.5px; font-weight: 700; line-height: 1.25; color: #ffc44d; }
 .board button { flex: none; padding: 9px 13px; font-size: 15px; color: var(--paper); background: transparent; border: 1.5px solid rgb(255 255 255 / 0.4); }
 .sheet { overflow-y: auto; overscroll-behavior: contain; padding: 18px 22px 22px; background: var(--paper); border-radius: 0 0 10px 10px; }
 .sheet .wallet { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
@@ -306,6 +307,7 @@ kbd {
   .counter { inset: 10px calc(10px + env(safe-area-inset-right)) 10px auto; width: min(430px, 60vw); max-height: none; }
   .board { padding: 9px 10px 9px 18px; border-radius: 10px 10px 0 0; }
   .board h1 { font-size: 20px; }
+  .board .from-link { margin-top: 2px; font-size: 13.5px; }
   .sheet { padding: 12px 18px 16px; border-radius: 0 0 10px 10px; }
 }
 /* With pedals on the screen, the dial moves out from under them. */

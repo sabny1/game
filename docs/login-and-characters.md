@@ -7,7 +7,7 @@ Disusun 26 Des 2026, 15:30 WIB, disetujui dan dikerjakan sore itu. Permintaan pe
 2. Login Google pertama kali: wallet Stellar testnet dibuat dan diisi, lalu pemain membuat PIN 6 angka.
 3. Pilih karakter, lalu masuk game. Kunjungan berikutnya langsung ke game.
 4. Bayar: isi PIN, selesai.
-5. Menu akun: alamat, saldo, ganti karakter, lihat private key, keluar.
+5. Menu akun: alamat, saldo, ganti karakter, lihat private key (Google memastikan ulang dulu), keluar.
 
 ## Fakta yang dicek (26 Des 2026)
 - [F] Privy: "neither you nor Privy can ever access your user's private key"; kunci dirakit di domain terpisah. [Export](https://docs.privy.io/wallets/wallets/export)
@@ -25,6 +25,8 @@ Disusun 26 Des 2026, 15:30 WIB, disetujui dan dikerjakan sore itu. Permintaan pe
 - Pembuatan wallet, tanda tangan ke kontrak kita, dan ekspor kunci di testnet.
 
 ## Batas keamanan PIN
+Sejak 28 Des 2026: membuat PIN baru hanya bisa sesudah login Google yang baru saja terjadi, dan private key hanya terbuka kalau login Google-nya kurang dari lima menit lalu, ditambah PIN. Kalau belum, tombolnya mengantar ke Google lalu kembali ke game; PIN, karakter, dan tempat terakhir tetap ada. Batasnya: kalau akun Google masih terbuka di perangkat itu, Google bisa meloloskannya tanpa kata sandi. Belum dites dengan akun Google sungguhan.
+
 PIN adalah kunci di game, bukan kunci wallet. Orang yang memegang perangkat dengan sesi masih terbuka dan paham teknis bisa melewatinya. PIN disimpan sebagai hash di perangkat itu, jadi perangkat baru membuat PIN baru; lupa PIN berarti login Google ulang. Untuk uang sungguhan perlu passkey.
 
 ## Karakter

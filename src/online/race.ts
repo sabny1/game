@@ -18,7 +18,7 @@ import { progressOn, type Track } from "../missions/track.ts";
 import { nightGates, nightTrack } from "./circuit.ts";
 import { type CourseName, LONGEST } from "./course.ts";
 import type { FromServer, Note, PrizeWords } from "./protocol.ts";
-import { addPrize, addVerdict, forgetOutcome, loseStake, refit, type Stake } from "./purse.ts";
+import { addPrize, addVerdict, bothPutIn, forgetOutcome, loseStake, refit, type Stake } from "./purse.ts";
 import { ears, mindMe, myId, nameOfPlayer, others, quitRace, tell, useOnline } from "./town.ts";
 
 interface Racing {
@@ -156,7 +156,7 @@ function over({ how, seconds, prize, note, stake, verdict }: Extract<FromServer,
   forgetOutcome();
   if (prize) addPrize(prize);
   if (verdict) addVerdict(verdict, stake);
-  else if (stake && how === "lost") loseStake(put);
+  else if (stake && how === "lost") void loseStake(put);
   useRace.setState({ result: { how, title, lines, prize } });
 }
 
@@ -188,8 +188,17 @@ ears.race = (message) => {
 };
 // Their race is called: nothing left to wait for but the start.
 useOnline.subscribe(({ arena }, old) => {
-  if (arena && arena !== old.arena && (arena.a === myId() || arena.b === myId())) useRace.setState({ stake: null, before: null });
+  if (arena && arena !== old.arena && (arena.a === myId() || arena.b === myId())) {
+    useRace.setState({ stake: null, before: null });
+    if (arena.stake) void checkStakes(put);
+  }
 });
+/** Nobody races for coins against somebody who only said that they put theirs in. */
+async function checkStakes(deal: string) {
+  if ((await bothPutIn(deal)) !== false || race.now || deal !== put) return;
+  quitRace();
+  tell("The other stake never reached the contract, so the race is off. Yours comes back to you", 8);
+}
 ears.gone = () => {
   useRace.setState({ stake: null, before: null });
   if (!race.now) return;

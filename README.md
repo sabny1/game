@@ -1,52 +1,66 @@
-# Ngalamverse
+<p align="center">
+  <img src="public/shots/banner.webp" alt="Ngalamverse: the Tugu monument of Malang at sunrise, in the game" width="100%">
+</p>
 
-A 3D Malang that runs in the browser, with shops that sell for real. You arrive on the yard of Kedai Mampir in Kayutangan, on foot and with a phone, and meet other players there. Order a motorbike taxi, or earn enough for a motorbike or a car of your own. Walk, ride or drive through the real street plan, order at the counter, race somebody round the block, talk to whoever stands near you, or buy a house. A few doors down is a clothes shop: try things on in front of a mirror, in your size, and order them to your address. Soroban contracts on Stellar hold the payment until you have what you bought.
+<p align="center">
+  <a href="https://ngalamverse.web.id/"><b>Play it in your browser</b></a> ·
+  <a href="#what-you-can-do">What you can do</a> ·
+  <a href="#why-stellar">Why Stellar</a> ·
+  <a href="#how-to-run">Run it yourself</a>
+</p>
 
-Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/). Everything runs on the **Stellar testnet**. No real money moves, nothing is shipped, and no real shop has joined yet.
+**Ngalamverse is a 3D town in your browser where what you earn sits in your own wallet.** It is Malang, Indonesia, on its real street plan. You arrive on foot with a phone and nothing else. You work, race, buy a motorbike and a house, meet other players, and order from shops whose counter is a smart contract.
 
-![Jalan Basuki Rahmat at night in the game, with Kedai Mampir across the road](public/shots/kedai.webp)
+Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/). Everything runs on the **Stellar testnet**: no real money moves, nothing is shipped, and no real shop has joined yet.
 
-## How to run
+## The problem
 
-You need Node 22.18 or newer. No keys, accounts or servers are needed.
+You play a game for years. You earn the bike, you buy the house. Then the company turns the server off.
 
-```
-npm install
-npm run dev
-```
+- **It happens to big games too.** Crazy Arcade closed on 13 August 2026 after almost 25 years, and the characters and items its players had collected went with it ([Korea JoongAng Daily](https://www.koreajoongangdaily.com/business/crazy-arcade-shut-down-and-25-years-of-ingame-purchases-went-with-it/12829589), 19 August 2026).
+- **Players are tired of it.** "Stop Destroying Videogames" collected 1,294,188 verified signatures in the European Union ([heise online](https://heise.de/-11154579), 26 January 2026).
+- **Strangers cannot trust each other with money.** A stake on a race, a fare for a ride, an order from a shop you do not know: somebody has to hold the money in between, and that is usually one more company.
 
-Open http://localhost:5173. Play as a guest and the game makes a wallet in your browser and fills it with test USDC, or connect a Stellar wallet set to testnet. Sign-in with Google needs a free Privy app: copy `.env.example` to `.env` and fill in its App ID. That path has not been tested with a live App ID yet.
+## Our answer
 
-The demo shop needs someone behind the counter. Its key is not in this repository, so to see an order through, open your own shop at `/merchant`, follow its link into the city, and accept the order there. For clothes it works the same way at `/seller`.
+The things you earn are not rows in our database. Coins, stakes, house deeds and vehicle papers live in contracts on Stellar, under your own address. When two people need somebody to hold the money, the contract does it, and its rules are public.
 
-| Command | What it does |
+## Why play it
+
+- **You start with nothing.** No starter car. The first motorbike is one you worked for.
+- **Your papers are yours.** The deed of your house and the papers of your motorbike are NFTs in your wallet. A gate opens for whoever holds the deed, and for nobody else.
+- **Races mean something.** Both drivers put coins aside, and the winner collects from the contract. Nobody can refuse to pay.
+- **It is a real place.** The streets of Malang, with day, night, rain and traffic lights where the map has them. Landmarks and the main streets follow photographs.
+- **There are people.** Up to 70 share one town. Walk up to somebody and talk.
+- **Nothing to install.** It opens in a browser, and you can look around as a guest.
+
+## What you can do
+
+| | |
 |---|---|
-| `npm test` | Checks the map, traffic, walking, driving, money and saved orders |
-| `npm run test:contract` | Runs the contract tests (needs Rust) |
-| `npm run e2e:testnet` | Runs real orders on testnet with fresh keys and writes `docs/proof.json` |
-| `npm run e2e:testnet -- refund` | The same, and waits 30 minutes for a missed deadline |
-| `npm run e2e:toko` | The clothes shop: received, disputed and cancelled orders, written to `docs/proof-toko.json` |
-| `npm run e2e:memori` | Saves, changes, reads and erases real saved games, written to `docs/proof-memori.json` |
-| `npm run e2e:lemari` | Buys clothes for the game only with a fresh wallet, written to `docs/proof-lemari.json` |
-| `node scripts/e2e-griya.mjs` | Earns OJIR, buys a house, gives its deed away, written to `docs/proof-griya.json`. Needs the referee's key |
-| `npm run bench:ijen` | Drives a fixed minute through Jalan Besar Ijen and writes frame rates to `docs/bench/` |
-| `npm run build` | Type check and production build |
+| ![Kayutangan street](public/shots/kayutangan.webp) | **Live in the town.** Walk, ride or drive through Malang. One town clock for everybody: an hour takes 15 minutes, and race night begins at 20.00 |
+| ![A motorbike in the street](public/shots/motor.webp) | **Kera Ride.** Order a motorbike taxi on your phone, or drive one. Between players the fare waits in the contract until the ride is over |
+| ![Riding through the town](public/shots/ride.webp) | **Work up to a vehicle.** 19 jobs and missions pay OJIR, the coin of the game. The showroom sells 21 cars and motorbikes, and the workshop has parts and paint |
+| ![Jalan Besar Ijen](public/shots/ijen.webp) | **Own a house.** 76 houses in Malang are for sale at the property office, each with one deed and one owner |
+| ![The Tugu circle](public/shots/tugu.webp) | **Race at night.** Down Kayutangan, round the Tugu and back, on closed streets, with 5, 10 or 25 OJIR each if both agree |
+| ![Kedai Mampir at night](public/shots/kedai.webp) | **Shop.** Order coffee at Kedai Mampir for pickup, or try clothes on in front of a mirror in your size and have them sent. The contract holds your payment until you have it |
 
-## Playing together
+Every player also has a phone with a number, chat, calls and a list of who is near, and an open microphone that carries 20 metres. The saved game is an NFT too, so you can go on from another device.
 
-Other players come from one small server on Cloudflare (`server/`, Workers with a Durable Object). It passes on where people are, starts races and signs prizes; it stores nothing. Without it the game plays alone. To run it on this computer:
+## Why Stellar
 
-```
-cd server
-npm install
-npm run dev
-```
+Could a normal server do all this? Yes. You would need a database, a payment provider, somebody to hold the money, and a team that keeps it all awake, and every player would have to trust it. Here seven Soroban contracts do that part, and anyone can check them.
 
-and start the game with `VITE_ONLINE_URL=ws://localhost:8787`. Without that variable the game joins the public town (`src/config/online.ts`). At most 70 players are in town at once. `docs/online-plan.md` has the details.
+| Part of the game | On an ordinary server | Here |
+|---|---|---|
+| Paying a shop | A payment provider and our own ledger | The buyer's test USDC waits in the shop's contract |
+| Race stakes and fares | We hold the money, and you trust us | The contract holds it until the result is signed |
+| Houses and vehicles | Rows in our database | NFTs in the player's wallet, one owner each |
+| Showing that it happened | Our word | A public transaction |
 
-Every player has a phone. Its number is worked out from the wallet's public address, and the wallet signs once so nobody can take somebody else's. With a number you can chat and call; calls go straight from browser to browser, so the two of you can see each other's network address. Messages are passed on, not stored on the server. Nobody moderates them.
+It is not magic. The town itself still needs its website and a small server, the server signs who won, and we can still update the contracts. What it changes is where your things are written down, and who can read it.
 
-## What Stellar does here
+## The contracts in detail
 
 The contracts are the shops' back end, not a payment button beside one. Menu, prices, stock, orders and deadlines live in them, and they work out the total themselves.
 
@@ -92,9 +106,49 @@ Your address never goes on the chain. The browser encrypts it for the seller, yo
 - Papers of cars and motorbikes: [`CAYUR5BGK6L72XO5PBRNCMZGRJKLQMNZW7ZAVHVGPQ4WLMSH4OZV6WKG`](https://stellar.expert/explorer/testnet/contract/CAYUR5BGK6L72XO5PBRNCMZGRJKLQMNZW7ZAVHVGPQ4WLMSH4OZV6WKG)
 - Transactions for each path: [docs/testing.md](docs/testing.md)
 
+## How to run
+
+You need Node 22.18 or newer. No keys, accounts or servers are needed.
+
+```
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Play as a guest and the game makes a wallet in your browser and fills it with test USDC, or connect a Stellar wallet set to testnet. Sign-in with Google needs a free Privy app: copy `.env.example` to `.env` and fill in its App ID. On the public site the button opens Google's page; the whole way through has not been checked by us yet.
+
+The demo shop needs someone behind the counter. Its key is not in this repository, so to see an order through, open your own shop at `/merchant`, follow its link into the city, and accept the order there. For clothes it works the same way at `/seller`. Both pages keep the shop's key unencrypted in that browser, like the wallet of a guest. That is fine for test money and nothing else.
+
+| Command | What it does |
+|---|---|
+| `npm test` | Checks the map, traffic, walking, driving, money and saved orders |
+| `npm run test:contract` | Runs the contract tests (needs Rust) |
+| `npm run e2e:testnet` | Runs real orders on testnet with fresh keys and writes `docs/proof.json` |
+| `npm run e2e:testnet -- refund` | The same, and waits 30 minutes for a missed deadline |
+| `npm run e2e:toko` | The clothes shop: received, disputed and cancelled orders, written to `docs/proof-toko.json` |
+| `npm run e2e:memori` | Saves, changes, reads and erases real saved games, written to `docs/proof-memori.json` |
+| `npm run e2e:lemari` | Buys clothes for the game only with a fresh wallet, written to `docs/proof-lemari.json` |
+| `node scripts/e2e-griya.mjs` | Earns OJIR, buys a house, gives its deed away, written to `docs/proof-griya.json`. Needs the referee's key |
+| `npm run bench:ijen` | Drives a fixed minute through Jalan Besar Ijen and writes frame rates to `docs/bench/` |
+| `npm run build` | Type check and production build |
+
+## Playing together
+
+Other players come from one small server on Cloudflare (`server/`, Workers with a Durable Object). It passes on where people are, starts races and signs prizes; it stores nothing. Without it the game plays alone. To run it on this computer:
+
+```
+cd server
+npm install
+npm run dev
+```
+
+and start the game with `VITE_ONLINE_URL=ws://localhost:8787`. Without that variable the game joins the public town (`src/config/online.ts`). At most 70 players are in town at once. `docs/online-plan.md` has the details.
+
+Every player has a phone. Its number is worked out from the wallet's public address, and the wallet signs once so nobody can take somebody else's. With a number you can chat and call; calls go straight from browser to browser, so the two of you can see each other's network address. Messages are passed on, not stored on the server. Nobody moderates them.
+
 ## What is real, and what is not
 
-**Real:** all six contracts, escrow, refunds, stock, both sides of the counter, the street plan, one-way streets, traffic light positions and mapped building outlines.
+**Real:** all seven contracts, escrow, refunds, stock, both sides of the counter, the street plan, one-way streets, traffic light positions and mapped building outlines.
 
 **Not real, or our estimate:**
 

@@ -6,7 +6,7 @@ import { useCreateWallet, useExportWallet, useSignRawHash } from "@privy-io/reac
 import { Component, type ReactNode, useEffect, useRef } from "react";
 import { hashSigner } from "../chain/signer.ts";
 import { PRIVY_APP_ID } from "../config/account.ts";
-import { enter, google, googleFailed, isBackFromGoogle, messageOf, useAccount } from "./account.ts";
+import { enter, google, googleFailed, googleProved, isBackFromGoogle, messageOf, useAccount } from "./account.ts";
 
 /** A wrong App ID or a blocked script must not take the game down with it. */
 class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
@@ -24,7 +24,12 @@ class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
 
 function Bridge() {
   const { ready, authenticated, user, logout } = usePrivy();
-  const { initOAuth, state } = useLoginWithOAuth();
+  const { initOAuth, state } = useLoginWithOAuth({
+    // Also called for a sign-in that this browser still remembered, which proves nothing.
+    onComplete: ({ wasAlreadyAuthenticated }) => {
+      if (!wasAlreadyAuthenticated) googleProved();
+    },
+  });
   const { createWallet } = useCreateWallet();
   const { signRawHash } = useSignRawHash();
   const { exportWallet } = useExportWallet();

@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { PHOTO_HOUSES } from "../src/game/photo-houses.ts";
 import { FINISH, raceGates, raceTrack } from "../src/missions/run.ts";
 import { MISSION_BITS } from "../src/missions/engine.ts";
-import { GATES, GRID, LIGHTS, LONGEST, NIGHT_GATES, NIGHT_GRID, NOTICE, PAYS, REACH } from "../src/online/course.ts";
+import { GATES, GRID, LIGHTS, LONGEST, NIGHT_GATES, NIGHT_GRID, NOTICE, PATIENT, PAYS, REACH } from "../src/online/course.ts";
 import { HOUR_SECONDS, TOWN_BEGAN } from "../src/game/clock.ts";
 import { nightTrack, sideStreets, STAND, toCircuit } from "../src/online/circuit.ts";
 import { roadDistance } from "../src/game/layout.ts";
 import { AREAS, HOMES } from "../src/online/homes.ts";
 import { MOST_NAMES, nameOf } from "../src/online/names.ts";
-import { fareOf, JOB_LEFT } from "../src/online/rides.ts";
+import { fareOf, JOB_LEFT, SWIFT } from "../src/online/rides.ts";
 import { type At, CALM, type FromPlayer, type FromServer, IN_CAR, type Look, MOST, ON_BIKE, ON_FOOT, parseFromPlayer, VERSION } from "../src/online/protocol.ts";
 import { grantHash, numberOf, proves, showNumber, toHex } from "../src/online/number.ts";
 import { makeGrant, parseKept, proofOf } from "../src/online/identity.ts";
@@ -18,6 +18,7 @@ import { keySigner } from "../src/chain/signer.ts";
 import { REWARDS } from "../src/online/rewards.ts";
 import { makePrize, raceWords, refereeKey, seedOf } from "../server/src/prize.ts";
 import { PATIENCE, Room } from "../server/src/room.ts";
+import { netOf, sourceOf } from "../server/src/source.ts";
 
 const LOOK: Look = { woman: false, bike: 23, car: 29, paint: null, top: null, bottom: null };
 const at = (x: number, z: number, how: At[3] = IN_CAR): At => [x, z, 0, how, 0, 0, 0];
@@ -99,6 +100,22 @@ describe("who is in town", () => {
     expect(t.room.size).toBe(MOST);
   });
 
+  it("passes on new clothes and microphones no more than once in a second, and the last word counts", () => {
+    const t = town();
+    const [me, other] = [t.join(ANNA), t.join(BUDI)];
+    for (let i = 0; i < 9; i++) {
+      t.say(me, { t: "look", look: { ...LOOK, top: [i, i, i] as never } });
+      t.say(me, { t: "mic", on: i % 2 === 0 });
+    }
+    expect([t.told(other, "look").length, t.told(other, "mic").length]).toEqual([1, 1]);
+    t.wait(1100);
+    t.beat();
+    expect(t.told(other, "look")).toHaveLength(2);
+    expect(t.told(other, "look")[1]!.look.top).toEqual([8, 8, 8]);
+    expect(t.told(other, "mic").at(-1)!.on).toBe(true);
+    t.beat();
+    expect(t.told(other, "look")).toHaveLength(2);
+  });
   it("listens only to what it understands", () => {
     const hello = { t: "hello", v: VERSION, name: 3, look: LOOK, at: at(1, 2), who: ANNA };
     expect(parseFromPlayer(JSON.stringify(hello))).toEqual(hello);
@@ -109,6 +126,20 @@ describe("who is in town", () => {
       expect(parseFromPlayer(JSON.stringify(bad))).toBeNull();
     expect(parseFromPlayer("{")).toBeNull();
     expect(parseFromPlayer(new ArrayBuffer(8))).toBeNull();
+  });
+});
+
+describe("where connections come from", () => {
+  it("counts one home as one, however its address is written", () => {
+    expect(sourceOf("203.0.113.7")).toBe("203.0.113.7");
+    expect(sourceOf("2001:db8:0:1:aaaa::1")).toBe(sourceOf("2001:0db8::1:bbbb:0:0:9"));
+    expect(sourceOf("2001:db8::1")).toBe("2001:db8:0:0");
+    expect(sourceOf("2001:db8:0:2::1")).not.toBe(sourceOf("2001:db8:0:1::1"));
+    expect(netOf(sourceOf("2001:db8:0:2::1")!)).toBe(netOf(sourceOf("2001:db8:0:1::1")!));
+    expect(netOf(sourceOf("2001:db8:1:1::1")!)).not.toBe(netOf(sourceOf("2001:db8:0:1::1")!));
+    expect(netOf("203.0.113.7")).toBe("203.0.113.7");
+    // This computer, while trying things out.
+    expect([sourceOf(null), sourceOf("127.0.0.1"), sourceOf("::1")]).toEqual([null, null, null]);
   });
 });
 
@@ -323,6 +354,26 @@ describe("race nights", () => {
     expect(slow.t.verdicts).toEqual([{ deal: slow.deal, to: null }]);
   });
 
+  it("calls a race with stakes off that could not be over before the contract gives them back", async () => {
+    const t = town(true);
+    // Somebody else has the streets, and nobody of them moves.
+    const first = t.pair();
+    const [a, b] = [t.join(ANNA), t.join(BUDI)];
+    t.say(a, { t: "ask", to: b, stake: 10 });
+    t.say(b, { t: "answer", to: a, yes: true });
+    const { deal } = t.told(a, "stake")[0]!;
+    t.say(a, { t: "paid", deal });
+    t.say(b, { t: "paid", deal });
+    expect(t.told(a, "line").at(-1)!.before).toBe(1);
+    expect(first).toHaveLength(2);
+    // In one long step, as if the queue had been that slow.
+    t.wait(PATIENT + 1);
+    t.beat();
+    await new Promise((done) => setTimeout(done));
+    expect(t.verdicts).toEqual([{ deal, to: null }]);
+    expect(t.told(a, "end")[0]).toMatchObject({ how: "over", stake: 10, verdict: { to: null } });
+    expect(PATIENT + NOTICE + LONGEST * 1000).toBeLessThan(1200_000 - 60_000);
+  });
   it("lets one pair at a time onto the streets", () => {
     const t = town(true);
     const [a, b] = t.pair();
@@ -412,6 +463,11 @@ describe("rides between players", () => {
     t.say(near, { t: "at", at: at(790, 5, ON_BIKE) });
     t.beat();
     await settle();
+    // There at once: nobody drives like that.
+    expect(t.verdicts).toEqual([]);
+    t.wait((800 / SWIFT) * 1000 + 1);
+    t.beat();
+    await settle();
     expect(t.verdicts).toEqual([{ deal, to: BUDI }]);
     expect(t.told(near, "rode")[0]).toMatchObject({ how: "done", fare: 4, verdict: { to: BUDI } });
     expect(t.told(rider, "rode")[0]).toMatchObject({ how: "done", verdict: null });
@@ -424,10 +480,16 @@ describe("rides between players", () => {
     expect(early.t.verdicts).toEqual([{ deal: early.deal, to: null }]);
     expect(early.t.told(early.rider, "rode")[0]).toMatchObject({ how: "off", fare: 4, verdict: { to: null } });
     const late = seated();
+    late.t.wait((800 / SWIFT) * 1000 + 1);
     late.t.say(late.near, { t: "at", at: at(650, 0, ON_BIKE) });
     late.t.say(late.rider, { t: "drop" });
     await settle();
     expect(late.t.verdicts).toEqual([{ deal: late.deal, to: BUDI }]);
+    const jumped = seated();
+    jumped.t.say(jumped.near, { t: "at", at: at(795, 0, ON_BIKE) });
+    jumped.t.say(jumped.near, { t: "drop" });
+    await settle();
+    expect(jumped.t.verdicts).toEqual([{ deal: jumped.deal, to: null }]);
     const unpaid = hailed();
     unpaid.t.say(unpaid.near, { t: "job", from: unpaid.rider, yes: true });
     unpaid.t.wait(PAYS + 1);

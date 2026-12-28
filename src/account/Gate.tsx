@@ -1,7 +1,7 @@
 // What stands between the loading screen and the game: signing in, a PIN, a character.
 import { lazy, Suspense, useEffect, useState, type SubmitEvent } from "react";
 import { PRIVY_APP_ID } from "../config/account.ts";
-import { type Character, chooseCharacter, connectWallet, makePin, playAsGuest, resume, signInWithGoogle, signOut, stepOf, useAccount } from "./account.ts";
+import { type Character, chooseCharacter, connectWallet, makePin, messageOf, playAsGuest, resume, signInAgain, signInWithGoogle, signOut, stepOf, useAccount } from "./account.ts";
 import { PIN_LENGTH, pinProblem } from "./pin.ts";
 import "./account.css";
 
@@ -57,6 +57,32 @@ function SignIn() {
           ? "With Google you get a wallet of your own with test money in it. After that, a PIN is all you need to pay."
           : "Google sign-in is not switched on in this copy of the game yet."}
       </p>
+    </>
+  );
+}
+
+/** Leaves the page for Google, and comes back to it. */
+export function AgainButton() {
+  const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const go = () => {
+    setBusy(true);
+    setWrong(null);
+    signInAgain().catch((error: unknown) => {
+      setBusy(false);
+      setWrong(messageOf(error));
+    });
+  };
+  return (
+    <>
+      <button type="button" className="main" disabled={busy} onClick={go}>
+        {busy ? "Opening Google…" : "Sign in with Google again"}
+      </button>
+      {wrong && (
+        <p className="wrong" role="alert">
+          {wrong}
+        </p>
+      )}
     </>
   );
 }
@@ -149,6 +175,16 @@ export function Gate() {
         <>
           <h2 role="status">Welcome back</h2>
           <p>Opening your wallet…</p>
+          <button type="button" className="plain" onClick={() => void signOut()}>
+            Sign in another way
+          </button>
+        </>
+      )}
+      {step === "again" && (
+        <>
+          <h2>Is it still you?</h2>
+          <p>This browser has no PIN for your wallet. Sign in with Google again, then make a new one.</p>
+          <AgainButton />
           <button type="button" className="plain" onClick={() => void signOut()}>
             Sign in another way
           </button>

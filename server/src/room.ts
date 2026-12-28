@@ -1,7 +1,7 @@
 // The town as the server sees it: who is there, who asked whom, and who won. Plain logic without
 // a network or a clock of its own, so that tests can play through it.
 import { townHours } from "../../src/game/clock.ts";
-import { type CourseName, COURSES, isRaceNight, LAST_CHANCE, LIGHTS, LONGEST, MOST_WAITING, NOTICE, PAYS, REACH, TOO_FAST } from "../../src/online/course.ts";
+import { type CourseName, COURSES, isRaceNight, LAST_CHANCE, LIGHTS, LONGEST, MOST_WAITING, NOTICE, PATIENT, PAYS, REACH, TOO_FAST } from "../../src/online/course.ts";
 import { type At, CALM, CLOSE, type FromPlayer, type FromServer, IN_CAR, type Look, MOST, type Note, ON_FOOT, type Person, type PrizeWords, type VerdictWords, type Why } from "../../src/online/protocol.ts";
 import type { Proof } from "../../src/online/number.ts";
 import { type Ride, Rides, type Traveller } from "./rides.ts";
@@ -19,6 +19,9 @@ interface Guest extends Traveller {
   race: Race | null;
   ride: Ride | null;
   mic: boolean;
+  /** When everybody last heard of their looks and their microphone, and whether there is something newer. */
+  shown: { look: number; mic: number };
+  stale: { look: boolean; mic: boolean };
   /** Voices they set up in this second. */
   voices: [second: number, count: number];
   /** Whom they asked last, and when. */
@@ -51,6 +54,8 @@ interface Race {
   /** Whole coins of each. */
   stake: number;
   deal: string;
+  /** When the first stake was asked for. The contract counts from when it came, and this server only hears of that. */
+  opened: number | null;
   start: number;
   both: [Racer, Racer];
   /** When the first came home. */
@@ -65,6 +70,8 @@ interface Race {
 export const PATIENCE = 20_000;
 const AGAIN = 3_000;
 const HUSH = 900;
+/** Everybody hears of somebody's new clothes and of their microphone no more often than this. The last word counts. */
+const NEWS = 1_000;
 /** Between two messages, and between two calls. */
 const [WRITES, RINGS] = [600, 3_000];
 
@@ -110,7 +117,7 @@ export class Room {
     if (message.t === "hello") {
       if (me) return;
       if (this.guests.size >= MOST) return this.out.send(id, { t: "full" });
-      const guest: Guest = { id, name: message.name, look: message.look, at: message.at, moved: false, strayed: false, who: message.who ?? null, race: null, asked: null, said: 0, nonce: this.out.nonce(), phone: null, wrote: 0, rang: 0, duty: false, ride: null, mic: false, voices: [0, 0] };
+      const guest: Guest = { id, name: message.name, look: message.look, at: message.at, moved: false, strayed: false, who: message.who ?? null, race: null, asked: null, said: 0, nonce: this.out.nonce(), phone: null, wrote: 0, rang: 0, duty: false, ride: null, mic: false, shown: { look: 0, mic: 0 }, stale: { look: false, mic: false }, voices: [0, 0] };
       this.out.send(id, { t: "hi", you: id, people: [...this.guests.values()].map(this.person), nonce: guest.nonce, now });
       if (this.arena) this.out.send(id, this.arenaNow(now));
       this.guests.set(id, guest);
@@ -124,7 +131,8 @@ export class Room {
         return this.drove(me, now);
       case "look":
         me.look = message.look;
-        return this.tell({ t: "look", id, look: message.look }, id);
+        me.stale.look = true;
+        return this.show(me, now);
       case "say":
         if (now - me.said < HUSH) return;
         me.said = now;
@@ -144,12 +152,13 @@ export class Room {
       case "aboard":
         return this.rides.aboard(me, message.on, now);
       case "drop":
-        return this.rides.leave(me);
+        return this.rides.leave(me, now);
       case "mic":
         // Guests may look around, but nobody hears them.
         if (me.mic === message.on || !me.who) return;
         me.mic = message.on;
-        return this.tell({ t: "mic", id, on: me.mic }, id);
+        me.stale.mic = true;
+        return this.show(me, now);
       case "voice":
         return this.voice(me, message, now);
       case "answer":
@@ -213,7 +222,7 @@ export class Room {
     const me = this.guests.get(id);
     if (!me) return;
     this.giveUp(me, now);
-    this.rides.leave(me);
+    this.rides.leave(me, now);
     me.duty = false;
     this.rides.drop(me, now);
     this.guests.delete(id);
@@ -223,6 +232,15 @@ export class Room {
     for (const other of this.guests.values()) if (other.asked?.to === id) this.refuse(other, id, "gone");
   }
 
+  /** Tells everybody what is new about somebody, if the last time is long enough ago. The rest follows with the beat. */
+  private show(me: Guest, now: number) {
+    for (const what of ["look", "mic"] as const) {
+      if (!me.stale[what] || now - me.shown[what] < NEWS) continue;
+      me.stale[what] = false;
+      me.shown[what] = now;
+      this.tell(what === "look" ? { t: "look", id: me.id, look: me.look } : { t: "mic", id: me.id, on: me.mic }, me.id);
+    }
+  }
   /** Every BEAT: where everybody is who moved, and what ran out of time. */
   beat(now: number) {
     // Whoever is close is told of every time, everybody else once in a while: enough for the map.
@@ -236,10 +254,16 @@ export class Room {
     for (const guest of this.guests.values()) {
       guest.strayed = calm ? false : guest.strayed || guest.moved;
       guest.moved = false;
+      this.show(guest, now);
       if (guest.asked && now - guest.asked.at > PATIENCE) {
         this.out.send(guest.asked.to, { t: "no", from: guest.id, why: "late" });
         this.refuse(guest, guest.asked.to, "late");
       }
+    }
+    // The contract holds stakes for 20 minutes only. Whoever could not be home by then does not start.
+    for (const race of [...this.races]) if (race.phase === "waits" && race.opened !== null && now > race.opened + PATIENT) {
+      race.broken = true;
+      this.close(race, now);
     }
     for (const race of [...this.races]) if (race.phase === "pays" && now > race.until) {
       race.broken = true;
@@ -287,7 +311,7 @@ export class Room {
     const night = isRaceNight(townHours(now) % 24);
     const course = night ? "night" : "day";
     const racer = ({ id, who }: Guest): Racer => ({ id, who, gate: 0, passed: now + LIGHTS, last: { ...COURSES[course].grid, at: now + LIGHTS }, seconds: null, paid: false });
-    const race: Race = { course, phase: "waits", until: now + PAYS, stake, deal: String(now * 1000 + (asker.id % 1000)), start: Infinity, both: [racer(asker), racer(me)], first: null, broken: false, left: null };
+    const race: Race = { course, phase: "waits", until: now + PAYS, stake, deal: String(now * 1000 + (asker.id % 1000)), opened: null, start: Infinity, both: [racer(asker), racer(me)], first: null, broken: false, left: null };
     asker.race = me.race = race;
     this.races.add(race);
     if (!night) {
@@ -297,6 +321,7 @@ export class Room {
     // At the end of the night a stake may still be put aside, and the race is driven all the same.
     if (!stake) return this.lineUp(race, now);
     race.phase = "pays";
+    race.opened = now;
     this.bill(race, 0, now);
   }
 

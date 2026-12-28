@@ -79,7 +79,7 @@ const ERROR_TEXT: Record<number, string> = {
   510: "That prize is not right.",
   511: "Ten paid races a day is the most. Come back tomorrow.",
   513: "OJIR stays with whoever earned it.",
-  514: "The property office is not open yet.",
+  514: "This is not open yet.",
   516: "You have this already.",
   517: "Ten paid rides a day is the most. Come back tomorrow.",
   518: "Too soon. Try again in a moment.",

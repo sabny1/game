@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { formatUsdc } from "../chain/money.ts";
-import { deployment } from "../config/kedai.ts";
 import { leaveCounter } from "../game/world.ts";
-import { cartTotal, SHOP_ID, useShop } from "../shop/store.ts";
+import { cartTotal, isDemoShop, SHOP_ID, useShop } from "../shop/store.ts";
+import { FromLink } from "./FromLink.tsx";
 import { Wallet } from "./Hud.tsx";
 import { Ticket } from "./Ticket.tsx";
 
@@ -71,7 +71,7 @@ function Menu() {
       )}
       <p className="fine">
         The contract holds your payment until you have your order. This is Stellar testnet: no real money, and no real coffee yet.
-        {SHOP_ID === deployment.shopId && " A script plays the barista in this demo shop."}
+        {isDemoShop && " A script plays the barista in this demo shop."}
       </p>
     </>
   );
@@ -95,9 +95,12 @@ export function Counter() {
   return (
     <section className="counter" aria-labelledby="shop-name">
       <header className="board">
-        <h1 id="shop-name" ref={heading} tabIndex={-1}>
-          {name}
-        </h1>
+        <div>
+          <h1 id="shop-name" ref={heading} tabIndex={-1}>
+            {name}
+          </h1>
+          {!isDemoShop && <FromLink shop={SHOP_ID} />}
+        </div>
         <button type="button" onClick={leaveCounter}>
           Step away
         </button>

@@ -246,3 +246,17 @@ HP asli belum diuji.
 FPS di Intel UHD, 1280x720, di dalam aula: gambar rendah 53 sampai 55 (70 sampai 74 kalau aula disembunyikan), gambar tinggi 14 (17 sampai 18).
 
 Belum dicek: membeli mobil, HP sungguhan, login Google dengan PIN, gratis untuk developer, OJIR kurang di browser, dan tampilan di browser sesudah kota dipanggang ulang pukul 08:03.
+
+## Login ulang untuk PIN dan private key, tanda toko dari link (28 Des 2026, 13:17 WIB)
+- `tests/account.test.ts` (9), `tests/shopping.test.ts` (8), `tests/from-link.test.tsx` (2): lolos. Sepuluh file tes lain yang memakai akun atau toko: 78 lolos. Cek tipe bersih.
+- Browser (Edge headless, server lokal, 1280x720 dan 844x390), 28 Des siang: layar "Is it still you?", kembali ke login Google sesudah halaman dimuat ulang, membuat PIN, tombol private key sebelum dan sesudah lima menit, dan tanda toko dari link di kedai dan toko baju. Semua jalan. Toko demo tidak diberi tanda.
+- Tesnya memakai pengganti untuk Privy. **Belum dicek:** akun Google sungguhan dari awal sampai jendela private key.
+
+## Pengamanan server dan taruhan (28 Des 2026, 13:20 WIB)
+- Di salinan server lokal: 12 koneksi dari satu alamat diterima dan yang ke-13 ditolak. Koneksi yang tidak menyapa ditutup setelah 15 detik. Situs lain dan salinan di Vercel ditolak, sedangkan `ngalamverse.web.id`, `www`, dan alamat Vercel kita diterima.
+- Balapan bertaruh yang terlalu lama antre dibatalkan, dan taruhannya kembali ke dua-duanya. Ongkos ojek tidak cair kalau driver sampai lebih cepat daripada yang mungkin. Baju dan tanda mic paling sering disiarkan sekali per detik. Semuanya lewat tes unit.
+- Balapan 10 OJIR per orang dijalankan penuh di testnet lewat browser: kemenangannya cair, dan pemain yang "meloncat" 480 m dianggap berhenti. Balapan ini memakai kode sebelum pengamanan dipasang.
+- `npx vitest run`: 466 tes lulus. `tsc` bersih untuk game dan server.
+- Lawan yang bilang sudah menaruh taruhan padahal belum, dicoba di browser dengan kontrak testnet: balapannya batal setelah sekitar 14 detik, dan 10 OJIR pemain kembali (50, 40, lalu 50).
+- `https://www.ngalamverse.web.id/` dibuka di browser lewat alamat dari DNS publik: halaman depan dan layar login tampil (versi yang sudah di-push sebelumnya).
+- Belum dicek: header situs di Vercel, batas per alamat di Cloudflare, dan login Google di domain baru.

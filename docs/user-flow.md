@@ -14,7 +14,7 @@ Jalan keluar: batal sebelum diterima, ambil uang kembali kalau penjual telat, ua
 
 ## Penjual
 1. `/merchant`, isi nama, **Open my shop**. Wallet testnet dibuat di browser.
-2. Atur harga dan stok, bagikan link `/play?shop=N`. Nama toko muncul di papan kedai.
+2. Atur harga dan stok, bagikan link `/play?shop=N`. Nama toko muncul di papan kedai. Pembeli melihat tanda "Shop N from a link, not checked by Ngalamverse" di bawah nama toko, juga untuk toko baju dari `?toko=N`.
 3. Pesanan masuk: terima, tandai siap, masukkan kode pembeli, dibayar. Atau tolak.
 
 ## Toko baju

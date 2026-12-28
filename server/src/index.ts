@@ -6,6 +6,7 @@ import { BEAT, type FromServer, parseFromPlayer } from "../../src/online/protoco
 import { proves, toHex } from "../../src/online/number.ts";
 import { makePrize, makeVerdict, refereeKey } from "./prize.ts";
 import { Room } from "./room.ts";
+import { netOf, sourceOf } from "./source.ts";
 
 interface Env {
   CITY: DurableObjectNamespace<City>;
@@ -18,15 +19,32 @@ interface Env {
 /** Messages from one player in a second, far more than the game sends. */
 const MOST_WORDS = 36;
 const MOST_LINES = 130;
+/** Connections from one address. A school or a phone company puts many people behind one, so this is not small. */
+const MOST_FROM_ONE = 12;
+/** And from one larger IPv6 network, which anybody can rent whole. */
+const MOST_FROM_NET = 36;
+/** Milliseconds to say hello, and until somebody who says nothing at all is gone. The game speaks up every 30 seconds, and once a minute from a tab in the background. */
+const GREETS = 15_000;
+const SILENT = 150_000;
+interface Line {
+  socket: WebSocket;
+  from: string;
+  net: string;
+  /** Ends it here and now. Whoever is told to go need not answer, and would keep the place. */
+  drop: (why: string) => void;
+  since: number;
+  heard: number;
+  greeted: boolean;
+}
 
 export class City extends DurableObject<Env> {
-  private lines = new Map<number, WebSocket>();
+  private lines = new Map<number, Line>();
   private timer: ReturnType<typeof setInterval> | null = null;
   private key: Promise<CryptoKey> | null = null;
   private room = new Room({
     send: (id, message: FromServer) => {
       try {
-        this.lines.get(id)?.send(JSON.stringify(message));
+        this.lines.get(id)?.socket.send(JSON.stringify(message));
       } catch {
         // On its way out: the close event comes next.
       }
@@ -45,20 +63,22 @@ export class City extends DurableObject<Env> {
     },
   });
 
-  override async fetch(): Promise<Response> {
+  /** Everybody's turn, and out with whoever only holds a place. */
+  private beat() {
+    const now = Date.now();
+    for (const { drop, since, heard, greeted } of [...this.lines.values()]) if (greeted ? now - heard > SILENT : now - since > GREETS) drop("Silent");
+    this.room.beat(now);
+  }
+
+  override async fetch(request: Request): Promise<Response> {
     if (this.lines.size >= MOST_LINES) return new Response("Full", { status: 503 });
+    const from = sourceOf(request.headers.get("CF-Connecting-IP")) ?? "";
+    const net = netOf(from);
+    const count = (same: (line: Line) => boolean) => [...this.lines.values()].filter(same).length;
+    if (from && (count((line) => line.from === from) >= MOST_FROM_ONE || count((line) => line.net === net) >= MOST_FROM_NET)) return new Response("Too many from one address", { status: 429 });
     const [theirs, ours] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     ours.accept();
     const id = this.room.number();
-    this.lines.set(id, ours);
-    let [second, words] = [0, 0];
-    ours.addEventListener("message", ({ data }) => {
-      const now = Date.now();
-      if (now - second > 1000) [second, words] = [now, 0];
-      if (++words > MOST_WORDS) return ours.close(1008, "Too much");
-      const message = parseFromPlayer(data);
-      if (message) this.room.hear(id, message, now);
-    });
     const gone = () => {
       if (!this.lines.delete(id)) return;
       this.room.leave(id, Date.now());
@@ -67,9 +87,31 @@ export class City extends DurableObject<Env> {
       clearInterval(this.timer);
       this.timer = null;
     };
+    const drop = (why: string) => {
+      gone();
+      try {
+        ours.close(1008, why);
+      } catch {
+        // Closed already.
+      }
+    };
+    const line: Line = { socket: ours, from, net, drop, since: Date.now(), heard: Date.now(), greeted: false };
+    this.lines.set(id, line);
+    let [second, words] = [0, 0];
+    ours.addEventListener("message", ({ data }) => {
+      if (!this.lines.has(id)) return;
+      const now = Date.now();
+      if (now - second > 1000) [second, words] = [now, 0];
+      if (++words > MOST_WORDS) return drop("Too much");
+      const message = parseFromPlayer(data);
+      if (!message) return;
+      line.heard = now;
+      line.greeted ||= message.t === "hello";
+      this.room.hear(id, message, now);
+    });
     ours.addEventListener("close", gone);
     ours.addEventListener("error", gone);
-    this.timer ??= setInterval(() => this.room.beat(Date.now()), BEAT);
+    this.timer ??= setInterval(() => this.beat(), BEAT);
     return new Response(null, { status: 101, webSocket: theirs });
   }
 }

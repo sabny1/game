@@ -50,6 +50,8 @@ interface AccountState {
   signer: Signer | null;
   /** Whether the current address has a PIN in this browser. */
   pin: boolean;
+  /** When Google last said who this is, by the clock of this visit. Null when only this browser remembers. */
+  provenAt: number | null;
   character: Character | null;
   /** The chain was asked for their saved game, or took too long to answer. */
   remembered: boolean;
@@ -63,6 +65,7 @@ export const useAccount = create<AccountState>(() => ({
   address: null,
   signer: null,
   pin: false,
+  provenAt: null,
   character: readCharacter(),
   remembered: false,
   busy: null,
@@ -71,12 +74,13 @@ export const useAccount = create<AccountState>(() => ({
 }));
 const set = useAccount.setState;
 
-export type Step = "sign-in" | "waiting" | "pin" | "remembering" | "character" | "done";
+export type Step = "sign-in" | "waiting" | "again" | "pin" | "remembering" | "character" | "done";
 /** What still stands between this person and the game. */
-export function stepOf({ kind, signer, pin, character, remembered }: Pick<AccountState, "kind" | "signer" | "pin" | "character" | "remembered">): Step {
+export function stepOf({ kind, signer, pin, provenAt, character, remembered }: Pick<AccountState, "kind" | "signer" | "pin" | "provenAt" | "character" | "remembered">): Step {
   if (!kind) return "sign-in";
   if (!signer) return "waiting";
-  if (kind === "google" && !pin) return "pin";
+  // The PIN is gone but the sign-in is not: whoever holds this device may have wiped it.
+  if (kind === "google" && !pin) return provenAt === null ? "again" : "pin";
   if (character) return "done";
   return remembered ? "character" : "remembering";
 }
@@ -116,7 +120,25 @@ export const signInWithGoogle = () => set({ busy: "google", error: null });
 /** The sign-in with Google stopped, or it had run out. */
 export function googleFailed(error: string | null) {
   if (useAccount.getState().kind === "google") localStorage.removeItem(ACCOUNT);
-  set({ kind: null, address: null, signer: null, busy: null, error });
+  set({ kind: null, address: null, signer: null, provenAt: null, busy: null, error });
+}
+
+/** Google itself has just said who this is, not only this browser. */
+export const googleProved = () => set({ provenAt: performance.now() });
+/** How long that is enough to show the private key. */
+export const PROOF_LASTS = 5 * 60_000;
+export const isProven = () => {
+  const { provenAt } = useAccount.getState();
+  return provenAt !== null && performance.now() - provenAt < PROOF_LASTS;
+};
+
+const AGAIN = "mampir.sign-in-again";
+/** Out of Google and straight back in. The PIN, the character and the place in town stay. */
+export async function signInAgain() {
+  if (!google.leave) throw new Error("The wallet is not ready yet. Try again in a moment.");
+  await google.leave();
+  sessionStorage.setItem(AGAIN, "yes");
+  location.reload();
 }
 
 export function chooseCharacter(character: Character) {
@@ -127,6 +149,7 @@ export function chooseCharacter(character: Character) {
 export async function makePin(pin: string) {
   const { address } = useAccount.getState();
   if (!address) return;
+  if (useAccount.getState().provenAt === null) throw new Error("Sign in with Google again first.");
   await savePin(address, pin);
   set({ pin: true });
 }
@@ -172,8 +195,14 @@ export function closePin() {
 /** Things only the Google part can do. It fills them in when it is there. */
 export const google: { reveal: (() => Promise<void>) | null; leave: (() => Promise<void>) | null } = { reveal: null, leave: null };
 
+/** Thrown when Google has to say who this is before going on. */
+export class NotProven extends Error {
+  override name = "NotProven";
+}
+
 /** Shows the private key in a window of the wallet provider, which this page cannot read. */
 export async function revealKey() {
+  if (!isProven()) throw new NotProven("Sign in with Google again first.");
   await approve("see your private key");
   if (!google.reveal) throw new Error("The wallet is not ready yet. Try again in a moment.");
   await google.reveal();
@@ -199,6 +228,10 @@ export const isBackFromGoogle = () => new URLSearchParams(globalThis.location?.s
 export function resume() {
   if (useAccount.getState().kind || useAccount.getState().busy) return;
   if (isBackFromGoogle()) return signInWithGoogle();
+  if (globalThis.sessionStorage?.getItem(AGAIN)) {
+    sessionStorage.removeItem(AGAIN);
+    return signInWithGoogle();
+  }
   const saved = readAccount();
   if (!saved) return;
   if (saved.kind === "google") return set({ kind: "google", address: saved.address, pin: hasPin(saved.address) });
