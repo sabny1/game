@@ -119,7 +119,7 @@ export function Sound() {
     const sideOf = (x: number, z: number, far: number) => (((x - camera.position.x) * right.x + (z - camera.position.z) * right.z) / Math.max(3, far)) * 0.85;
     const { ride, car, walker, controls, traffic } = live;
     const me = whereabouts();
-    const inside = mode === "counter" || mode === "fitting" || (mode === "walking" && (inHall(walker) || inDistro(walker) || indoors(walker)));
+    const inside = mode === "counter" || mode === "fitting" || (mode === "walking" && (inHall(walker) || inDistro(walker) || indoors(walker) || useWorld.getState().inside !== null));
     const muffle = away || mapOpen ? 0 : inside ? 0.22 : 1;
 
     // ---- The player's own engine ----

@@ -17,6 +17,7 @@ import {
   type Point,
   roadDistance,
 } from "./layout.ts";
+import { insideBoxes, insideFloor, insideOf, insideStorey, insideWalls } from "./interiors.ts";
 import { inMuseum, MUSEUM, MUSEUM_BOXES, museumGround } from "./museum.ts";
 import { type Obstacle, pushOut } from "./ride.ts";
 import { TUNE } from "./tuning.ts";
@@ -205,14 +206,15 @@ export function stepWalk(
 
   furniture ??= homeBoxes();
   const away = inMuseum(walker);
-  const walls = walker.storey ? upstairs().walls : street;
-  for (const list of away ? [MUSEUM_BOXES] : walker.storey ? [upstairs().boxes] : [CAFE_BOXES, DISTRO_BOXES, STATION_FURNITURE, furniture, movers]) {
+  const within = insideOf(walker);
+  const walls = within ? insideWalls(within, walker.storey) : walker.storey ? upstairs().walls : street;
+  for (const list of within ? [insideBoxes(within, walker.storey)] : away ? [MUSEUM_BOXES] : walker.storey ? [upstairs().boxes] : [CAFE_BOXES, DISTRO_BOXES, STATION_FURNITURE, furniture, movers]) {
     for (const obstacle of list) {
       if (Math.abs(obstacle.x - spot.x) > 12 || Math.abs(obstacle.z - spot.z) > 12) continue;
       spot = pushOut(spot, BODY, obstacle) ?? spot;
     }
   }
-  for (const { x, z, radius } of walker.storey ? [] : posts) {
+  for (const { x, z, radius } of walker.storey || within ? [] : posts) {
     const dx = spot.x - x;
     const dz = spot.z - z;
     const gap = Math.hypot(dx, dz);
@@ -225,7 +227,7 @@ export function stepWalk(
   // Squeezed between walls, a push away from one may lead through another.
   if (near.some((wall) => crosses(walker, spot, wall))) spot = { x: walker.x, z: walker.z };
   if (away) spot = { x: Math.max(MUSEUM.x - 25.5, spot.x), z: Math.min(MUSEUM.z + 39.5, spot.z) };
-  else spot = {
+  else if (!within) spot = {
     x: Math.max(BOUNDS.x0 + 4, Math.min(BOUNDS.x1 - 4, spot.x)),
     z: Math.max(BOUNDS.z0 + 4, Math.min(BOUNDS.z1 - 4, spot.z)),
   };
@@ -240,11 +242,11 @@ export function stepWalk(
   }
   walker.x = spot.x;
   walker.z = spot.z;
-  walker.storey = away ? 0 : storeyAt(walker);
+  walker.storey = within ? insideStorey(within, walker) : away ? 0 : storeyAt(walker);
 }
 
 /** The pavement is a little higher than the road. */
-export const groundAt = (p: Level): number => apronFloor(p, CURB_HEIGHT) ?? (inMuseum(p) ? museumGround(p) : roadDistance(p.x, p.z) > 0 ? CURB_HEIGHT + homeFloor(p) + cafeFloor(p) + distroFloor(p) + stationFloor(p) : 0);
+export const groundAt = (p: Level): number => insideFloor(p) ?? apronFloor(p, CURB_HEIGHT) ?? (inMuseum(p) ? museumGround(p) : roadDistance(p.x, p.z) > 0 ? CURB_HEIGHT + homeFloor(p) + cafeFloor(p) + distroFloor(p) + stationFloor(p) : 0);
 
 /**
  * Where a scooter stands clear of traffic: against the nearest kerb, facing the

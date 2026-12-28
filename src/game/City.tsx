@@ -1,5 +1,5 @@
+import { preloadModel, useModel } from "./model.ts";
 import { planSeats } from "./seats.ts";
-import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { use, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -31,7 +31,7 @@ const MODELS = {
   malang: "/models/malang.glb",
   places: "/models/places.glb",
 };
-for (const path of Object.values(MODELS)) useGLTF.preload(path, false, true);
+for (const path of Object.values(MODELS)) preloadModel(path);
 
 /** How far real facade geometry reaches before photographs take over, in metres. */
 const CLOSE_RANGE = isLowPower ? 26 : 42;
@@ -109,7 +109,7 @@ function ModelCopies({ path, items, shadow = false, range, tune }: {
   range: (material: string) => number;
   tune?: (material: THREE.MeshStandardMaterial) => void;
 }) {
-  const { scene } = useGLTF(path, false, true);
+  const { scene } = useModel(path);
   const parts = useMemo(() => {
     const list: Culled[] = [];
     scene.updateMatrixWorld(true);
@@ -191,7 +191,7 @@ function floodlight(material: THREE.Material) {
 
 /** One named shape from the Malang file, repeated or placed once. */
 function useMalang() {
-  const { scene } = useGLTF(MODELS.malang, false, true);
+  const { scene } = useModel(MODELS.malang);
   return useMemo(() => {
     scene.updateMatrixWorld(true);
     const find = (name: string) => {
@@ -290,7 +290,7 @@ function apronShape() {
 
 export function City() {
   const gl = useThree((state) => state.gl);
-  const facades = useGLTF(MODELS.facades, false, true);
+  const facades = useModel(MODELS.facades);
   const files = use(cityFiles());
   const { street } = files;
   const placed = useMemo(() => {

@@ -13,7 +13,7 @@ const tiles = new Map<string, THREE.Texture>();
 function tile(file: string, colour: boolean) {
   const known = tiles.get(file);
   if (known) return known;
-  const texture = loadTexture(`/textures/${file}.webp`, true, true);
+  const texture = loadTexture(`/textures/${file}.webp`, true, 512);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.anisotropy = isLowPower ? 4 : 16;
   if (colour) texture.colorSpace = THREE.SRGBColorSpace;

@@ -51,7 +51,7 @@ export function Needs() {
   useEffect(() => useShop.subscribe(({ order }, before) => void (order?.status === STATUS.Completed && before.order?.status !== STATUS.Completed && eat(feel))), []);
   useFrame(({ camera }, delta) => {
     const dt = Math.min(delta, 0.1);
-    const { mode, mapOpen, away, errand } = useWorld.getState();
+    const { mode, mapOpen, away, inside, errand } = useWorld.getState();
     if (mode === "title" || mapOpen) return;
     const { walker, controls, car, ride } = live;
     const s = last.current;
@@ -70,7 +70,7 @@ export function Needs() {
         const way = camera.getWorldDirection(ahead);
         lookAtShelves([camera.position.x, camera.position.y, camera.position.z], [way.x, way.y, way.z]);
       }
-      const next = away ? null : offerNow();
+      const next = away && inside === null ? null : offerNow();
       if (next?.text !== errand?.text) useWorld.setState({ errand: next && { id: next.id, text: next.text, does: Boolean(next.run) } });
       mindThings();
     }

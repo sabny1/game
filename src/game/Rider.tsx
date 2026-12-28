@@ -19,6 +19,7 @@ import { stepRide } from "./ride.ts";
 import { STATUS } from "../chain/kedai.ts";
 import { useShop } from "../shop/store.ts";
 import { indoors } from "./home.ts";
+import { insideOf, insideWalls } from "./interiors.ts";
 import { changeFloor, inGallery, inMuseum, museumWalls } from "./museum.ts";
 import { DISTRO } from "./distro.ts";
 import { looseHands, stepBody } from "./body.ts";
@@ -173,7 +174,8 @@ export function Rider() {
     const { trail } = parts;
 
     // ---- The keys, then the physics, in equal steps ----
-    const walls = useWorld.getState().away ? museumWalls() : walker.storey ? upstairs().walls : parts.walls;
+    const within = insideOf(walker);
+    const walls = within ? insideWalls(within, walker.storey) : useWorld.getState().away ? museumWalls() : walker.storey ? upstairs().walls : parts.walls;
     let along = 1;
     if (mode === "driving") {
       const others = [...vehicles, ownThings()[0]!, ...live.solids, ...live.barriers];
@@ -376,7 +378,7 @@ export function Rider() {
       } else if (offer?.at !== before?.at || (offer?.at === "rack" && before?.at === "rack" && offer.rack !== before.rack)) useWorld.setState({ offer });
 
       const s = shown.current;
-      const inside = indoors(walker) || inHall(walker) || inDistro(walker) || inGallery(walker) || inShowroom(walker);
+      const inside = indoors(walker) || inHall(walker) || inDistro(walker) || inGallery(walker) || inShowroom(walker) || within !== null;
       // Trails the body on springs that never swing past it.
       const floor = groundAt(walker);
       if (trail.away || Math.hypot(trail.x.at - me.x, trail.z.at - me.z) > 3 || Math.abs(trail.y.at - floor) > 1.5) {

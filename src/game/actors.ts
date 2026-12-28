@@ -1,9 +1,9 @@
 // Vehicles and street furniture share one material. Each vertex
 // carries its own colour and finish, so a whole car is a single draw call.
-import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { preloadModel, useModel } from "./model.ts";
 import { onLight } from "./light.ts";
 import { copyOf } from "./lod.ts";
 import { SHUT } from "./materials.ts";
@@ -13,12 +13,12 @@ import { toFloats } from "./shapes.ts";
 export const ACTOR_MODELS = {
   vehicles: "/models/vehicles.glb",
 };
-for (const path of Object.values(ACTOR_MODELS)) useGLTF.preload(path, false, true);
+for (const path of Object.values(ACTOR_MODELS)) preloadModel(path);
 
 const known = new WeakMap<THREE.Object3D, Record<string, THREE.BufferGeometry>>();
 /** Every mesh in a file by name, ready for instancing. Everybody gets the same ones: copy one before changing it. */
 export function useActorShapes(path: string): Record<string, THREE.BufferGeometry> {
-  const { scene } = useGLTF(path, false, true);
+  const { scene } = useModel(path);
   return useMemo(() => {
     const ready = known.get(scene);
     if (ready) return ready;

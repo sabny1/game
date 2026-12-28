@@ -1,9 +1,9 @@
 // What stands on the shelves of the shop at the petrol station, the doors of its cold cabinets,
 // and who minds the till. Everything here is seen from the middle of the station.
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { useModel } from "./model.ts";
 import { GOOD_IDS, type GoodId, LABELS, paintLabels } from "./goods.ts";
 import { hands, SLOTS } from "./hands.ts";
 import { quality } from "./pace.ts";
@@ -41,7 +41,7 @@ const shine = (name: string) => (name === "goods-metal" ? 2.3 : name === "goods-
 export type Part = { shell: boolean; shape: THREE.BufferGeometry };
 /** Every piece by name. What shines is apart from the rest, for bottles one can look into. */
 export function useGoods(): Record<string, Part[]> {
-  const { scene } = useGLTF(GOODS_MODEL, false, true);
+  const { scene } = useModel(GOODS_MODEL);
   return useMemo(() => Object.fromEntries(scene.children.map((node) => [node.name, fuse(node, (name) => name === "goods-gloss", shine, true).map(([shell, shape]) => ({ shell, shape }))])), [scene]);
 }
 const whole = (scene: THREE.Object3D, name: string) => fuse(scene.children.find((node) => node.name === name)!, () => 0, shine, true)[0]![1];
@@ -50,7 +50,7 @@ type Doors = readonly (readonly [string, THREE.BufferGeometry, THREE.Material])[
 const nothing = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export function Mart({ doors }: { doors: Doors }) {
-  const { scene } = useGLTF(GOODS_MODEL, false, true);
+  const { scene } = useModel(GOODS_MODEL);
   const staff = useCast().barista!;
   const inRoom = inStation.petrol;
   const root = useRef<THREE.Group>(null);

@@ -28,6 +28,12 @@
 - Belum di-push: mobil bisa masuk halaman bengkel, dan adegan pertama Pak Darmo tidak macet lama lagi. Rinciannya di [testing.md](testing.md). Server tidak berubah.
 - Menunggu pemilik: login Google di domain baru, coba adegan Pak Darmo di HP sungguhan.
 
+## 28 Des 2026, 15.20 WIB
+
+Selesai: isi rumah tiga jenis di balik pintu depan (`src/online/doors.ts`, `src/game/Interior.tsx`, model dari `scripts/blender/interiors.py` lalu `node scripts/build-city-assets.mjs interiors`), dan memori HP yang dipangkas karena iPhone menutup halaman. Angka dan yang belum dicek ada di `docs/testing.md` bagian terakhir. Tidak perlu deploy server.
+
+Berikutnya: tes di iPhone sungguhan, rekam ulang motor di video, video demo minimal 3 menit, dua video tegak untuk IG, banner X.
+
 ## Posisi
 Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Repo git lokal sudah ada (cabang main, remote sabny1/game), siap deploy ke Vercel lewat vercel.json. Pemilik yang push.
 

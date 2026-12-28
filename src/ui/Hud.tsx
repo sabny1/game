@@ -19,6 +19,7 @@ import { bikeOut, isHere } from "../game/fleet.ts";
 import { runErrand } from "../game/errands.ts";
 import { SignInFirst } from "./SignInFirst.tsx";
 import { PhoneButton } from "./Online.tsx";
+import { homeOf } from "../online/homes.ts";
 import { others } from "../online/town.ts";
 import { feel } from "../game/feel.ts";
 import { air } from "../game/weather.ts";
@@ -327,11 +328,24 @@ type Moving = "riding" | "driving" | "walking";
 const tuning = new URLSearchParams(globalThis.location?.search ?? "").has("tune");
 const Tuning = lazy(() => import("./Tuning.tsx"));
 
+/** Whose house this is, in place of the green sign. */
+function HouseSign({ house }: { house: number }) {
+  return (
+    <div className="sign museum" role="status">
+      <p>
+        <strong>{homeOf(house)?.title}</strong>
+        <span>Your house</span>
+      </p>
+    </div>
+  );
+}
+
 export function Hud({ mode }: { mode: Moving }) {
   const onFoot = mode === "walking";
   const driving = mode === "driving";
   const mapOpen = useWorld((s) => s.mapOpen);
   const away = useWorld((s) => s.away);
+  const inside = useWorld((s) => s.inside);
   const canPark = useWorld((s) => s.canPark);
   const offer = useWorld((s) => s.offer);
   const rack = useToko((s) => (offer?.at === "rack" ? s.products[offer.rack]?.name : undefined));
@@ -365,10 +379,10 @@ export function Hud({ mode }: { mode: Moving }) {
     );
   return (
     <div className="hud" hidden={mapOpen}>
-      {away ? <MuseumPanel /> : <Guidance />}
+      {inside !== null ? <HouseSign house={inside} /> : away ? <MuseumPanel /> : <Guidance />}
       <Wallet />
       <SignInFirst />
-      {away ? null : offer && onFoot ? (
+      {away && inside === null ? null : offer && onFoot ? (
         <button type="button" className="park" onClick={() => goFitting(offer)}>
           {offer.at === "rack" ? `Take ${rack ?? "one"} off the rail` : offer.at === "mirror" ? "Look in the mirror" : packed ? "Pay here" : "Till and parcels"}
           {!isLowPower && <kbd>E</kbd>}
@@ -433,7 +447,7 @@ export function Hud({ mode }: { mode: Moving }) {
           Settings{!isLowPower && <kbd>O</kbd>}
         </button>
       </div>
-      {!away && <Meters />}
+      {(!away || inside !== null) && <Meters />}
       {driving && <Speed />}
       <MuteKey />
       {settings && <Settings />}

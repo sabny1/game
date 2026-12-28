@@ -112,16 +112,60 @@ export function sendFirst(mesh: THREE.InstancedMesh) {
   }
 }
 
+/** Where the numbers of an attribute lie, whether it shares its list with others or not, and what one of them is worth. */
+function rawOf(from: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) {
+  const mixed = from instanceof THREE.InterleavedBufferAttribute;
+  const array = mixed ? from.data.array : from.array;
+  const worth = !from.normalized ? 1 : array instanceof Int8Array ? 1 / 127 : array instanceof Uint8Array ? 1 / 255 : array instanceof Int16Array ? 1 / 32767 : array instanceof Uint16Array ? 1 / 65535 : 0;
+  // Anything else is left to three itself.
+  return worth ? { array, worth, stride: mixed ? from.data.stride : from.itemSize, offset: mixed ? from.offset : 0 } : null;
+}
+
+/**
+ * A shape in its place, small enough for a phone: floats for the corners only. Directions and
+ * paints take a byte for each number, which the graphics card turns back into the same values.
+ */
+export function compact(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4): THREE.BufferGeometry {
+  const small = new THREE.BufferGeometry().setIndex(geometry.index);
+  small.setAttribute("position", toFloats(geometry, ["position"]).applyMatrix4(matrix).getAttribute("position"));
+  const [normal, colour, shut] = ["normal", "color", "_shut"].map((name) => geometry.getAttribute(name));
+  const turn = new THREE.Matrix3().getNormalMatrix(matrix);
+  const { count } = normal!;
+  const [ways, paints, shade] = [new Int8Array(count * 4), new Uint8Array(count * 4), new Uint8Array(count * 4)];
+  const way = new THREE.Vector3();
+  const raw = rawOf(normal!);
+  for (let i = 0; i < count; i++) {
+    if (raw) way.fromArray(raw.array as unknown as number[], i * raw.stride + raw.offset);
+    else way.fromBufferAttribute(normal!, i);
+    way.applyNormalMatrix(turn);
+    ways[i * 4] = Math.round(way.x * 127);
+    ways[i * 4 + 1] = Math.round(way.y * 127);
+    ways[i * 4 + 2] = Math.round(way.z * 127);
+  }
+  const bytes = (from: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, to: Uint8Array) => {
+    const raw = rawOf(from);
+    for (let i = 0; i < count; i++) for (let c = 0; c < from.itemSize; c++) to[i * 4 + c] = Math.round((raw ? raw.array[i * raw.stride + raw.offset + c]! * raw.worth : from.getComponent(i, c)) * 255);
+  };
+  bytes(colour!, paints);
+  bytes(shut!, shade);
+  small.setAttribute("normal", new THREE.BufferAttribute(ways, 4, true));
+  small.setAttribute("color", new THREE.BufferAttribute(paints, 4, true));
+  small.setAttribute("shut", new THREE.BufferAttribute(shade, 4, true));
+  return small;
+}
+
 /** Compressed models store small integers. Merging and transforming need floats. */
 export function toFloats(geometry: THREE.BufferGeometry, keep: string[]): THREE.BufferGeometry {
   const plain = new THREE.BufferGeometry();
   plain.setIndex(geometry.index);
   for (const name of keep) {
     const from = geometry.getAttribute(name);
-    const values = new Float32Array(from.count * from.itemSize);
-    for (let i = 0; i < from.count; i++) {
-      for (let c = 0; c < from.itemSize; c++) values[i * from.itemSize + c] = from.getComponent(i, c);
-    }
+    const { count, itemSize } = from;
+    const values = new Float32Array(count * itemSize);
+    const raw = rawOf(from);
+    // Read straight from the list: asking three for every number takes a phone seconds.
+    if (raw) for (let i = 0, at = raw.offset; i < count; i++, at += raw.stride) for (let c = 0; c < itemSize; c++) values[i * itemSize + c] = from.normalized ? Math.max(-1, raw.array[at + c]! * raw.worth) : raw.array[at + c]!;
+    else for (let i = 0; i < count; i++) for (let c = 0; c < itemSize; c++) values[i * itemSize + c] = from.getComponent(i, c);
     plain.setAttribute(name, new THREE.BufferAttribute(values, from.itemSize));
   }
   return plain;

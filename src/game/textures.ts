@@ -8,11 +8,11 @@ const loaders = [false, true].map((flip) => {
   return loader;
 });
 /** Half as wide and high takes a quarter of the memory, and on a phone nobody can tell. */
-async function halved(image: ImageBitmap): Promise<ImageBitmap> {
-  if (image.width <= 512) return image;
+export async function shrunk<T extends ImageBitmap | HTMLImageElement>(image: T, most: number): Promise<T | ImageBitmap> {
+  if (image.width <= most) return image;
   try {
-    const small = await createImageBitmap(image, { resizeWidth: image.width / 2, resizeHeight: image.height / 2, resizeQuality: "medium", premultiplyAlpha: "none", colorSpaceConversion: "none" });
-    image.close();
+    const small = await createImageBitmap(image, { resizeWidth: most, resizeHeight: Math.round((image.height * most) / image.width), resizeQuality: "medium", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    if ("close" in image) image.close();
     return small;
   } catch {
     // Older browsers cannot resize; then it stays as it is.
@@ -21,13 +21,15 @@ async function halved(image: ImageBitmap): Promise<ImageBitmap> {
 }
 /**
  * A picture from a file, unpacked away from the page. The usual loader does that while drawing.
- * With `scan` it is a surface seen again and again, which phones get at half the size.
+ * With `most` phones get it no wider than that, in dots. A page that takes too much memory is
+ * shut by the iPhone without a word, so there the picture also goes once the graphics card has it.
  */
-export function loadTexture(url: string, flip = true, scan = false): THREE.Texture {
+export function loadTexture(url: string, flip = true, most = Infinity): THREE.Texture {
   const texture = new THREE.Texture();
   texture.flipY = false;
   loaders[Number(flip)]!.load(url, (image) => {
-    void (scan && isLowPower ? halved(image) : Promise.resolve(image)).then((ready) => {
+    void (isLowPower ? shrunk(image, most) : Promise.resolve(image)).then((ready) => {
+      if (isLowPower) texture.onUpdate = () => ready.close();
       texture.image = ready;
       texture.needsUpdate = true;
     });
@@ -37,16 +39,22 @@ export function loadTexture(url: string, flip = true, scan = false): THREE.Textu
 
 export const SIGN_FONT = '"Overpass Variable", "Arial Narrow", sans-serif';
 
+/** With `once` it is never painted again: phones get it half as wide, and let go of the canvas. */
 function draw(
   width: number,
   height: number,
   paint: (ctx: CanvasRenderingContext2D) => void,
+  once = false,
 ): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  paint(canvas.getContext("2d")!);
+  const size = once && isLowPower ? 0.5 : 1;
+  canvas.width = width * size;
+  canvas.height = height * size;
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(size, size);
+  paint(ctx);
   const texture = new THREE.CanvasTexture(canvas);
+  if (size < 1) texture.onUpdate = () => (canvas.width = canvas.height = 0);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
@@ -204,7 +212,7 @@ export function signAtlas() {
       [...text].forEach((letter, k) => ctx.fillText(letter, x + w / 2, y + h / 2 + (k - (text.length - 1) / 2) * step + 2));
       fade(ctx, x, y, w, h, i + 70);
     });
-  });
+  }, true);
 }
 
 export const PLATE_COLUMNS = 4;
@@ -224,7 +232,7 @@ export function streetNames(names: readonly string[]) {
       ctx.font = `800 ${name.length > 18 ? 42 : 54}px ${SIGN_FONT}`;
       ctx.fillText(name.toUpperCase(), x + w / 2, y + h / 2 + 4, w - 46);
     });
-  });
+  }, true);
 }
 
 /** Painted curb stones with chipped paint, repeating every two metres. */

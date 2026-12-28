@@ -1,9 +1,9 @@
 // The clothes shop. Its racks hold what the contract has in stock, in the contract's colours.
-import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { useModel } from "./model.ts";
 import { formatUsdc } from "../chain/money.ts";
 import { KIND, type Product } from "../chain/toko.ts";
 import { type Print, printOf } from "../shop/prints.ts";
@@ -289,7 +289,7 @@ function clearCounter(root: THREE.Object3D) {
 }
 
 function Room() {
-  const { scene: model } = useGLTF(MODEL, false, true);
+  const { scene: model } = useModel(MODEL);
   const { gl, camera, scene } = useThree();
   const whole = useRef<THREE.Group>(null);
   const contents = useRef<THREE.Group>(null);

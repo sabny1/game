@@ -51,12 +51,12 @@ export function useKeyboard() {
       if (controls.run && !taps.held) ends = window.setTimeout(apply, LINGER + 20 - (performance.now() - taps.at));
     };
     const down = (event: KeyboardEvent) => {
-      const { mode, canPark, offer, errand, mapOpen, away, card, travelling, filming } = useWorld.getState();
+      const { mode, canPark, offer, errand, mapOpen, away, inside, card, travelling, filming } = useWorld.getState();
       const moving = mode === "riding" || mode === "driving" || mode === "walking";
       // Halfway into a car there is nothing to press but the way one wants to go.
       if (live.board && !KEYS[event.code]) return;
       if (!moving || mapOpen || travelling || filming || useOpen.getState().office || useOpen.getState().garage || useSale.getState().id !== null || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (away && event.code === "KeyE") return event.repeat ? undefined : tryExhibit();
+      if (away && inside === null && event.code === "KeyE") return event.repeat ? undefined : tryExhibit();
       if (card && event.code === "Escape") return tryExhibit();
       if (event.code === "KeyE" && offer && !event.repeat) return goFitting(offer);
       if (event.code === "KeyE" && canPark && !event.repeat) return goToCounter();

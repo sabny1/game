@@ -3,6 +3,7 @@
 import { fromSite, SITE } from "../workshop/place.ts";
 import { fromCafe } from "./cafe.ts";
 import { fromHome, HOME } from "./home.ts";
+import { insideSeats } from "./interiors.ts";
 import type { Stand, Thing } from "./kayutangan.ts";
 import type { Point } from "./layout.ts";
 import type { Spot } from "./spots.ts";
@@ -80,7 +81,7 @@ export function planSeats(spots: readonly Pick<Spot, "kind" | "x" | "z" | "facin
       return inRoom(rows, (a, b) => ({ x: x + c * a + s * b, z: z - s * a + c * b }), facing);
     }),
   );
-  return [...benches, ...street, ...inRoom(CAFE, fromCafe, 0), ...inRoom(DOWNSTAIRS, fromHome, HOME.facing), ...inRoom(UPSTAIRS, fromHome, HOME.facing, 1), ...inRoom(WORKSHOP, fromSite, SITE.facing)];
+  return [...benches, ...street, ...inRoom(CAFE, fromCafe, 0), ...inRoom(DOWNSTAIRS, fromHome, HOME.facing), ...inRoom(UPSTAIRS, fromHome, HOME.facing, 1), ...inRoom(WORKSHOP, fromSite, SITE.facing), ...insideSeats()];
 }
 
 /** Metres from the middle of a seat within which one can sit down. */

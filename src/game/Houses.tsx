@@ -1,15 +1,16 @@
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
+import { useModel } from "./model.ts";
 import { GLASS_GLSL, wearGlass } from "./glass.ts";
 import { CURB_HEIGHT } from "./layout.ts";
 import { onLight } from "./light.ts";
 import { copyOf, HOUSE_ERRORS, lightness, screen } from "./lod.ts";
 import type { createSurfaces } from "./materials.ts";
 import { quality } from "./pace.ts";
-import { toFloats } from "./shapes.ts";
+import { compact } from "./shapes.ts";
 import { loadTexture } from "./textures.ts";
+import { isLowPower } from "./world.ts";
 
 export type Surfaces = ReturnType<typeof createSurfaces>;
 
@@ -67,12 +68,21 @@ function shineMaterial() {
   return material;
 }
 
+interface Piece { mesh: THREE.Mesh; box: THREE.Box3; copies: THREE.BufferGeometry[] }
+const built = new WeakMap<THREE.Object3D, Piece[]>();
+/** A phone has no room for the same corners twice: the graphics card keeps them, the page does not. */
+function forget(this: THREE.BufferAttribute) {
+  (this as { array: unknown }).array = new (this.array.constructor as Uint8ArrayConstructor)(0);
+}
+
 /** Houses built one by one: around the Tugu, along Kayutangan and in the kampung behind it. */
 export function Houses({ path, surfaces, reach = Infinity }: { path: string; surfaces: Surfaces; reach?: number }) {
-  const { scene } = useGLTF(path, false, true);
+  const { scene } = useModel(path);
   const parts = useMemo(() => {
+    const known = built.get(scene);
+    if (known) return known;
     const materials: Record<string, THREE.Material> = { wall: surfaces.plasterTinted, small: surfaces.plasterTinted, fresh: surfaces.plasterFresh, "small-fresh": surfaces.plasterFresh, roof: surfaces.tiles, shine: shineMaterial() };
-    const all = new Map<string, { mesh: THREE.Mesh; box: THREE.Box3; copies: THREE.BufferGeometry[] }>();
+    const all = new Map<string, Piece>();
     scene.updateMatrixWorld(true);
     const found: { mesh: THREE.Mesh; of: string; lod: number }[] = [];
     scene.traverse((object) => {
@@ -91,10 +101,12 @@ export function Houses({ path, surfaces, reach = Infinity }: { path: string; sur
         continue;
       }
       const name = (mesh.material as THREE.Material).name;
-      const geometry = toFloats(mesh.geometry, ["position", "normal", "color", "_shut"]).applyMatrix4(mesh.matrixWorld);
-      geometry.setAttribute("shut", geometry.getAttribute("_shut")).deleteAttribute("_shut");
+      const geometry = compact(mesh.geometry, mesh.matrixWorld);
+      // Nobody asks the file for its corners again.
+      for (const key of Object.keys(mesh.geometry.attributes)) mesh.geometry.deleteAttribute(key);
       geometry.computeBoundingBox();
       geometry.computeBoundingSphere();
+      if (isLowPower) for (const corners of Object.values(geometry.attributes)) (corners as THREE.BufferAttribute).onUpload(forget);
       const placed = new THREE.Mesh(geometry, materials[name]);
       placed.name = name;
       placed.position.y = CURB_HEIGHT;
@@ -102,7 +114,9 @@ export function Houses({ path, surfaces, reach = Infinity }: { path: string; sur
       placed.receiveShadow = true;
       all.set(of, { mesh: placed, box: geometry.boundingBox!, copies: [geometry] });
     }
-    return [...all.values()];
+    const parts = [...all.values()];
+    built.set(scene, parts);
+    return parts;
   }, [scene, surfaces]);
   useFrame(({ camera }) => {
     for (const { mesh, box, copies } of parts) {
@@ -136,7 +150,7 @@ export function Pictures({ spots, sheet }: { spots: number[][]; sheet: string })
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-    const map = loadTexture(sheet);
+    const map = loadTexture(sheet, true, 1024);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
     const material = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: 0.75, emissive: "#ffffff", emissiveMap: map });

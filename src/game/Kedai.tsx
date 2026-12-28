@@ -1,8 +1,8 @@
 // Kedai Mampir, the one shop in town that really takes orders.
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { preloadModel, useModel } from "./model.ts";
 import { formatUsdc } from "../chain/money.ts";
 import { STATUS } from "../chain/kedai.ts";
 import { useShop } from "../shop/store.ts";
@@ -20,7 +20,7 @@ import { ShapeSet } from "./shapes.ts";
 import { liveTexture, SIGN_FONT } from "./textures.ts";
 
 const MODEL = "/models/cafe.glb";
-useGLTF.preload(MODEL, false, true);
+preloadModel(MODEL);
 
 /** Long streaks along one direction read as wood grain. */
 export const wood = (colour: string, metres: number) =>
@@ -217,7 +217,7 @@ const TILL = -3.4;
 const MACHINE = -1.2;
 
 export function Kedai() {
-  const { scene } = useGLTF(MODEL, false, true);
+  const { scene } = useModel(MODEL);
   const staff = useCast().barista!;
   const plants = usePlants();
   const guests = useGuests();

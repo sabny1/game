@@ -313,6 +313,19 @@ async function shadeKit(document) {
 
 /** Landmarks, palms and facades from scripts/blender/malang.py, and the buildings you can enter: home.py, cafe.py and distro.py. */
 const ROOMS = /home|cafe|distro/;
+/** What is behind the front doors of the houses for sale, from interiors.py. */
+async function buildInteriors() {
+  for (const name of ["house-small", "house-family", "house-tall"]) {
+    const document = await io.read(`${ACTORS}/interiors/${name}.glb`);
+    await document.transform(dedup(), weld());
+    for (const mesh of document.getRoot().listMeshes()) {
+      for (const primitive of mesh.listPrimitives()) simplifyPrimitive(primitive, { simplifier: MeshoptSimplifier, ratio: 0.5, error: 0.0004 });
+    }
+    await document.transform(prune({ keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: "medium" }));
+    await io.write(`${MODELS}/${name}.glb`, document);
+    console.log(size(`${MODELS}/${name}.glb`));
+  }
+}
 async function buildLandmarks() {
   for (const [source, output] of [["landmarks", "malang"], ["facades", "facades"], ["home", "home"], ["cafe", "cafe"], ["distro", "distro"]]) {
     const document = await io.read(`${ACTORS}/${ROOMS.test(source) ? source : "malang"}/${source}.glb`);
@@ -463,6 +476,7 @@ async function buildMuseum() {
 const jobs = {
   museum: buildMuseum,
   malang: buildLandmarks,
+  interiors: buildInteriors,
   places: () => buildPlaces(["ring", "row", "avenue"], "places"),
   // From scripts/blender/workshop.py, for the missions.
   workshop: () => buildNamed("workshop/workshop.glb", "workshop.glb", { ratio: 0.45, error: 0.0004 }),

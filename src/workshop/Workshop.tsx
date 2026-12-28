@@ -1,9 +1,9 @@
 // The workshop of the missions, on Jalan Kawi. Its model and plan come from scripts/blender/workshop.py;
 // state.ts says how it stands. Nothing of it is loaded until somebody comes near.
-import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useModel } from "../game/model.ts";
 import { leafMaterial, useBushes } from "../game/foliage.ts";
 import { CURB_HEIGHT } from "../game/layout.ts";
 import { onLight } from "../game/light.ts";
@@ -41,7 +41,7 @@ const inRoom = createRooms(frame, lamp, "p.x < -5.5 || p.x > 5.5 || p.z < -9.0 |
 ]);
 
 function useBuilding() {
-  const { scene } = useGLTF(MODEL, false, true);
+  const { scene } = useModel(MODEL);
   return useMemo(() => {
     const materials = new Map<string, THREE.Material>();
     const materialOf = (kind: Kind, rolls: boolean) => {

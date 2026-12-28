@@ -1,8 +1,8 @@
 // Leaves, bark and the shapes that wear them: every bush and tree in town. They are grown in
 // Blender (scripts/blender/twigs.py, foliage.py and trees.py) and packed by scripts/build-trees.sh.
-import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
+import { preloadModel, useModel } from "./model.ts";
 import { onLight } from "./light.ts";
 import { veiled } from "./veil.ts";
 import { toFloats } from "./shapes.ts";
@@ -11,7 +11,7 @@ import type { TreeKind } from "./trees.ts";
 
 const BUSHES = "/models/foliage.glb";
 const TREES = "/models/trees.glb";
-for (const path of [BUSHES, TREES]) useGLTF.preload(path, false, true);
+for (const path of [BUSHES, TREES]) preloadModel(path);
 
 
 function shapesOf(scene: THREE.Object3D) {
@@ -36,17 +36,17 @@ function shapesOf(scene: THREE.Object3D) {
 
 /** Bushes by name; "-low" is the same bush from further away. */
 export function useBushes() {
-  const { scene } = useGLTF(BUSHES, false, true);
+  const { scene } = useModel(BUSHES);
   return useMemo(() => shapesOf(scene), [scene]);
 }
 /** Trees by name, each in two parts: "-wood" and "-leaves". */
 export function useTrees() {
-  const { scene } = useGLTF(TREES, false, true);
+  const { scene } = useModel(TREES);
   return useMemo(() => shapesOf(scene), [scene]);
 }
 
 function picture(name: string, colour: boolean, repeat = false) {
-  const map = loadTexture(`/textures/${name}.webp`, false, true);
+  const map = loadTexture(`/textures/${name}.webp`, false, 512);
   if (colour) map.colorSpace = THREE.SRGBColorSpace;
   if (repeat) map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.anisotropy = 4;

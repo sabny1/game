@@ -7,7 +7,9 @@ import type { Obstacle } from "../game/ride.ts";
 import { place } from "../game/walk.ts";
 import { arrive, letGo, live, useWorld, whereabouts } from "../game/world.ts";
 import { type Home, HOMES, VILLA } from "./homes.ts";
+import { doorOf } from "./doors.ts";
 import { usePurse } from "./purse.ts";
+import { tell } from "./town.ts";
 
 /** Whether this player holds the deed. Null: nobody does. */
 export function holdsKey(house: number): boolean | null {
@@ -67,6 +69,7 @@ function pass(home: Home, within: boolean) {
   letGo();
   useWorld.setState({ travelling: true, canPark: false, canMount: false });
   setTimeout(() => {
+    if (!within) tell("Walk up to your house. The front door opens with your deed too", 6);
     place(live.walker, { ...(within ? home : behind(home, OUT + IN)), heading: home.heading + (within ? Math.PI : 0) });
     arrive();
   }, CURTAIN);
@@ -76,7 +79,7 @@ export function atGateOf(): { id: string; text: string; run?: () => unknown } | 
   const door = toHome(walker);
   if (Math.abs(door.x - 6.4) < 6.5 && door.z > GATE_Z && door.z < GATE_Z + 2.2 && holdsKey(VILLA) === false) return { id: "private", text: "This house is private" };
   const at = gateAt(walker);
-  if (!at) return null;
+  if (!at) return doorOf(walker);
   if (at.within) return { id: "gate", text: "Open the gate", run: () => pass(at.home, true) };
   const mine = holdsKey(at.home.id);
   if (mine === null) return null;

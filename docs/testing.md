@@ -285,3 +285,21 @@ FPS naik turun antar putaran sekitar 5, karena laptop juga dipakai hal lain. Kot
 **Kunci rumah (28 Des, 14.30 WIB).** Gerbang rumah nomor 5 dicoba di game dengan data kepemilikan tiruan: orang lain melihat "This house is private" dan tetap di luar walau lari dan lompat, pemilik masuk dengan E. Belum dicoba dengan NFT asli di wallet.
 
 Yang bocor: 75 dari 76 halaman bisa dimasuki dengan berjalan 16 sampai 47 meter memutar lewat samping rumah. Celahnya ditutup tembok pendek (`yardSides` di `src/game/photo-houses.ts`). Sesudahnya tidak ada jalan masuk ke 76 halaman itu. Tes tetap: `tests/house-key.test.ts`.
+
+## iPhone tertutup sendiri dan isi rumah (28 Des 2026, 15.15 WIB)
+
+**Laporan.** iPhone teman pemilik: berat saat pembukaan, lalu Safari menutup `/play` ("Terjadi masalah berulang kali"). Safari tidak memberi alasan. Yang diduga adalah memori, karena angkanya memang besar. Diukur di Edge 844x390 dengan identitas iPhone, bukan di iPhone sungguhan:
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| Puncak data di halaman | 870 MB | 568 MB |
+| Puncak di kartu grafis | 423 MB | 256 MB |
+| Sampai layar awal | 28 detik | 10,5 detik |
+
+- Rumah (`compact` di `src/game/shapes.ts`): arah dan warna satu byte per angka, 24 byte per titik, tadinya 44.
+- File mentah model dilepas sesudah dibaca (`src/game/model.ts`). Pakai `useModel`, jangan `useGLTF` langsung.
+- Di HP, gambar permukaan dan baju paling lebar 512, papan nama 1024, dan salinannya dilepas sesudah masuk kartu grafis.
+- Kalau HP mencabut kartu grafis, game terbuka lagi sendiri di tempat terakhir, paling banyak sekali per menit. Dicoba dengan `forceContextLoss`.
+- **Belum dicek: iPhone sungguhan, dan masuk dengan Google di sana.**
+
+**Isi rumah.** Tiga jenis: `small`, `family`, `tall` (dua lantai), dipilih dari ukuran rumah (`kindOf` di `src/game/interiors.ts`). Dicoba di game untuk rumah 5, 1, dan 12, desktop dan 844x390, dengan kepemilikan tiruan: orang lain tetap di luar, pemilik masuk dengan E, keluar di tempat semula. Pintu terbuka dalam 0,7 sampai 1,3 detik karena isinya disiapkan saat pemilik sudah dekat. Kuncinya diperiksa di browser, dan belum dicoba dengan NFT asli. Tes tetap: `tests/interiors.test.ts`, `tests/compact.test.ts`. Seluruh tes: 489 lolos.

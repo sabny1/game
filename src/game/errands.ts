@@ -11,6 +11,7 @@ import { consume, fillerOf, hands, hangNozzle, HOSE, HUNG, nearestHung, type Noz
 import { indoors, onDrive } from "./home.ts";
 import { fromStation, martAt, nearestStation, STATION_NAMES, stationNear, STATIONS, toStation } from "./stations.ts";
 import { atGateOf } from "../online/gates.ts";
+import { insideOffer } from "../online/doors.ts";
 import { atBase } from "./bases.ts";
 import { mine, takeOut } from "./fleet.ts";
 import { atSale } from "../showroom/sale.ts";
@@ -102,6 +103,7 @@ export function offerNow(): Offered | null {
   if (live.film || live.board || hands.act) return null;
   if (mode === "riding" || mode === "driving") return onWheels();
   if (mode !== "walking") return null;
+  if (useWorld.getState().inside !== null) return insideOffer(goToBed);
   const { walker, sat } = live;
   const { held } = hands;
   if (held && !sat) {

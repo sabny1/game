@@ -49,8 +49,8 @@ export function Loading({ progress, touch = false, ready = false, children }: { 
   return (
     <section className="loading-screen" aria-label="Loading Ngalamverse" data-card={children ? true : undefined}>
       {SLIDES.map(({ image, focus }, index) =>
-        // The first two at once; the rest one turn ahead, so the game's own files go first.
-        index <= Math.max(1, turn + 1) ? (
+        // This one, the one before it that fades, and the next. Each takes 8 MB once unpacked, which a phone needs for the game.
+        (index - at + 1 + SLIDES.length) % SLIDES.length < 3 && (turn > 0 || index < 2) ? (
           <img key={image} src={image} alt="" data-on={index === at || undefined} data-way={index % 2 ? "in" : "out"} style={{ objectPosition: focus }} fetchPriority={index ? "low" : "high"} />
         ) : null,
       )}

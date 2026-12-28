@@ -9,6 +9,7 @@ import { hourNow } from "./clock.ts";
 import { indoors, onDrive } from "./home.ts";
 import { beam, day, setLight, setWet, sky as air, weather } from "./light.ts";
 import { NORTH } from "./layout.ts";
+import { insideOf } from "./interiors.ts";
 import { inGallery, inMuseum } from "./museum.ts";
 import { air as now } from "./weather.ts";
 import { isLowPower, live } from "./world.ts";
@@ -237,7 +238,7 @@ export function Sky() {
   useFrame((_, delta) => {
     // Eyes get used to the shade of a room, and to the street again.
     // Next to floodlights the night around them looks darker.
-    const inside = inMuseum(camera.position) && !inGallery(camera.position) ? 1 - 0.42 * day.lampsOn.value : inHall(camera.position) || inDistro(camera.position) || inGallery(camera.position) ? 1.35 : !indoors(camera.position) ? 1 : onDrive(camera.position) ? 1.3 : 1.75;
+    const inside = inMuseum(camera.position) && !inGallery(camera.position) ? 1 - 0.42 * day.lampsOn.value : inHall(camera.position) || inDistro(camera.position) || inGallery(camera.position) ? 1.35 : insideOf(camera.position) ? 1.75 : !indoors(camera.position) ? 1 : onDrive(camera.position) ? 1.3 : 1.75;
     eyes.current += (inside - eyes.current) * Math.min(1, delta * 1.8);
     gl.toneMappingExposure = beam.exposure * eyes.current * (1 + now.flash * 1.1);
     const light = sun.current;

@@ -102,6 +102,8 @@ interface WorldState {
   mouseHeld: boolean;
   /** At the museum, which lies outside the town. The town is not drawn meanwhile. */
   away: boolean;
+  /** Behind the front door of this house, which also counts as away: interiors.ts. */
+  inside: number | null;
   /** Behind the curtain, on the way there or back. */
   travelling: boolean;
   /** A short scene runs: see film.ts. */
@@ -156,6 +158,7 @@ export const useWorld = create<WorldState>((set) => ({
   settingsOpen: false,
   mouseHeld: false,
   away: false,
+  inside: null,
   travelling: false,
   filming: false,
   exhibit: null,
@@ -304,7 +307,7 @@ function comeBack({ walker, car, ride }: Left) {
 }
 
 /** Writes down where everything stands, for `comeBack`. Not in the middle of a scene, a race or a jump. */
-function rememberSpot() {
+export function rememberSpot() {
   const { mode, away, travelling } = useWorld.getState();
   const { walker, car, ride } = live;
   const { address } = useAccount.getState();

@@ -1,10 +1,10 @@
 // Draws the petrol stations and charging points of stations.ts: the models of
 // scripts/blender/station.py, their names and prices, nozzles on their hoses, and the shop.
 // Only the nearest one of each kind has all its detail.
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useModel } from "./model.ts";
 import { createActorMaterial, useActorShapes } from "./actors.ts";
 import { PRICE, rupiah, stock, tankOf } from "./fuel.ts";
 import { hands } from "./hands.ts";
@@ -144,7 +144,7 @@ export const FUEL_COLOURS: Record<string, string> = { green: "#1f8a45", red: "#c
 export const rubber = () => new THREE.MeshStandardMaterial({ color: "#141516", roughness: 0.62 });
 
 function useNear(kind: Kind) {
-  const { scene } = useGLTF(NEAR_MODEL, false, true);
+  const { scene } = useModel(NEAR_MODEL);
   const shapes = useActorShapes(STATION_MODEL);
   return useMemo(() => {
     const inRoom = inStation[kind];

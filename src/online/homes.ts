@@ -21,6 +21,8 @@ export interface Home {
   heading: number;
   /** Where the owner's plate hangs, and which way it looks. */
   plate: Point & { facing: number };
+  /** The front of the house itself, from corner to corner. */
+  front?: readonly [Point, Point];
 }
 
 /** What a square metre is worth, compared with the boulevard. */
@@ -91,7 +93,7 @@ function fromPhoto(area: Area, id: number, [name, floors = 1]: Listed, number: n
   const [land, built] = [Math.round(wide * (deep + fence + 2)), Math.round(wide * deep * floors)];
   // Beside the gate, on the pillar that is further from the end of the fence.
   const beside = gate ? (gate[0] > 1 - gate[1] ? gate[0] - 0.9 / wide : gate[1] + 0.9 / wide) : 0.2;
-  return { id, title: `${AREAS[area].name} ${number}`, area, land, built, floors, price: worth(area, land, built), ...stand, plate: { ...spot(beside, fence + 0.16), facing: heading } };
+  return { id, title: `${AREAS[area].name} ${number}`, area, land, built, floors, price: worth(area, land, built), ...stand, plate: { ...spot(beside, fence + 0.16), facing: heading }, front: [spot(0, 0), spot(1, 0)] };
 }
 
 export const HOMES: readonly Home[] = [

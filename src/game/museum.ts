@@ -22,7 +22,7 @@ const LEVEL = 4;
 const FLOOR = 0.12;
 
 const toWorld = (x: number, z: number): Point => ({ x: MUSEUM.x + x, z: MUSEUM.z + z });
-export const inMuseum = (p: Point) => p.x > 2000;
+export const inMuseum = (p: Point) => p.x > 2000 && p.x < 3300;
 /** 0 is the ground floor. The yard counts as ground floor too. */
 export const floorOf = (p: Point) => Math.max(0, Math.min(2, Math.round((p.x - MUSEUM.x) / APART)));
 export const inGallery = (p: Point) => inMuseum(p) && p.z < MUSEUM.z;

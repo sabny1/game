@@ -34,7 +34,10 @@ const v3 = (x: number, y: number, z: number) => `vec3(${[x, y, z].map((n) => n.t
  * the windows, the lamps, and what the walls throw back.
  * `outside` is GLSL giving the share of sky where `p` is not in any room, or -1 inside.
  */
+let sorts = 0;
 export function createRooms(frame: Frame, lamp: { value: number }, outside: string, rooms: readonly Room[]) {
+  // Each has a program of its own: the walls and lamps are written into it.
+  const sort = ++sorts;
   const ROOMS = /* glsl */ `
     uniform float lamp;
     float through(vec3 p, vec3 n, vec3 at, float size) {
@@ -92,7 +95,7 @@ export function createRooms(frame: Frame, lamp: { value: number }, outside: stri
           #include <lights_fragment_end>`,
         );
     };
-    material.customProgramCacheKey = () => `room ${outside.length} ${rooms.length} ${key}`;
+    material.customProgramCacheKey = () => `room ${sort} ${key}`;
     return material;
   };
 }

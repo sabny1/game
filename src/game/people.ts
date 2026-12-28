@@ -1,7 +1,7 @@
 // The townspeople: textured models that walk without a skeleton. The shader swings
 // their limbs, by the weights that scripts/blender/students.py stored per vertex.
+import { preloadModel, useModel } from "./model.ts";
 import { veiled } from "./veil.ts";
-import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
 import { BONES, HANDS } from "./body.ts";
@@ -13,9 +13,9 @@ const CAST = "/models/cast.glb";
 const PLAYERS = { man: "/models/player-man.glb", woman: "/models/player-woman.glb" };
 const WARDROBE = "/models/wardrobe.glb";
 const TOWN = "/models/townsfolk.glb";
-useGLTF.preload(CAST, false, true);
+preloadModel(CAST);
 /** The clothes for sale can be on their way while the shop is still down the street. */
-export const preloadWardrobe = () => useGLTF.preload(WARDROBE, false, true);
+export const preloadWardrobe = () => preloadModel(WARDROBE);
 
 export interface Figure {
   near: THREE.BufferGeometry;
@@ -39,7 +39,7 @@ export const useClothes = () => useFigures(WARDROBE);
 const known = new WeakMap<THREE.Object3D, Record<string, Figure>>();
 /** Many places show the same people. Each file is read once, and everybody gets the same shapes: copy one before changing it. */
 function useFigures(file: string): Record<string, Figure> {
-  const { scene } = useGLTF(file, false, true);
+  const { scene } = useModel(file);
   return useMemo(() => {
     const ready = known.get(scene);
     if (ready) return ready;

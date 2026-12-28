@@ -2,7 +2,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { useGLTF } from "@react-three/drei";
+import { preloadModel } from "./model.ts";
 import { createActorMaterial, useActorShapes } from "./actors.ts";
 import { leafMaterial, useBushes } from "./foliage.ts";
 import type { Planted } from "./gardens.ts";
@@ -15,7 +15,7 @@ import { createFigureMaterial, useTownsfolk } from "./people.ts";
 import { SIGN_FONT, signCanvas } from "./textures.ts";
 
 const MODELS = ["/models/kayutangan.glb", "/models/gardens.glb"] as const;
-for (const path of MODELS) useGLTF.preload(path, false, true);
+for (const path of MODELS) preloadModel(path);
 
 /** Metres to which each thing is drawn in full, and to which it is drawn at all. */
 const REACH: Partial<Record<Thing, [number, number]>> = {

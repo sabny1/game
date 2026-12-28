@@ -1,10 +1,10 @@
 // The museum at Karanglo. Only what the visitor can see is drawn: the yard with the
 // ground floor, or one of the upper floors. Model: scripts/blender/museum.py.
-import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { preloadModel, useModels } from "./model.ts";
 import { barkMaterial, leafMaterial, useTrees } from "./foliage.ts";
 import { ACTOR_MODELS, createActorMaterial, useActorShapes } from "./actors.ts";
 import { Furniture, Onlookers } from "./Furniture.tsx";
@@ -21,7 +21,7 @@ import { wood } from "./Kedai.tsx";
 
 const PIECES = ["yard", "floor1", "floor2", "floor3"] as const;
 const MODELS = PIECES.map((piece) => `/models/museum-${piece}.glb`);
-export const preloadMuseum = () => MODELS.forEach((path) => useGLTF.preload(path, false, true));
+export const preloadMuseum = () => MODELS.forEach((path) => preloadModel(path));
 
 const frame = { value: new THREE.Vector4(MUSEUM.x, MUSEUM.z, 1, 0) };
 const lamp = { value: 1.15 };
@@ -380,7 +380,7 @@ const PLANTS = {
 };
 
 export function Museum() {
-  const models = useGLTF(MODELS, false, true);
+  const models = useModels(MODELS);
   const trees = useTrees();
   const vehicles = useActorShapes(ACTOR_MODELS.vehicles);
   const figures = useTownsfolk();
