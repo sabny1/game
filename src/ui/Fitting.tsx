@@ -286,7 +286,11 @@ function OnCounter({ product, chosen }: { product: Product; chosen: Chosen }) {
           <h3>
             The real one <span className="price">{formatUsdc(product.price)} USDC</span>
           </h3>
-          <p>Goes to an address you give, and your character gets it too.{isDemoToko && " This is a demo shop, so nothing is really sent."}</p>
+          <p>
+            {isDemoToko
+              ? "Only a demo of a real order: nothing is sent, and any made-up address will do. The contract holds your test money until you say it arrived. Your character gets it too."
+              : "Goes to an address you give, and your character gets it too."}
+          </p>
           <button type="button" className="main" disabled={left === 0 || held >= Math.min(left, MAX_QTY) || full || !open} onClick={() => setBag(chosen, held + 1)}>
             {!open ? "The shop is closed" : left === 0 ? "Sold out in this colour and size" : full ? `The bag holds ${MAX_LINES} different things` : held ? `${held} in the bag. Add another` : "Put it in the bag"}
           </button>
@@ -410,9 +414,9 @@ function Bag({ address, setAddress, onPaid }: { address: Address; setAddress(add
         <h2>Where should it go?</h2>
         {isDemoToko && (
           <p className="demo">
-            This is a demo and nothing is really sent, so please do not use your real address.
+            This is only a demo and nothing is sent. Type any made-up address, not your real one.
             <button type="button" className="small" onClick={() => setAddress(MADE_UP)}>
-              Use a made-up one
+              Fill in a made-up one
             </button>
           </p>
         )}
@@ -425,7 +429,7 @@ function Bag({ address, setAddress, onPaid }: { address: Address; setAddress(add
                 id={`to-${field}`}
                 value={address[field]}
                 maxLength={FIELDS[field].most}
-                autoComplete={LABELS[field][1]}
+                autoComplete={isDemoToko ? "off" : LABELS[field][1]}
                 inputMode={field === "phone" ? "tel" : undefined}
                 aria-invalid={!!fault}
                 aria-describedby={fault ? `to-${field}-fault` : undefined}

@@ -47,6 +47,28 @@ The things you earn are not rows in our database. Coins, stakes, house deeds and
 
 Every player also has a phone with a number, chat, calls and a list of who is near, and an open microphone that carries 20 metres. The saved game is an NFT too, so you can go on from another device.
 
+## How it works, in pictures
+
+**From the first click to your own house**
+
+![User flow: open the website, look around, sign in, start with 200 OJIR, earn more, buy a vehicle, make it faster, race for a stake, buy a house](docs/flows/user-flow.png)
+
+**The seven contracts**
+
+![The seven contracts and what each of them does](docs/flows/contracts.png)
+
+**A race for a stake**
+
+![Escrow of a race: challenge, accept, the contract holds the stakes, race, signed result, the winner is paid](docs/flows/race-escrow.png)
+
+**The NFT of a house**
+
+![How the NFT of a house works: choose, pay, checks, deed is made, in your wallet, gate opens](docs/flows/house-nft.png)
+
+**An order of real clothes**
+
+![Order of real clothes: try on, write your address, pay into escrow, packed, sent, confirmed](docs/flows/shop-order.png)
+
 ## Why Stellar
 
 Could a normal server do all this? Yes. You would need a database, a payment provider, somebody to hold the money, and a team that keeps it all awake, and every player would have to trust it. Here seven Soroban contracts do that part, and anyone can check them.
@@ -117,7 +139,7 @@ npm run dev
 
 Open http://localhost:5173. Play as a guest and the game makes a wallet in your browser and fills it with test USDC, or connect a Stellar wallet set to testnet. Sign-in with Google needs a free Privy app: copy `.env.example` to `.env` and fill in its App ID. On the public site the button opens Google's page; the whole way through has not been checked by us yet.
 
-The demo shop needs someone behind the counter. Its key is not in this repository, so to see an order through, open your own shop at `/merchant`, follow its link into the city, and accept the order there. For clothes it works the same way at `/seller`. Both pages keep the shop's key unencrypted in that browser, like the wallet of a guest. That is fine for test money and nothing else.
+The two demo shops are staffed around the clock by a small server on Cloudflare (`server/src/shops.ts`), also when you run the game on your own computer. Their keys are not in this repository. To run a counter yourself, open your own shop at `/merchant`, follow its link into the city, and accept the order there. For clothes it works the same way at `/seller`. Both pages keep the shop's key unencrypted in that browser, like the wallet of a guest. That is fine for test money and nothing else.
 
 | Command | What it does |
 |---|---|
@@ -154,7 +176,8 @@ Every player has a phone. Its number is worked out from the wallet's public addr
 
 - The USDC is test USDC without value.
 - A script plays the barista in the demo shop. Nobody pours a coffee.
-- Another script plays the clothes seller. Nothing is shipped, and its tracking note says so.
+- Another script plays the clothes seller. Ordering "The real one" is only a demo: nothing is shipped, its tracking note says so, and any made-up address will do.
+- Both scripts run on a small server that is always on (`server/src/shops.ts`), so orders are answered at any hour.
 - Clothes on your character show the cut, the colour and roughly how loose they are. They do not promise a fit.
 - Kayutangan, Jalan Semeru, Jalan Kahuripan and the Tugu circle follow street photographs, with shop names changed and heights estimated. Elsewhere buildings are invented on the mapped outlines, and five towers do not exist at all. About 3,500 homes fill areas where the map has none. Streets are wider than in the real city, and the ground is flat.
 - Every shop name in the streets is invented, on purpose.

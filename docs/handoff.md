@@ -1,5 +1,20 @@
 # Handoff, 28 Des 2026, 13:30 WIB
 
+**29 Desember, dini hari.** Form DoraHacks sudah dikirim (salinan teksnya di `docs/agents/submit-description.md`). Lisensi MIT sudah masuk GitHub (`6a8a4e7`). Diagram alur ada di `docs/flows` dan README, belum di-push.
+
+- **Submission sudah masuk** ("Your Build: Ngalamverse" di halaman hackathon).
+- **Barista dan penjual baju 24 jam** sudah ditulis dan dites di komputer: Worker terpisah `ngalamverse-shops` (`server/src/shops.ts`, `server/wrangler.shops.jsonc`), tanpa alamat publik. Jam tiap menit membangunkannya, lalu alarm memeriksa pesanan tiap 20 detik, atau 5 detik kalau ada pesanan. Logikanya dipakai bersama dengan `npm run merchant` dan `npm run seller` (`src/shop/counter.ts`).
+- **Sudah terpasang dan jalan sejak 29 Desember 03:00 WIB.** Pemilik yang memasang dan mengirim kuncinya. Bukti pesanan ada di `docs/testing.md`. Memasang ulang: `npx wrangler deploy -c wrangler.shops.jsonc` di folder `server`.
+- Baju "The real one" tetap bisa dibeli untuk demo escrow, dengan tulisan demo yang lebih jelas dan alamat karangan.
+- Teks form DoraHacks ditambah: 15 adegan misi, animasi sehari-hari, toko 24 jam, roadmap 7 (animasi), dan panduan mulai main. Menunggu pemilik menekan Save.
+- Jangan jalankan script di laptop bersamaan dengan versi online: keduanya memakai kunci yang sama.
+
+**28 Desember, 19:00 WIB.** Push `75c7658` sudah hidup di dua alamat. Tiga hal baru:
+
+- **Dashboard pemilik** ada di project terpisah, `D:\ngalamverse-dashboard`, dengan repo GitHub sendiri. Hanya membaca testnet. Pintunya bertanya ke kontrak Griya apakah alamat itu developer. Belum di-push dan belum online. Login Google di sana baru jalan setelah alamatnya didaftarkan di Privy.
+- **`grant_coins` di kontrak Griya** (kantor memberi OJIR, hanya untuk developer yang sudah bergabung) sudah ditulis dan dites, 25/25. **Belum dipasang di testnet**, menunggu izin pemilik. Urutannya: `stellar contract build --package griya --optimize`, `node scripts/upgrade-griya.mjs`, lalu `node scripts/coins.mjs G... 100000`.
+- **Submit DoraHacks:** syarat dibaca ulang 28 Desember, batasnya 30 Desember 03:00 WIB. Repo belum punya file lisensi, sedangkan syaratnya "open-source repo".
+
 **Terbaru:** alamat resmi `https://ngalamverse.web.id/` sudah hidup (dialihkan ke `www`). README ditulis ulang, ada logo dan banner. Server diperketat: batas koneksi per alamat, koneksi diam ditutup, taruhan yang terlalu lama antre dibatalkan, dan browser memeriksa taruhan lawan di chain sebelum balapan. `vercel.json` memuat header keamanan; CSP penuh masih `Report-Only` sampai login Google dicoba dengan header itu.
 
 **Pasang server dulu (`cd server`, `npx wrangler deploy`), baru push situs.** Pemilik juga perlu menambahkan domain baru di Privy.

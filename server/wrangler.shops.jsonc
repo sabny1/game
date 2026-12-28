@@ -1,0 +1,13 @@
+{
+  "name": "ngalamverse-shops",
+  "main": "src/shops.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+  "triggers": { "crons": ["* * * * *"] },
+  // Nobody needs to call it, so it has no address.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "send_metrics": false
+}
