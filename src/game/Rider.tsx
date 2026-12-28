@@ -476,7 +476,8 @@ export function Rider() {
     const scooter = cockpit.current;
     if (!scooter) return;
     // Clock and mirrors are alive on the bike itself, seen from the saddle.
-    const saddle = mode === "riding";
+    // Only the first one: the others have theirs in the model, in other places.
+    const saddle = mode === "riding" && ride.spec.id === "twin";
     scooter.visible = saddle;
     if (!saddle) return;
     scooter.position.copy(live.cab.rideAt);

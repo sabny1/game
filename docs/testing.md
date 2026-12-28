@@ -303,3 +303,16 @@ Yang bocor: 75 dari 76 halaman bisa dimasuki dengan berjalan 16 sampai 47 meter 
 - **Belum dicek: iPhone sungguhan, dan masuk dengan Google di sana.**
 
 **Isi rumah.** Tiga jenis: `small`, `family`, `tall` (dua lantai), dipilih dari ukuran rumah (`kindOf` di `src/game/interiors.ts`). Dicoba di game untuk rumah 5, 1, dan 12, desktop dan 844x390, dengan kepemilikan tiruan: orang lain tetap di luar, pemilik masuk dengan E, keluar di tempat semula. Pintu terbuka dalam 0,7 sampai 1,3 detik karena isinya disiapkan saat pemilik sudah dekat. Kuncinya diperiksa di browser, dan belum dicoba dengan NFT asli. Tes tetap: `tests/interiors.test.ts`, `tests/compact.test.ts`. Seluruh tes: 489 lolos.
+
+## iPhone: "The ground of the town could not be loaded" (28 Des 2026, 15.35 WIB)
+
+**Laporan.** Sesudah perbaikan memori, Safari di iPhone teman pemilik tidak lagi menutup halaman, tapi game berhenti dengan pesan itu. File `base.bin` di situs ada dan bisa diambil (200). `street.bin` dari folder yang sama berhasil, jadi yang gagal adalah jalur worker. **Sebab pastinya belum diketahui**, karena worker membuang alasannya dan tidak mencoba lagi.
+
+- File kota dicoba tiga kali, sesudah yang pertama tanpa cache browser (`src/game/unzip.ts`).
+- Kalau worker gagal, diam 15 detik, atau tidak bisa jalan, halaman mengerjakannya sendiri, juga untuk potongan kota di sekitar pemain (`src/game/tiles.ts`).
+- Kalau pembuka zip bawaan browser tidak ada atau gagal, dipakai fflate dari three.
+- Kalau tetap gagal, layar menampilkan alasan aslinya.
+
+Dicoba di Edge 844x390 dengan kerusakan buatan: worker mati, worker menjawab gagal, tanpa `DecompressionStream`: ketiganya sampai layar awal, dan dengan worker mati masuk kota juga normal. Dengan `base.bin` 404 terus, pesannya menyebut file dan 404. Tes tetap: `tests/unzip.test.ts`. **Belum dicek di iPhone sungguhan.**
+
+**Spion melayang.** Jam dan kaca spion motor pertama tadinya ikut tampil di semua motor. Sekarang hanya di motor itu (`src/game/Rider.tsx`).

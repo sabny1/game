@@ -9,8 +9,9 @@ import { layGround, type PackedSolid, type Point } from "./layout.ts";
 import { quality } from "./pace.ts";
 import type { Bay, Market, Spot, Zebra } from "./spots.ts";
 import type { RoadSign } from "./street.ts";
-import type { Part } from "./tileFormat.ts";
+import { decodeParts, type Part } from "./tileFormat.ts";
 import type { TreeKind } from "./trees.ts";
+import { fetchZip, insist } from "./unzip.ts";
 import type { Post } from "./walk.ts";
 
 /** [scale and turn (three numbers), x, z, colour or 0] of one copy of a model. */
@@ -43,18 +44,34 @@ export interface CityFiles {
 
 let worker: Worker | undefined;
 let asked = 0;
+/** Set once the worker turns out not to run here: the page then does its work. */
+let idle = false;
+/** Some phones stop a worker without a word. */
+const PATIENCE = 15_000;
 const waiting = new Map<number, (parts: Part[] | null) => void>();
 function fetchParts(url: string): Promise<Part[] | null> {
+  if (idle) return Promise.resolve(null);
   if (!worker) {
     worker = new Worker(new URL("./tiles.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = ({ data: { id, parts } }: MessageEvent<{ id: number; parts: Part[] | null }>) => {
+    worker.onmessage = ({ data: { id, parts, why } }: MessageEvent<{ id: number; parts: Part[] | null; why?: string }>) => {
+      if (why) console.warn("A piece of the town did not come:", why);
       waiting.get(id)?.(parts);
       waiting.delete(id);
     };
+    // A worker that cannot start answers nobody.
+    worker.onerror = () => {
+      idle = true;
+      for (const answer of waiting.values()) answer(null);
+      waiting.clear();
+    };
   }
   return new Promise((answer) => {
-    waiting.set(++asked, answer);
-    worker!.postMessage({ id: asked, url });
+    const id = ++asked;
+    waiting.set(id, answer);
+    worker!.postMessage({ id, url });
+    setTimeout(() => {
+      if (waiting.delete(id)) answer(null);
+    }, PATIENCE);
   });
 }
 
@@ -63,22 +80,22 @@ const json = async (url: string, options?: RequestInit) => {
   if (!response.ok) throw new Error(`The town is missing: ${url} gave ${response.status}`);
   return response.json();
 };
-const unzip = async (url: string) => {
-  const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`The town is missing: ${url} gave ${response.status}`);
-  return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).json();
-};
+/** Through the worker, and on the page itself when that fails. */
+const fetchGround = (url: string) => insist(async (options, turn) => (turn === 0 && (await fetchParts(url))) || decodeParts(await fetchZip(url, options)));
+const fetchStreet = (url: string) => insist(async (options) => JSON.parse(new TextDecoder().decode(await fetchZip(url, options))) as Street);
 let files: Promise<CityFiles> | undefined;
 /** What the whole town shares. Asked for once. */
 export const cityFiles = () =>
-  (files ??= (async () => {
+  (files ??= insist(async () => {
     const { made, tile, squares } = (await json("/city/index.json", { cache: "no-cache" })) as Pick<CityFiles, "tile" | "squares"> & { made: string };
     const folder = `/city/${made}/`;
-    const [street, ground] = await Promise.all([unzip(`${folder}street.bin`) as Promise<Street>, fetchParts(`${folder}base.bin`)]);
-    if (!ground) throw new Error("The ground of the town could not be loaded");
+    const [street, ground] = await Promise.all([fetchStreet(`${folder}street.bin`), fetchGround(`${folder}base.bin`)]).catch((error: unknown) => {
+      throw new Error(`The ground of the town could not be loaded (${error instanceof Error ? error.message : String(error)})`);
+    });
     layGround(street.solid);
     return { folder, tile, squares, street, ground };
-  })());
+    // Once more from the top: a new version of the town may have come in between.
+  }, [0, 1500]));
 
 export function shapeOf({ columns, index, ball: [x, y, z, radius] }: Part): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
@@ -171,6 +188,8 @@ export function createStream(
         at = `/city/${now.made}/`;
         parts = await fetchParts(`${at}${square.key}.${square.tier}.bin`);
       }
+      // Without the worker, then.
+      parts ??= await fetchZip(`${at}${square.key}.${square.tier}.bin`, { cache: "reload" }).then(decodeParts).catch(() => null);
     }
     coming--;
     if (parts) landed.push({ square, parts });

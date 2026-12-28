@@ -34,6 +34,11 @@ Selesai: isi rumah tiga jenis di balik pintu depan (`src/online/doors.ts`, `src/
 
 Berikutnya: tes di iPhone sungguhan, rekam ulang motor di video, video demo minimal 3 menit, dua video tegak untuk IG, banner X.
 
+## 28 Des 2026, 15.35 WIB
+
+- iPhone: file kota sekarang dicoba ulang dan punya jalur cadangan tanpa worker. Belum di-push, belum dicek di iPhone sungguhan. Rinciannya di akhir [testing.md](testing.md). Server tidak berubah.
+- Berikutnya: logo baru (pemilik minta yang elegan), rekam ulang motor dengan jalan kosong, video demo minimal 3 menit, video Instagram.
+
 ## Posisi
 Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Repo git lokal sudah ada (cabang main, remote sabny1/game), siap deploy ke Vercel lewat vercel.json. Pemilik yang push.
 
