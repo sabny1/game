@@ -1,6 +1,6 @@
 # Handoff, 28 Des 2026, 08:45 WIB
 
-**Posisi sekarang:** mulai tanpa kendaraan, showroom, surat kendaraan dan rumah sebagai NFT, gerbang rumah pakai akta, balap malam dengan taruhan, jalan rutenya dilebarkan, open mic 20 m, dan batas 100 pemain sudah jadi ([balap malam dan lainnya](race-night.md), [showroom](showroom.md)). Ojek antar pemain juga jadi, dari pesan sampai ongkos cair di testnet ([ojek](ojek.md)). Semua sejak commit 0a2aee5 belum di-commit.
+**Posisi sekarang:** mulai tanpa kendaraan, showroom, surat kendaraan dan rumah sebagai NFT, gerbang rumah pakai akta, balap malam dengan taruhan, jalan rutenya dilebarkan, open mic 20 m, dan batas 70 pemain sudah jadi ([balap malam dan lainnya](race-night.md), [showroom](showroom.md)). Ojek antar pemain juga jadi, dari pesan sampai ongkos cair di testnet ([ojek](ojek.md)). Semua sejak commit 0a2aee5 belum di-commit.
 
 **Vila dan 21 kendaraan** sudah dikirim sebagai NFT ke wallet developer di testnet (`node scripts/grant.mjs G...`, bisa diulang). Kontrak baru `contracts/bpkb` mencetak surat tiap kendaraan yang dibeli. Alamatnya di `src/config/griya.json`.
 

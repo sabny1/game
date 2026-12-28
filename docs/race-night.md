@@ -1,4 +1,4 @@
-# Balap malam, open mic, ojek antar pemain, 100 pemain
+# Balap malam, open mic, ojek antar pemain, batas pemain
 
 Dibangun 28 Desember 2026. Semua jam di sini jam game: satu jam game = 15 menit asli.
 
@@ -23,7 +23,9 @@ HP, People, **Open the microphone**. Yang saling dengar hanya yang sama-sama mem
 ## Ojek antar pemain
 Pesanan ditawarkan ke driver pemain terdekat, 16 detik per orang, paling banyak tiga orang, lalu ke NPC. Ongkosnya 2 OJIR ditambah 1 per 400 m (paling banyak 12), ditahan kontrak sampai tujuan. Server dan `src/online/hail.ts` di sini, kartu dan animasinya di `src/ojek/` ([rincian](ojek.md)).
 
-## 100 pemain
+## Batas 70 pemain
+Pilihan pemilik, 28 Desember: orang ke-71 tidak bisa masuk sampai ada yang keluar. Kalau penuh dan semua berdekatan, jatah gratis sehari habis dalam sekitar satu jam (dengan 100 pemain sekitar 40 menit).
+
 Yang dalam 250 m dikabari 8 kali sedetik, sisanya sekali tiap 1,5 detik. Pemain yang sendirian juga jarang mengirim. Perkiraan untuk paket gratis Cloudflare (100.000 permintaan sehari, 20 pesan dihitung satu): sekitar 70 jam-pemain per hari kalau semua terus berdekatan, sampai sekitar 700 kalau tersebar. Lewat dari itu kota offline sampai hari berikutnya.
 
 ## Yang sudah dicek, 28 Desember

@@ -8,7 +8,7 @@ import type { Proof } from "./number.ts";
 
 export const VERSION = 5;
 /** The most players in town at once. */
-export const MOST = 100;
+export const MOST = 70;
 /** Milliseconds between two of the server's pictures of the town, and between two of a player's own. */
 export const BEAT = 125;
 /** Metres. Whoever is further away hears of a player only every CALM beats, and says so little themselves. */

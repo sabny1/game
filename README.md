@@ -42,7 +42,7 @@ npm install
 npm run dev
 ```
 
-and start the game with `VITE_ONLINE_URL=ws://localhost:8787`. At most 100 players are in town at once. `docs/online-plan.md` has the details.
+and start the game with `VITE_ONLINE_URL=ws://localhost:8787`. At most 70 players are in town at once. `docs/online-plan.md` has the details.
 
 Every player has a phone. Its number is worked out from the wallet's public address, and the wallet signs once so nobody can take somebody else's. With a number you can chat and call; calls go straight from browser to browser, so the two of you can see each other's network address. Messages are passed on, not stored on the server. Nobody moderates them.
 

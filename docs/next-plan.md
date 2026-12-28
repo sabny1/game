@@ -1,6 +1,6 @@
 # Rencana berikutnya: mulai dari nol, showroom, ojek, balap malam
 
-Status: **disetujui dan dibangun 28 Desember 2026**. Yang jadi: [showroom.md](showroom.md), [ojek.md](ojek.md), [race-night.md](race-night.md). Angka di bawah ini dari sebelum dibangun; batas pemain sekarang 100.
+Status: **disetujui dan dibangun 28 Desember 2026**. Yang jadi: [showroom.md](showroom.md), [ojek.md](ojek.md), [race-night.md](race-night.md). Angka di bawah ini dari sebelum dibangun; batas pemain sekarang 70.
 
 ## Alur pemain baru
 1. Muncul di halaman Kedai Mampir, tanpa motor dan mobil.
