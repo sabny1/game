@@ -82,13 +82,13 @@ const LANES: Rect[] = [
   [4.9, -21.8, 15.9, 8.2],
   [15, -3.6, 18.1, 0.7],
 ];
-/** How far a circle at `p` sticks out of the yard, and the nearest place inside it. */
+/** How far a circle at `p` sticks out of the yard, and the nearest place inside it. The drive reaches into the road, so that something as wide as a car is on one or the other all the way. */
 export function keepOnYard(p: Point, radius: number) {
   const at = toCafe(p);
   let best = { over: Infinity, spot: p };
   for (const [x0, z0, x1, z1] of LANES) {
     const x = Math.max(x0 + radius, Math.min(x1 - radius, at.x));
-    const z = Math.max(z0 + radius, Math.min(z1 - radius, at.z));
+    const z = Math.max(z0 + radius, Math.min(z1 + (z1 > 8 ? radius : -radius), at.z));
     const over = Math.hypot(x - at.x, z - at.z);
     if (over < best.over) best = { over, spot: fromCafe(x, z) };
   }
