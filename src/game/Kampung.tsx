@@ -1,3 +1,4 @@
+import { modelFile } from "./model.ts";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useState } from "react";
 import * as THREE from "three";
@@ -76,7 +77,7 @@ export function Kampung({ surfaces }: { surfaces: Surfaces }) {
   return (
     <Suspense fallback={null}>
       <mesh geometry={paving} material={surfaces.lanes} receiveShadow />
-      <Houses path="/models/kampung.glb" surfaces={surfaces} reach={DRAWN} />
+      <Houses path={modelFile("kampung")} surfaces={surfaces} reach={DRAWN} />
       <Pictures spots={art} sheet="/textures/kampung-art.webp" />
     </Suspense>
   );

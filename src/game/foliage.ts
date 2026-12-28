@@ -2,6 +2,7 @@
 // Blender (scripts/blender/twigs.py, foliage.py and trees.py) and packed by scripts/build-trees.sh.
 import { useMemo } from "react";
 import * as THREE from "three";
+import { dropRaw } from "./letGo.ts";
 import { preloadModel, useModel } from "./model.ts";
 import { onLight } from "./light.ts";
 import { veiled } from "./veil.ts";
@@ -14,7 +15,11 @@ const TREES = "/models/trees.glb";
 for (const path of [BUSHES, TREES]) preloadModel(path);
 
 
+const known = new WeakMap<THREE.Object3D, Record<string, THREE.BufferGeometry>>();
+/** Everybody gets the same ones: copy one before changing it. */
 function shapesOf(scene: THREE.Object3D) {
+  const ready = known.get(scene);
+  if (ready) return ready;
   const shapes: Record<string, THREE.BufferGeometry> = {};
   scene.updateMatrixWorld(true);
   scene.traverse((object) => {
@@ -31,6 +36,8 @@ function shapesOf(scene: THREE.Object3D) {
     }
     shapes[mesh.name] = shape;
   });
+  dropRaw(scene);
+  known.set(scene, shapes);
   return shapes;
 }
 

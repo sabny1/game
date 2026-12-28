@@ -19,13 +19,19 @@ export async function shrunk<T extends ImageBitmap | HTMLImageElement>(image: T,
     return image;
   }
 }
+/** Whoever asks for the same picture again gets the same one: it is unpacked, and kept, only once. */
+const loaded = new Map<string, THREE.Texture>();
 /**
  * A picture from a file, unpacked away from the page. The usual loader does that while drawing.
  * With `most` phones get it no wider than that, in dots. A page that takes too much memory is
  * shut by the iPhone without a word, so there the picture also goes once the graphics card has it.
  */
 export function loadTexture(url: string, flip = true, most = Infinity): THREE.Texture {
+  const key = `${url} ${flip} ${most}`;
+  const known = loaded.get(key);
+  if (known) return known;
   const texture = new THREE.Texture();
+  loaded.set(key, texture);
   texture.flipY = false;
   loaders[Number(flip)]!.load(url, (image) => {
     void (isLowPower ? shrunk(image, most) : Promise.resolve(image)).then((ready) => {

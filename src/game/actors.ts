@@ -3,15 +3,16 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { preloadModel, useModel } from "./model.ts";
+import { modelFile, preloadModel, useModel } from "./model.ts";
 import { onLight } from "./light.ts";
+import { dropRaw } from "./letGo.ts";
 import { copyOf } from "./lod.ts";
 import { SHUT } from "./materials.ts";
 import { veiled } from "./veil.ts";
 import { toFloats } from "./shapes.ts";
 
 export const ACTOR_MODELS = {
-  vehicles: "/models/vehicles.glb",
+  vehicles: modelFile("vehicles"),
 };
 for (const path of Object.values(ACTOR_MODELS)) preloadModel(path);
 
@@ -43,6 +44,7 @@ export function useActorShapes(path: string): Record<string, THREE.BufferGeometr
       for (const [key, corners] of Object.entries(shapes[name]!.attributes)) copy.setAttribute(key, corners);
       shapes[`${name}~${lod}`] = copy;
     }
+    dropRaw(scene);
     known.set(scene, shapes);
     return shapes;
   }, [scene]);

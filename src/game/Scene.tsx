@@ -48,6 +48,7 @@ import { useSettings } from "./settings.ts";
 import { endFilm, startFilm } from "./film.ts";
 import { isLowPower, live, useWorld } from "./world.ts";
 import { applyLevel, guessLevel, pace, quality } from "./pace.ts";
+import { useFirstModels } from "./model.ts";
 import { cityFiles } from "./tiles.ts";
 import { others, useOnline } from "../online/town.ts";
 import { bePatient, patience } from "./patient.ts";
@@ -56,8 +57,9 @@ import { isWarm } from "./warm.ts";
 // Asked for at once, side by side with the models.
 void cityFiles();
 
-/** Waits until it is known where the streets and walls are. */
+/** Waits until it is known where the streets and walls are, and the first models are in. */
 function Grounded({ children }: { children: ReactNode }) {
+  useFirstModels();
   use(cityFiles());
   return children;
 }

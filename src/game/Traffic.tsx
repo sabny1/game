@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ACTOR_MODELS, createActorMaterial, type Pair, together, useActorShapes, withLight } from "./actors.ts";
+import { letGo } from "./letGo.ts";
 import { lightness, screen, VEHICLE_ERRORS } from "./lod.ts";
 import { quality } from "./pace.ts";
 import { sendFirst } from "./shapes.ts";
@@ -24,6 +25,8 @@ const CLOSE = 4.2;
 /** Two instanced meshes, one detailed and one light, filled again every frame. */
 export function createHerd(full: THREE.BufferGeometry | Pair, far: THREE.BufferGeometry, material: THREE.Material, most: number, rolling = false) {
   const [near, light] = Array.isArray(full) ? (full as unknown as Pair) : [full as THREE.BufferGeometry, null];
+  // Those that roll have shapes of their own.
+  if (rolling) for (const shape of [near, light, far]) if (shape) letGo(shape);
   const make = (geometry: THREE.BufferGeometry, shadow: boolean) => {
     const mesh = new THREE.InstancedMesh(geometry, material, most);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

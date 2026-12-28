@@ -5,6 +5,7 @@ import { useModel } from "./model.ts";
 import { GLASS_GLSL, wearGlass } from "./glass.ts";
 import { CURB_HEIGHT } from "./layout.ts";
 import { onLight } from "./light.ts";
+import { dropRaw, letGo } from "./letGo.ts";
 import { copyOf, HOUSE_ERRORS, lightness, screen } from "./lod.ts";
 import type { createSurfaces } from "./materials.ts";
 import { quality } from "./pace.ts";
@@ -68,12 +69,11 @@ function shineMaterial() {
   return material;
 }
 
+/** The file for phones begins with the second shape. */
+const ERRORS = isLowPower ? HOUSE_ERRORS.slice(1) : HOUSE_ERRORS;
+
 interface Piece { mesh: THREE.Mesh; box: THREE.Box3; copies: THREE.BufferGeometry[] }
 const built = new WeakMap<THREE.Object3D, Piece[]>();
-/** A phone has no room for the same corners twice: the graphics card keeps them, the page does not. */
-function forget(this: THREE.BufferAttribute) {
-  (this as { array: unknown }).array = new (this.array.constructor as Uint8ArrayConstructor)(0);
-}
 
 /** Houses built one by one: around the Tugu, along Kayutangan and in the kampung behind it. */
 export function Houses({ path, surfaces, reach = Infinity }: { path: string; surfaces: Surfaces; reach?: number }) {
@@ -102,11 +102,9 @@ export function Houses({ path, surfaces, reach = Infinity }: { path: string; sur
       }
       const name = (mesh.material as THREE.Material).name;
       const geometry = compact(mesh.geometry, mesh.matrixWorld);
-      // Nobody asks the file for its corners again.
-      for (const key of Object.keys(mesh.geometry.attributes)) mesh.geometry.deleteAttribute(key);
       geometry.computeBoundingBox();
       geometry.computeBoundingSphere();
-      if (isLowPower) for (const corners of Object.values(geometry.attributes)) (corners as THREE.BufferAttribute).onUpload(forget);
+      letGo(geometry);
       const placed = new THREE.Mesh(geometry, materials[name]);
       placed.name = name;
       placed.position.y = CURB_HEIGHT;
@@ -114,6 +112,7 @@ export function Houses({ path, surfaces, reach = Infinity }: { path: string; sur
       placed.receiveShadow = true;
       all.set(of, { mesh: placed, box: geometry.boundingBox!, copies: [geometry] });
     }
+    dropRaw(scene);
     const parts = [...all.values()];
     built.set(scene, parts);
     return parts;
@@ -123,7 +122,7 @@ export function Houses({ path, surfaces, reach = Infinity }: { path: string; sur
       const away = box.distanceToPoint(camera.position);
       const far = Math.min(reach, mesh.name.startsWith("small") ? 130 * quality.reach : Infinity);
       mesh.visible = away < far;
-      if (copies.length > 1) mesh.geometry = copies[Math.min(copies.length - 1, lightness(HOUSE_ERRORS, away, screen.dots))]!;
+      if (copies.length > 1) mesh.geometry = copies[Math.min(copies.length - 1, lightness(ERRORS, away, screen.dots))]!;
     }
   });
   return parts.map(({ mesh }) => <primitive key={mesh.uuid} object={mesh} />);

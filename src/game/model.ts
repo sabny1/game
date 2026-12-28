@@ -27,4 +27,16 @@ function tidy(file: Loaded) {
 }
 export const useModel = (path: string) => tidy(useGLTF(path, false, true, extend) as unknown as Loaded);
 export const useModels = (paths: string[]) => (useGLTF(paths, false, true, extend) as unknown as Loaded[]).map(tidy);
-export const preloadModel = (path: string) => useGLTF.preload(path, false, true, extend);
+const early = new Set<string>();
+export const preloadModel = (path: string) => {
+  early.add(path);
+  useGLTF.preload(path, false, true, extend);
+};
+let first: string[] | undefined;
+/**
+ * Waits for everything asked for so far. React throws away what a part has built whenever one
+ * beside it still waits for its file, and then starts over: the town was built seven times.
+ */
+export const useFirstModels = () => useModels((first ??= [...early]));
+/** Phones get these without their fullest shape: scripts/phone-models.mjs. */
+export const modelFile = (name: "places" | "kampung" | "vehicles") => `/models/${name}${isLowPower ? "-phone" : ""}.glb`;

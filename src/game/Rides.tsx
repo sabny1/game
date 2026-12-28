@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { ACTOR_MODELS, createActorMaterial, type Pair, painted, useActorShapes, withLight } from "./actors.ts";
 import { BONES } from "./body.ts";
 import { OwnCar } from "./OwnCar.tsx";
+import { letGo } from "./letGo.ts";
 import { lightness, screen, VEHICLE_ERRORS } from "./lod.ts";
 import { BASES, lentFrom } from "./bases.ts";
 import { usePerks } from "./perks.ts";
@@ -32,6 +33,7 @@ export function Rides() {
       if (known) return known;
       const { model, coat } = saleOf(id);
       const pair = withLight(shapes, [model], (shape) => painted(shape, coat));
+      pair.forEach((shape) => letGo(shape));
       made.set(id, pair);
       return pair;
     };

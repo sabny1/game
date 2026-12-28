@@ -1,5 +1,6 @@
 // The townspeople: textured models that walk without a skeleton. The shader swings
 // their limbs, by the weights that scripts/blender/students.py stored per vertex.
+import { dropRaw, letGo } from "./letGo.ts";
 import { preloadModel, useModel } from "./model.ts";
 import { veiled } from "./veil.ts";
 import { useMemo } from "react";
@@ -57,6 +58,7 @@ function useFigures(file: string): Record<string, Figure> {
       figure[mesh.name.endsWith("-far") ? "far" : mesh.name.endsWith("-rack") ? "rack" : "near"] = shape;
       Object.assign(figure, { colour: map!, surface: normalMap! });
     });
+    dropRaw(scene);
     known.set(scene, figures as Record<string, Figure>);
     return figures as Record<string, Figure>;
   }, [scene]);
@@ -385,5 +387,5 @@ export function withPoses(shape: THREE.BufferGeometry, most: number) {
   const geometry = shape.clone();
   const rows = new THREE.InstancedInterleavedBuffer(new Float32Array(most * 20), 20).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedInterleavedBuffer;
   ROWS.forEach((row, k) => geometry.setAttribute(row, new THREE.InterleavedBufferAttribute(rows, 4, k * 4)));
-  return { geometry, rows };
+  return { geometry: letGo(geometry), rows };
 }

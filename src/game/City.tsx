@@ -1,4 +1,5 @@
-import { preloadModel, useModel } from "./model.ts";
+import { letGo } from "./letGo.ts";
+import { modelFile, preloadModel, useModel } from "./model.ts";
 import { planSeats } from "./seats.ts";
 import { useFrame, useThree } from "@react-three/fiber";
 import { use, useEffect, useMemo, useRef } from "react";
@@ -29,7 +30,7 @@ const MODELS = {
   facades: "/models/facades.glb",
   lamp: "/models/street-lamp.glb",
   malang: "/models/malang.glb",
-  places: "/models/places.glb",
+  places: modelFile("places"),
 };
 for (const path of Object.values(MODELS)) preloadModel(path);
 
@@ -162,7 +163,7 @@ function Trees({ trees }: { trees: Record<TreeKind, Copies> }) {
         const { full, room } = TREES[kind];
         return (["leaves", "wood"] as const).flatMap((part) =>
           ([["", 0, full, true], ["-low", full, SHADY, true], ["-low", SHADY, part === "leaves" ? 340 : 230, false]] as const).map(([suffix, from, range, shadow]): Culled => {
-            const mesh = new THREE.InstancedMesh(shapes[`${kind}${suffix}-${part}`]!, part === "leaves" ? leafMaterial("boughs") : barkMaterial(kind), Math.min(MOST, items.count));
+            const mesh = new THREE.InstancedMesh(letGo(shapes[`${kind}${suffix}-${part}`]!), part === "leaves" ? leafMaterial("boughs") : barkMaterial(kind), Math.min(MOST, items.count));
             mesh.frustumCulled = false;
             mesh.castShadow = shadow;
             mesh.receiveShadow = true;

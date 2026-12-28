@@ -39,6 +39,13 @@ Berikutnya: tes di iPhone sungguhan, rekam ulang motor di video, video demo mini
 - iPhone: file kota sekarang dicoba ulang dan punya jalur cadangan tanpa worker. Belum di-push, belum dicek di iPhone sungguhan. Rinciannya di akhir [testing.md](testing.md). Server tidak berubah.
 - Berikutnya: logo baru (pemilik minta yang elegan), rekam ulang motor dengan jalan kosong, video demo minimal 3 menit, video Instagram.
 
+## 28 Des 2026, 16.00 WIB
+
+- c1e78fd sudah di-push. iPhone teman pemilik bisa masuk kota, lalu tertutup lagi beberapa detik kemudian.
+- Belum di-push: memori HP dipangkas lagi, dan logo baru (N satu garis, `public/logo.svg` dan `public/icon.svg`). Rinciannya di akhir [testing.md](testing.md). Server tidak berubah.
+- Kalau rumah atau kendaraan dibuat ulang, jalankan juga `node scripts/phone-models.mjs`.
+- Berikutnya: rekam ulang motor dengan jalan kosong, demo minimal 3 menit, video Instagram, tiap video sekitar 30 MB.
+
 ## Posisi
 Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Repo git lokal sudah ada (cabang main, remote sabny1/game), siap deploy ke Vercel lewat vercel.json. Pemilik yang push.
 

@@ -316,3 +316,21 @@ Yang bocor: 75 dari 76 halaman bisa dimasuki dengan berjalan 16 sampai 47 meter 
 Dicoba di Edge 844x390 dengan kerusakan buatan: worker mati, worker menjawab gagal, tanpa `DecompressionStream`: ketiganya sampai layar awal, dan dengan worker mati masuk kota juga normal. Dengan `base.bin` 404 terus, pesannya menyebut file dan 404. Tes tetap: `tests/unzip.test.ts`. **Belum dicek di iPhone sungguhan.**
 
 **Spion melayang.** Jam dan kaca spion motor pertama tadinya ikut tampil di semua motor. Sekarang hanya di motor itu (`src/game/Rider.tsx`).
+
+## iPhone masih tertutup beberapa detik sesudah masuk kota (28 Des 2026, 16.00 WIB)
+
+**Laporan.** Dengan commit c1e78fd, game terbuka dan bisa dimainkan beberapa detik, lalu Safari menutup halaman. Tamu juga kena, jadi bukan dari login Google. Dugaannya tetap memori. Safari tidak memberi alasan, jadi ini **belum terbukti**.
+
+Diukur di Edge 844x390 dengan layar sentuh, bukan di iPhone. Angkanya memori skrip, data bentuk, dan gambar yang sudah dibongkar:
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| Puncak saat memuat | 785 MB | 594 MB |
+| Di dalam kota | 816 MB | 460 MB |
+
+- Peta zona dimuat 15 kali dan peta lampu 7 kali, dan salinannya tidak pernah dilepas. Sebabnya, React membangun ulang kota setiap kali satu file di dalamnya masih ditunggu. Sekarang semua model awal ditunggu dulu (`useFirstModels`), dan gambar yang sama dipakai bersama (`loadTexture`).
+- HP mendapat rumah dan kendaraan tanpa bentuk paling rinci: `node scripts/phone-models.mjs`, dijalankan sesudah `scripts/lod.mjs`. Unduhannya 28,3 MB menjadi 13,7 MB.
+- Angka mentah dari file dibuang sesudah dibaca (`dropRaw`), dan di HP salinan di halaman dibuang begitu kartu grafis punya (`letGo`, `src/game/letGo.ts`). Bentuk yang sudah dilepas tidak bisa disalin lagi.
+- Pengukuran jam 15.15 tidak menghitung gambar yang dibongkar, jadi kebocoran ini terlewat waktu itu.
+
+Dilihat di Kayutangan, kampung, Ijen, dan di atas motor, versi HP dan desktop: tidak ada yang hilang. Seluruh tes: 497 lolos. **Belum dicek di iPhone sungguhan.**
