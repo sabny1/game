@@ -6,7 +6,7 @@ import { useSettings } from "../../game/settings.ts";
 import { openStudio } from "../../game/sound.ts";
 import RECORDED from "./voices.json";
 
-export type Speaker = "darmo" | "raka" | "galang" | "sari" | "budi" | "lilis" | "ratna" | "dewi" | "bagus" | "sekar" | "courier";
+export type Speaker = "darmo" | "raka" | "galang" | "sari" | "budi" | "lilis" | "ratna" | "dewi" | "bagus" | "sekar" | "courier" | "rudi";
 
 interface Tone {
   woman: boolean;
@@ -23,6 +23,7 @@ export const TONES: Record<Speaker, Tone> = {
   budi: { woman: false, pitch: 0.84, rate: 1.02, pick: 0 },
   bagus: { woman: false, pitch: 1.1, rate: 1.08, pick: 0 },
   courier: { woman: false, pitch: 1.35, rate: 1.15, pick: 0 },
+  rudi: { woman: false, pitch: 0.66, rate: 0.92, pick: 1 },
   sari: { woman: true, pitch: 1.0, rate: 1.05, pick: 0 },
   lilis: { woman: true, pitch: 0.84, rate: 0.96, pick: 0 },
   ratna: { woman: true, pitch: 0.92, rate: 0.98, pick: 1 },
@@ -44,7 +45,7 @@ export const VOICE_MOODS: Record<Mood, { pitch: number; rate: number; loud: numb
 };
 /** The name on screen, to whoever it belongs to. */
 const NAMES: [RegExp, Speaker][] = [
-  [/darmo/i, "darmo"], [/raka/i, "raka"], [/galang/i, "galang"], [/sari/i, "sari"], [/budi/i, "budi"], [/lilis/i, "lilis"], [/ratna(?!'s sister)/i, "ratna"], [/dewi/i, "dewi"], [/bagus/i, "bagus"], [/sekar/i, "sekar"], [/courier/i, "courier"],
+  [/darmo/i, "darmo"], [/raka/i, "raka"], [/galang/i, "galang"], [/sari/i, "sari"], [/budi/i, "budi"], [/lilis/i, "lilis"], [/ratna(?!'s sister)/i, "ratna"], [/dewi/i, "dewi"], [/bagus/i, "bagus"], [/sekar/i, "sekar"], [/courier/i, "courier"], [/rudi/i, "rudi"],
 ];
 export const speakerOf = (name: string): Speaker | null => {
   let best: { at: number; who: Speaker } | null = null;

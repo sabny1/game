@@ -29,7 +29,7 @@ export type Spot3 = readonly [number, number, number];
 export type Target = string | Spot3;
 
 export type Act =
-  | "explain" | "offer" | "point" | "shrug" | "hips" | "crossed" | "chin" | "wave" | "beckon" | "cheer" | "clap" | "brow" | "heart" | "phone" | "camera" | "carry" | "heave" | "touch" | "raise" | "flag" | "laugh" | "guide" | "nod" | "no" | "bow" | "lean" | "roll" | "palm" | "palms" | "rub" | "hold" | "one";
+  | "explain" | "offer" | "point" | "shrug" | "hips" | "crossed" | "chin" | "wave" | "beckon" | "cheer" | "clap" | "brow" | "heart" | "phone" | "camera" | "carry" | "heave" | "touch" | "raise" | "flag" | "laugh" | "guide" | "nod" | "no" | "bow" | "lean" | "roll" | "palm" | "palms" | "rub" | "hold" | "one" | "call";
 
 export interface Role {
   id: string;
@@ -167,6 +167,9 @@ export const MANNERS: Record<string, Partial<Manner>> = {
   sari: { size: 0.85, quick: 1.05, stoop: -0.03, chin: -0.02, sway: 0.7, ease: ["hang", "hip"] },
   lilis: { size: 0.75, quick: 0.95, stoop: 0.03, chin: 0.05, sway: 0.6, lift: 0.04, ease: ["hang", "clasp"] },
   budi: { size: 1.1, quick: 0.9, stoop: -0.03, chin: -0.04, sway: 1.1, ease: ["pocket", "hip", "hang"] },
+  // Never raises his voice, and never moves more than he has to.
+  rudi: { size: 0.7, quick: 0.72, stoop: -0.05, chin: -0.07, sway: 0.5, bounce: 0.5, ease: ["pocket", "behind", "pocket"] },
+  courier: { size: 1.2, quick: 1.35, bounce: 1.3, ease: ["hang", "clasp"] },
   bagus: { size: 1.1, quick: 1.2, bounce: 1.3, ease: ["hang", "pocket"] },
   sekar: { size: 1.15, quick: 1.15, tilt: 0.05, bounce: 1.2, lift: 0.04, ease: ["clasp", "hip", "hang"] },
 };
@@ -291,6 +294,9 @@ function shape(what: Act, u: number): Doing {
     case "hold":
       // Something in the right hand, in front of the belly, while the other one is free.
       return { right: { at: [0.175, 1.09, 0.265], out: 0.2, twist: 0.35, flex: 0.1, shape: "grip" }, add: { chestYaw: 0.04 } };
+    case "call":
+      // A telephone at the ear, the elbow close to the ribs.
+      return { right: { at: [0.128, 1.455, 0.045], out: 0.12, twist: -0.25, flex: 0.3, shape: "grip" }, add: { headRoll: -0.07, headBow: 0.03 } };
     case "one":
       return { right: { at: [0.235, 1.5, 0.2], out: 0.4, twist: -0.6, flex: -0.05, shape: "point" }, add: { headBow: -0.03, chestRoll: 0.03 } };
     case "rub": {

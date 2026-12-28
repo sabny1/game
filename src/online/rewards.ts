@@ -6,7 +6,9 @@ export const REWARDS: readonly number[] = [10, 15, 15, 15, 10, 25, 20, 20, 20, 2
 export const [RIDE_PAY, RIDES_A_DAY] = [4, 10];
 export const RACE_PRIZE = { won: 20, lost: 5 } as const;
 /** What the contract gives every new player, and how it counts. */
-export const START_COINS = 50;
+export const START_COINS = 200;
+/** For whoever joined when it was 50: EXTRA in contracts/griya. */
+export const EXTRA_COINS = 150;
 export const COIN = 10_000_000n;
 export const coins = (whole: number) => BigInt(whole) * COIN;
 /** 1.5 coins stay 1.5, 20 coins are 20. */

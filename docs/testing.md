@@ -340,3 +340,20 @@ Dilihat di Kayutangan, kampung, Ijen, dan di atas motor, versi HP dan desktop: t
 - Dicoba dengan sentuhan tiruan di layar 844 x 390, mobil dan motor: diputar 105 derajat berarti belok penuh, gas bisa ditahan sambil memutar, dan melepas satu jari tidak melepas yang lain. Tampilannya juga dilihat di 667 x 330.
 - Bensin dan kesehatan dipindah ke samping setir supaya tidak saling menutupi.
 - **Belum dicoba dengan jari sungguhan di HP sungguhan.**
+
+## 28 Desember 18.15, The Night Job
+- Tiga misi sesudah Pak Darmo diganti: ambil kunci, pancing penjaga, bawa mesin pulang saat kota mati lampu ([rincian](missions-rework.md)).
+- Tes misi diperbarui: urutan rencana, kunci, penjaga, lalu kabur. Supir otomatis membawa mesin pulang lewat Jl. Semeru dengan lampu kota mati, dan Galang tidak pernah lebih dekat dari 8 m lalu menyerah.
+- Temuan: rute terpendek masuk gang 2 meter, jadi dibelokkan ke jalan besar. Tombol "Give up" di HP menimpa setir, jadi dipindah ke samping peta kecil. Dilihat lagi di 844x390 saat kabur dan saat balapan.
+- FPS di laptop pengembangan, tampilan HP 844x390: sekitar 145 di adegan dan 97 saat kabur. Ini **bukan** angka HP asli.
+- Simpanan dari misi lama: delapan kombinasi bagian yang sudah selesai dites (`tests/missions-old-saves.test.ts`). Yang selesai tetap selesai, dan hanya sisanya yang diminta.
+- Temuan: selama The Night Job, HP di game mengira balapan malam sudah buka padahal di kota masih siang, lalu server menolak taruhannya. Sekarang HP memakai jam kota (`townHour`).
+- Selama misi cerita dan adegan film, pemain lain tidak digambar, tidak ada di peta, dan suara open mic mereka nol, hanya di layar pemain itu (`live.alone`). Pengiriman posisi ke server tidak diubah. Antar pesanan, ojek, dan balapan antar pemain tidak ikut.
+- Dicoba di browser dengan server lokal dan enam pemain tiruan: terlihat sebelum misi, hilang saat adegan dan saat kabur, muncul lagi sesudah menyerah. Suara open mic **belum** dicoba dengan orang sungguhan.
+
+## 28 Desember 18.30, saldo awal 200 OJIR
+- Permintaan pemilik, karena masih masa uji. Pemain baru mulai dengan 200 OJIR. Yang sudah punya dompet OJIR bisa mengambil 150 lagi di app OJIR, sekali per dompet, dijaga kontrak Griya (`top_up`, `is_full`).
+- Tes kontrak: 24 lolos, termasuk ambil dua kali, orang yang belum bergabung, dan tanpa tanda tangan pemiliknya.
+- Harga ikut naik supaya rumah pertama tetap harus dicari: rumah +150 (sekarang 210 sampai 875), mobil +100 (170 sampai 550), motor +20 sampai +50 (40 sampai 270). Part bengkel tetap.
+- Kontrak di testnet di-upgrade 18.32 WIB, alamatnya sama. Dompet tes yang bergabung sebelum upgrade ([50](https://stellar.expert/explorer/testnet/tx/edc8a86f376ec584b994f6dbd0266d7369e60b9387bb49e62d97ae99a898b936)) menjadi [200](https://stellar.expert/explorer/testnet/tx/3b38dea1b8ea1f9971f60bcd36d540438360b665edf1001721b50b2eb708c956), dan percobaan kedua ditolak. `scripts/e2e-griya.mjs` lolos seluruhnya ([bukti](proof-griya.json)).
+- Di browser 844x390, dompet tes lama menekan Collect di app OJIR. Status loginnya disimulasikan. Login Google sungguhan belum dicoba.

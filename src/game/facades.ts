@@ -300,7 +300,7 @@ function roomMaterial(shop: boolean) {
         }
         // Shops have their lamps on by now: white tubes in most, warm bulbs in some.
         vec3 lamp = mix(vec3(1.0, 0.92, 0.78), vec3(1.0, 0.66, 0.36), step(0.55, fract(vSeed * 61.0)));
-        totalEmissiveRadiance = room * lamp * mix(1.5, 1.05, clamp(-meet.z / 4.0, 0.0, 1.0)) * (0.55 + 0.45 * fract(vSeed * 37.0)) * mix(0.8, 1.25, switched(0.1));`
+        totalEmissiveRadiance = room * lamp * mix(1.5, 1.05, clamp(-meet.z / 4.0, 0.0, 1.0)) * (0.55 + 0.45 * fract(vSeed * 37.0)) * mix(0.8, 1.25, switched(0.1)) * mix(1.0, 0.03 + 0.97 * switched(0.1), nightOn);`
       : /* glsl */ `
         vec3 paint = mix(vec3(0.62, 0.56, 0.47), vec3(0.42, 0.47, 0.5), step(0.6, vSeed));
         vec3 room = paint * 0.62;
@@ -316,7 +316,7 @@ function roomMaterial(shop: boolean) {
         float cloth = step(0.42, fract(vSeed * 13.0)) * step(drawn * 1.3, abs(vPane.x));
         vec3 fabric = mix(vec3(0.66, 0.62, 0.53), mix(vec3(0.34, 0.42, 0.4), vec3(0.5, 0.31, 0.24), step(0.5, drawn)), step(0.6, fract(vSeed * 41.0)));
         room = mix(room, fabric * (0.75 + 0.25 * sin(vPane.x * 55.0)) * 1.4, cloth);
-        totalEmissiveRadiance = room * (vColor.rgb * vec3(1.0, 0.86, 0.66) * switched(vColor.r > 0.99 ? 0.1 : fract(vColor.r * 7.3 + 0.2)) * 1.9 + (1.0 - lampsOn) * vec3(0.13, 0.13, 0.15));`;
+        totalEmissiveRadiance = room * (vColor.rgb * vec3(1.0, 0.86, 0.66) * switched(vColor.r > 0.99 ? 0.1 : fract(vColor.r * 7.3 + 0.2)) * 1.9 + (1.0 - nightOn) * vec3(0.13, 0.13, 0.15));`;
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vPane;\nvarying vec3 vEye;\nvarying float vSeed;\n${GLASS_GLSL}`)
       .replace("#include <color_fragment>", "")

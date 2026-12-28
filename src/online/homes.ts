@@ -68,7 +68,9 @@ const LISTED: readonly (readonly [area: Area, first: number, houses: readonly Li
 const long = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.z - a.z);
 /** Coins for a square metre of ground, and of floor. */
 const [GROUND, FLOOR] = [0.32, 0.62];
-export const worth = (area: Area, land: number, built: number) => Math.max(60, Math.round(((land * GROUND + built * FLOOR) * AREAS[area].worth) / 5) * 5);
+/** On top of every price since players start with 200 coins and not 50: a first house is still earned. */
+const MORE = 150;
+export const worth = (area: Area, land: number, built: number) => MORE + Math.max(60, Math.round(((land * GROUND + built * FLOOR) * AREAS[area].worth) / 5) * 5);
 
 /** The front runs from left to right as seen from the street. `out` metres before it is the gate, `along` it from 0 to 1. */
 function place(points: readonly Point[], out: number, along: number) {

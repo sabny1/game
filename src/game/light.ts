@@ -59,6 +59,8 @@ export const day = {
   sunward: { value: new THREE.Vector3(0, 1, 0) },
   sunGlow: { value: colour() },
   lampsOn: { value: 0 },
+  /** The same for whatever has a battery: it stays on when the power fails. */
+  nightOn: { value: 0 },
   wetWeather: { value: 1 },
   /** Rain water on everything that lies open to the sky: 0 dry, 1 soaked. */
   soaked: { value: 0 },
@@ -109,7 +111,24 @@ export function onLight(run: (lamps: number) => void) {
   return () => void listeners.delete(run);
 }
 
+const nightly = new Set<(lamps: number) => void>();
+/** The same for vehicles, torches and leaves, which do not care about the mains. */
+export function onNight(run: (lamps: number) => void) {
+  nightly.add(run);
+  run(day.nightOn.value);
+  return () => void nightly.delete(run);
+}
+/** How much power the town has: 1 as always, 0 none. Going down, it takes one stretch of a street after the other. */
+let power = 1;
+export function setPower(much: number) {
+  if (much === power) return;
+  power = much;
+  setLight(latest);
+}
+let latest = NOON;
+
 export function setLight(hour: number) {
+  latest = hour;
   const { east, north, up } = sunAt(hour);
   toTown(east, north, up, day.sunward.value);
   const height = THREE.MathUtils.radToDeg(Math.asin(up));
@@ -149,7 +168,10 @@ export function setLight(hour: number) {
   // Light that skims the ground would throw endless shadows.
   if (height > -4) beam.from.y = Math.max(beam.from.y, 0.1);
   beam.from.normalize();
+  day.nightOn.value = day.lampsOn.value;
+  day.lampsOn.value *= power;
   for (const run of listeners) run(day.lampsOn.value);
+  for (const run of nightly) run(day.nightOn.value);
 }
 
 /** How wet the ground is at a spot in town, from 0 to 1: puddles with drier parts between. */
@@ -213,6 +235,7 @@ float litAt(vec2 at) { return switched(0.5 + 0.5 * sin(at.x * 0.047 + 2.0 * sin(
 export const switched = (seed: number, lamps: number) => Math.min(lamps, 0.12) + 0.88 * THREE.MathUtils.smoothstep(lamps, 0.3 + 0.52 * seed, 0.32 + 0.52 * seed) * (0.62 + 0.38 * lamps);
 chunks.lights_pars_begin = /* glsl */ `
 uniform float lampsOn;
+uniform float nightOn;
 ${DUSK_GLSL}
 uniform sampler2D lampMap;
 vec3 lampLight(vec3 at, vec3 face) {

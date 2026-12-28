@@ -19,6 +19,7 @@ import {
 } from "./bengkel.ts";
 import { MissionNpc } from "./figures.tsx";
 import { FilmPlayer } from "./films/FilmPlayer.tsx";
+import { readyProps } from "./films/props.tsx";
 import { useFilms } from "./films/store.ts";
 import { captureCanvasJpeg, evaluatePhotoFrame, photoBridge } from "./photo.ts";
 import {
@@ -26,7 +27,7 @@ import {
   DELIVERY_STOPS,
   NEIGHBOR_PICKUP_SPOT,
   PHOTO_GUIDE_SPOT,
-  SPARE_PARTS,
+  nextPart,
   WORKSHOP_NAME,
   WORKSHOP_SITE,
   WORKSHOP_STYLES,
@@ -161,6 +162,10 @@ function MissionLoop() {
   useFrame(({ camera }, delta) => {
     if ((since.current += delta) < 0.25) return;
     since.current = 0;
+    // The engine and the rest of the night, before somebody asks for them.
+    const { stage } = useMissions.getState().state.main;
+    const me = whereabouts();
+    if (stage === "parts" || (stage === "meet" && Math.hypot(me.x - WORKSHOP_SITE.x, me.z - WORKSHOP_SITE.z) < 60)) readyProps();
     const { x, z } = camera.position;
     const e = camera.matrixWorld.elements;
     keepQuiet({ x, z }, { x: -e[8]!, z: -e[10]! });
@@ -242,8 +247,8 @@ function MissionLoop() {
     if (main.stage === "meet") {
       consider(ownerSpot.x, ownerSpot.z, { id: "workshop-meet", label: "Help Pak Darmo with the door", sublabel: WORKSHOP_NAME }, reach + 1.5);
     } else if (main.stage === "parts") {
-      for (const p of SPARE_PARTS) {
-        if (main.parts[p.id]) continue;
+      const p = nextPart(main.parts);
+      if (p) {
         consider(p.spot.x, p.spot.z, { id: `part-${p.id}`, label: `Talk to ${p.npcName}`, sublabel: p.name });
       }
       consider(ownerSpot.x, ownerSpot.z, { id: "workshop-parts-hint", label: "Check in with Pak Darmo", sublabel: WORKSHOP_NAME });
@@ -398,7 +403,7 @@ export default function MissionWorld() {
 
           {/* Spare part NPCs (only mounted during "parts" for remaining parts) */}
           {main.stage === "parts" &&
-            SPARE_PARTS.filter((p) => !main.parts[p.id]).map((p) => (
+            [nextPart(main.parts)].map((p) => p && (
               <MissionNpc key={p.id} who={p.npcModel} colour={p.npcColour} x={p.spot.x} z={p.spot.z} facing={p.heading} beacon />
             ))}
 

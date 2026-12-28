@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { dropRaw } from "./letGo.ts";
 import { preloadModel, useModel } from "./model.ts";
-import { onLight } from "./light.ts";
+import { onNight } from "./light.ts";
 import { veiled } from "./veil.ts";
 import { toFloats } from "./shapes.ts";
 import { loadTexture } from "./textures.ts";
@@ -65,7 +65,7 @@ export const sway = { value: 0 };
 /** How far leaves go with it: 1 in a breeze, about 3 in a storm. */
 export const gust = { value: 1 };
 const daylight = { value: 1 };
-onLight((lamps) => (daylight.value = 1 - lamps));
+onNight((lamps) => (daylight.value = 1 - lamps));
 const made = new Map<string, THREE.MeshStandardMaterial>();
 const once = (name: string, make: () => THREE.MeshStandardMaterial) => {
   const known = made.get(name) ?? veiled(make());

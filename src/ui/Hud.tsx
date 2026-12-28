@@ -129,7 +129,7 @@ function drawMap(canvas: HTMLCanvasElement, way: readonly Point[]) {
   for (const car of vehicles) ctx.fillRect(car.x - 1.3, car.z - 1.3, 2.6, 2.6);
 
   // Other players: a dot with a white edge.
-  for (const { now } of others.tracks.values()) {
+  for (const { now } of live.alone ? [] : others.tracks.values()) {
     ctx.beginPath();
     ctx.arc(now.x, now.z, 4.2, 0, Math.PI * 2);
     ctx.fillStyle = "#4f8dff";

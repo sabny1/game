@@ -6,7 +6,7 @@ import { fitPart, owns, type Part, PARTS, SLOTS, useTuning } from "../game/car-p
 import { usePerks } from "../game/perks.ts";
 import { closeGarage, useOpen } from "../online/open.ts";
 import { buyPart, join, refit, refreshPurse, usePurse } from "../online/purse.ts";
-import { coins, coinText } from "../online/rewards.ts";
+import { coins, coinText, START_COINS } from "../online/rewards.ts";
 import { usePolling } from "../shop/polling.ts";
 import { Outcome } from "./Phone.tsx";
 
@@ -83,7 +83,7 @@ function Shelves() {
         {buying && (guest ? (
           <button type="button" className="main" onClick={() => void signOut()}>Sign in to buy parts</button>
         ) : !known ? null : !purse ? (
-          <button type="button" className="main" disabled={busy !== null} onClick={() => void join()}>Take your first 50 OJIR</button>
+          <button type="button" className="main" disabled={busy !== null} onClick={() => void join()}>Take your first {START_COINS} OJIR</button>
         ) : short > 0n ? (
           <p>You need {coinText(short)} more OJIR. Missions and street races pay.</p>
         ) : (

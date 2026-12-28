@@ -3,6 +3,31 @@
 Status: **DISETUJUI pemilik 27 Des 2026, sedang dibangun.** Belum digabung ke `src/missions`; lihat checkpoint di bawah.
 Batas waktu: fitur dibekukan 28 Des 20.00 WIB.
 
+## Checkpoint 28 Des 2026, 18.15 WIB: The Night Job
+
+Tiga misi sesudah Pak Darmo diganti cerita dan caranya, disetujui pemilik 28 Des. **Belum di-commit.**
+
+**Cerita.** Mesin mobil Pak Darmo diambil Bos Rudi, rentenir yang mengatur balap malam, untuk utang yang sudah lunas. Besok mesin itu masuk mobil Galang. Pemain punya satu malam untuk mengambilnya kembali.
+
+| Bagian | Adegan | Yang dimainkan |
+|---|---|---|
+| Rencana | `night-0-plan`, bengkel | |
+| 1. Mbak Sari, stasiun lama | `night-1-spy`, lalu `night-1-key` | Kejar kurir yang bawa kunci |
+| 2. Budi, Jl. Merdeka Utara | `night-2-decoy`, lalu `night-2-galang` | Drift 60 detik supaya penjaga pergi |
+| 3. Tante Lilis, gudang pintu biru | `night-3-dark`, lalu `night-3-mercy` | Lampu kota mati, bawa mesin pulang 1,4 km lewat Kayutangan sambil dikejar Galang |
+| Balapan | `scene-3-startline`, `scene-3-finish` | Tetap. Rudi mempertaruhkan bengkel, nomor mesin membuktikan pemiliknya |
+
+- Urutannya sekarang tetap: Sari, Budi, Lilis (`nextPart` di `quests.ts`). Nama bagian di simpanan, bit NFT, bonus balapan, dan hadiah OJIR **tidak berubah**. "Papers" di cerita hanya kertas, bukan NFT.
+- Adegannya data di `films/night.ts`. Mesin, kotak listrik, pintu gulung, senter, dan peta di `films/props.tsx`, modelnya `public/models/night.glb` dari `scripts/blender/night.py` (karya sendiri).
+- Mati lampu: `setPower` di `src/game/light.ts`. Lampu jalan, jendela, dan neon padam bergantian. Kendaraan dan senter ikut `onNight`, jadi tetap menyala.
+- Malam ditahan dari rencana sampai mesin pulang, hanya untuk pemain itu. Sesudahnya kembali ke jam kota.
+- Selama misi dan adegan, pemain lain disembunyikan di layar pemain itu saja (`live.alone`, diatur `stepPlay`). HP memakai jam kota untuk balapan malam (`townHour`).
+- Rute pulang lewat Jl. Semeru, karena rute terpendek masuk gang selebar 2 meter.
+- Bos Rudi, kurir, dan dua penjaga memakai model warga yang sudah ada.
+
+**Sudah dicek.** Semua tes, `tsc`, dan build produksi. Dimainkan di browser dengan supir otomatis: rencana sampai kunci dan penjaga dalam satu jalan, lalu kabur sampai mesin di rumah dalam jalan kedua. Adegan dilihat lewat gambar diam di 960x540, dan tiga adegan malam juga di 844x390 mode sentuh.
+**Belum dicek.** Suara belum didengarkan orang, drift di browser dimenangkan dengan mengisi skor, dan belum dimainkan orang dari awal sampai akhir atau di HP asli.
+
 ## Checkpoint 27 Des 2026, malam: misi baru sudah di folder utama
 
 Misi baru sudah di-commit dan di-push (`10dbdd4`). Rumah yang menembus bengkel dan dua lampu adegan diperbaiki di `77f37af`.

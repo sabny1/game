@@ -111,6 +111,14 @@ export function FilmOverlay() {
       <div className="ms-film-bar ms-film-bar-top" aria-hidden="true" />
       <div className="ms-film-bar ms-film-bar-bottom" aria-hidden="true" />
 
+      {/* Where this is, as a film writes it. */}
+      {def.place && !dark && (
+        <div className="ms-film-place" key={def.id}>
+          <strong>{def.place[0]}</strong>
+          <span>{def.place[1]}</span>
+        </div>
+      )}
+
       {/* Hold-to-skip button (>= 44px, bottom-right, works with Space or touch/mouse) */}
       <button
         type="button"

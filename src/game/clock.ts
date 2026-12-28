@@ -48,6 +48,8 @@ export function followTown() {
 }
 /** The hour of the day, from 0 up to 24. */
 export const hourNow = (now = performance.now()): number => passed(now) % 24;
+/** The hour of the town, even while a mission holds the night for this player alone. The server's races go by it. */
+export const townHour = (): number => townHours(Date.now() + behind) % 24;
 /** The day of the week, 0 for Sunday. */
 export const dayNow = (now = performance.now()): number => (START_DAY + Math.floor(passed(now) / 24)) % 7;
 /** Whole weeks since the first Sunday, and hours into this one. */

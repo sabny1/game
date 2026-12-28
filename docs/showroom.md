@@ -22,7 +22,7 @@ Jl. Brawijaya, x 30,94 z 293,91 (`facing` -0,307). Tanah kosong di peta, 26 x 18
 | Keadaan | Yang tampil |
 |---|---|
 | Tamu | Sign in to buy |
-| Belum punya dompet OJIR | Take your first 50 OJIR |
+| Belum punya dompet OJIR | Take your first 200 OJIR |
 | OJIR kurang | You need N more OJIR |
 | Cukup | Buy for N OJIR |
 | Sudah punya, belum keluar | Bring it to the door |

@@ -10,7 +10,7 @@ import { type Area, AREAS, type Home, homeOf, HOMES } from "../online/homes.ts";
 import { nameOf } from "../online/names.ts";
 import { closeOffice, useOpen } from "../online/open.ts";
 import { buyHome, join, refreshPurse, usePurse } from "../online/purse.ts";
-import { coins, coinText } from "../online/rewards.ts";
+import { coins, coinText, START_COINS } from "../online/rewards.ts";
 import { usePolling } from "../shop/polling.ts";
 import { Outcome } from "./Phone.tsx";
 
@@ -61,7 +61,7 @@ function Details({ home }: { home: Home }) {
         ) : kind === "guest" ? (
           <button type="button" className="main" onClick={() => void signOut()}>Sign in to buy</button>
         ) : !known ? null : !purse ? (
-          <button type="button" className="main" disabled={waiting} onClick={() => void join()}>Take your first 50 OJIR</button>
+          <button type="button" className="main" disabled={waiting} onClick={() => void join()}>Take your first {START_COINS} OJIR</button>
         ) : short! > 0n ? (
           <p>You need {coinText(short!)} more OJIR</p>
         ) : sure ? (

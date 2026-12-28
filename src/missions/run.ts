@@ -89,7 +89,8 @@ export function stepRunner(track: Track, r: Runner, pace: number, others: readon
 
 // ---- The race round Kayutangan ----
 
-const [CORNER, SEMERU] = [{ x: 453, z: 483 }, { x: -125, z: 679 }];
+const CORNER = { x: 453, z: 483 };
+export const SEMERU: Point = { x: -125, z: 679 };
 /** Where Jalan Kawi begins, a little way past the workshop. Both ways home meet there. */
 export const FINISH: Point = { x: 230.03, z: 915.43 };
 const RACER = { grip: 8, brakes: 8, top: 36 };
@@ -330,8 +331,8 @@ export interface Load {
   why: "time" | "broken" | null;
 }
 /** Enough for somebody who keeps moving at `pace` metres a second, and a bit. */
-export function createLoad(from: Point, to: Point, pace = 12.5): Load {
-  const seconds = Math.round(createPath([from, ...createRoute(to, 1)(from)]).length / pace + 14);
+export function createLoad(from: Point, to: Point, pace = 12.5, way = [from, ...createRoute(to, 1)(from)]): Load {
+  const seconds = Math.round(createPath(way).length / pace + 14);
   return { left: seconds, whole: seconds, state: 1, near: 0, phase: "run", why: null };
 }
 export interface Bumps {

@@ -1,78 +1,78 @@
 {
   "contractId": "CDEGYPR6JYBTKRRXFFMAFQXFSMBJ3LOR7S2BPYA2F6AIGNUX4XYGWBPT",
   "akteId": "CD4BAYQIEGJCWZG7VFLCI6SFQ4P3CXLO22CCH7BFDYIBVV5V77ITE2CA",
-  "ranAt": "2026-12-28T00:28:12.391Z",
-  "player": "GCEHLILOYEDI2LN3M6EKG6SG2YA4IXFLUPOKXVZSSYFCVBQJPTPECK3Q",
-  "friend": "GD2I5HP5VNLDZH3NWJKIZVVJENQTTXY5JGGXYFHM6RZOOJSMLO3Y46AK",
-  "house": 937594,
+  "ranAt": "2026-12-28T11:34:52.844Z",
+  "player": "GCDVV6RE2FUUDELPZHPQMJWIPN75R6HALPNJSD6HXLLIMUPRR6KY7QUO",
+  "friend": "GC7TXRV67JQJHYPVT53IGL3MRS4XGE6TIYZIDDOT4TUIEKNFSQGMQJLO",
+  "house": 977598,
   "steps": [
     {
-      "name": "join: 50 OJIR",
-      "tx": "061391cdf177fd0870f490e8cf67873b19cd75b2b35d0c3db4dc6b36aaf781bf"
+      "name": "join: 200 OJIR",
+      "tx": "023416971c7303759a60bbf998abc82bb30f975dfeeaff6a035cf2e36e7dbbc5"
     },
     {
       "name": "a mission",
-      "tx": "d649edfa9f54644dc8dd96d81dca60d0a269b7104f0957bd392dd57cd3b55b4b"
+      "tx": "b488e591361781e4e06a9d64c2a5c5339dbf9c458c645856f05a13786945ff79"
     },
     {
       "name": "won a race",
-      "tx": "c9c01e7e565d596441c296ac2cd6b2566c4c8e02440ca8deb548e8c1c0150dde"
+      "tx": "d6ef2ed9076122ebce4db61fc83211119376e742730118307ae65b9181c4a03e"
     },
     {
       "name": "bought Test house 1",
-      "tx": "b7b4f15bd02764a1623029d28725ec2676d6a0ac8ced01420553f3a92e30ccee"
+      "tx": "53a1d8c9cd61144b715496d6bd3a1c26a6dc7d543cc5474352d7d9a87ad27811"
     },
     {
       "name": "big brakes for the car",
-      "tx": "b8cf8c9510355a322847b94a0a3a5b808ea482f61390c780ada5e56634a2a04e"
+      "tx": "922e9c9406ce09a22ec4195ef62a3fa02c3fb6357542c3011f0e99862131ca0b"
     },
     {
       "name": "deed given to a friend",
-      "tx": "42677f1d425478c470a9d7bf1475926bdd7593c8a5f2c5d072ff365a30aed4cd"
+      "tx": "231bb890963b828188fdcd0291ee31998300adacd3bfbcd8dab33213518c6874"
     },
     {
       "name": "friend puts a name on it",
-      "tx": "c9be4ec164939b4bc0b902d15306af4c5831254d64898050c8f37b44f5ced0dd"
+      "tx": "ae806c130cfa09d55ab2f047ba91b42cd4960894004ce72b0289c20d8386db91"
     },
     {
       "name": "a developer signs up",
-      "tx": "12ac39a9eb5d8041628d15add97b48e9ea5c1662d91b6e54e7c56efb5efbf7d3"
+      "tx": "2277b66a964bb31cf1e5c2c18b9d1d5aeb192cbcd7aba6af033c70ba7141ad61"
     },
     {
       "name": "a house for nothing",
-      "tx": "f6a825a59d3c45a3261f3e7cf4be788d283de1035d60ab5398149cb6ff83ef8e"
+      "tx": "a6566133862761e82555934ddc4acf88125a0bc7529f2ba7db1329b32611eb5c"
     },
     {
       "name": "a motorbike of their own",
-      "tx": "6bacfe18a53efeef1f155e4eaa2697a65cffc0215d1da5608a14d25929e85625"
+      "tx": "7117850c8d79fbf09cf018779987ba2a0e160d49e4061f3545566e963b6d824b"
     },
     {
       "name": "its paper given to somebody",
-      "tx": "52207f92fbd809286e9861e964099de3d61e9f4faf8a7a758c9f09f1bfc98dfc"
+      "tx": "e1f3d5f0e413274827782b38c0a0fa13c84c530c5ecf03198a1719034d931823"
     },
     {
       "name": "a passenger brought home",
-      "tx": "81133c6b971318720dbf27abe32df53ce390b5fe68afa4d2cc038eee5064454e"
+      "tx": "46c152410236038e6f5278b74a025911994a6fbfedb4dfd49037c6a2a3585224"
     },
     {
       "name": "5 OJIR put aside for a race",
-      "tx": "3269583f6e7bc7f0bce2685d0c70ab4286a59bf219645d586e146b6c2ebc2d7b"
+      "tx": "98c0a1835ae57ee65b4a16f8a9da80bf8e8a9cda693e3b207f4d419f0b50c8dd"
     },
     {
       "name": "the friend puts in the same",
-      "tx": "ba8b2b73945f6ea05d152e5718fcc4290ecb137ffc721db3a064c505802db214"
+      "tx": "b7ad7fa039cf94f73dd0cb0fcef51e923ba04b2b2f86178a61fb995796f2c76d"
     },
     {
       "name": "the friend wins both",
-      "tx": "2a1f8b2ddd7fe2c47e20cc21da6106b4a93e0c40d24172d0edaaf64b537f14ac"
+      "tx": "e27261d996bf172676e364286e26a9a47e9ed32d772131c97f401774e92cc80a"
     },
     {
       "name": "a fare put aside",
-      "tx": "d376f56456d1c83d9bd4dc53fb20b00d5a7875ffe3183ccfb709ede384f11165"
+      "tx": "9d9228e3e5a3806e4d91a62338e88e1bd5bc66b3963ceeb91c03818b1491d0a9"
     },
     {
       "name": "the ride was called off",
-      "tx": "f3033c61f90322251c23ecbd85eec9a8616494032d2c77d514c3585dda8ba0a4"
+      "tx": "c1f5ceb644d16119cb42c273e2b57570c054287ea819cb66a100f108bae5d71b"
     }
   ]
 }

@@ -32,7 +32,7 @@ export function Beams() {
       blendDst: THREE.SrcAlphaFactor,
       blendSrcAlpha: THREE.ZeroFactor,
       blendDstAlpha: THREE.OneFactor,
-      uniforms: { lampsOn: day.lampsOn },
+      uniforms: { lampsOn: day.nightOn },
       vertexShader: "varying vec2 vAt; varying float vFar; void main() { vAt = vec2(position.x * 2.0, -position.z); vec4 p = viewMatrix * instanceMatrix * vec4(position, 1.0); vFar = -p.z; gl_Position = projectionMatrix * p; }",
       fragmentShader: /* glsl */ `
         uniform float lampsOn;
@@ -55,7 +55,7 @@ export function Beams() {
   }, []);
 
   useFrame(({ camera }) => {
-    mesh.visible = day.lampsOn.value > 0.25;
+    mesh.visible = day.nightOn.value > 0.25;
     if (!mesh.visible) return;
     let count = 0;
     const put = (x: number, z: number, heading: number, front: number, wide: number, long: number, y = 0.02) => {

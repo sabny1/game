@@ -2,16 +2,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createCar, stepCar } from "../src/game/car.ts";
 import { hourNow, setClock } from "../src/game/clock.ts";
-import { createRoute, type Point } from "../src/game/layout.ts";
+import { day } from "../src/game/light.ts";
 import { live, useWorld } from "../src/game/world.ts";
 import { fromWorkshop, STREET } from "../src/missions/bengkel.ts";
 import { collectPart, createInitialState, lossesOf, meetWorkshop, type MissionState, perksOf, syncCoffeeOrder } from "../src/missions/engine.ts";
 import { useFilms } from "../src/missions/films/store.ts";
-import { backOnTrack, busyElsewhere, beginChase, beginDrift, beginExpress, beginLoom, beginRace, beginShutter, giveUp, play, pull, stepPlay, stop, usePlay } from "../src/missions/play.ts";
+import { backOnTrack, busyElsewhere, beginChase, beginDrift, beginEscape, beginExpress, beginLoom, beginRace, beginShutter, giveUp, play, pull, stepPlay, stop, usePlay } from "../src/missions/play.ts";
 import { DELIVERY_ORIGIN, DELIVERY_STOPS, SPARE_PARTS } from "../src/missions/quests.ts";
 import { chaseTrack, nearestAlong, offBeat, raceTrack } from "../src/missions/run.ts";
 import { useMissions } from "../src/missions/store.ts";
-import { createTrack, limitAt, progressOn, type Track } from "../src/missions/track.ts";
+import { limitAt, progressOn, type Track } from "../src/missions/track.ts";
 
 vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 const DT = 1 / 60;
@@ -74,6 +74,36 @@ describe("a race against another player", () => {
   });
 });
 
+describe("the other players", () => {
+  it("are out of the story while it is played, and back right after", () => {
+    stepPlay(DT);
+    expect(live.alone).toBe(false);
+    beginEscape();
+    stepPlay(DT);
+    expect(live.alone).toBe(true);
+    giveUp();
+    expect(live.alone).toBe(false);
+    // A scene is part of it too, also one that is only looked at again.
+    useWorld.setState({ mode: "walking" });
+    useFilms.getState().play("night-0-plan", { replay: true });
+    stepPlay(DT);
+    expect(live.alone).toBe(true);
+    useFilms.getState().finish(true);
+    stepPlay(DT);
+    expect(live.alone).toBe(false);
+  });
+  it("stay for a ride, a race with one of them, and a delivery", () => {
+    live.duty = true;
+    stepPlay(DT);
+    expect(live.alone).toBe(false);
+    live.duty = false;
+    beginExpress(DELIVERY_ORIGIN, DELIVERY_STOPS[0]!);
+    stepPlay(DT);
+    expect(play.now?.kind).toBe("load");
+    expect(live.alone).toBe(false);
+  });
+});
+
 describe("beginning anew", () => {
   it("ends whatever was being played, in a tuned car too", () => {
     const plain = live.car.spec;
@@ -112,6 +142,10 @@ describe("the door", () => {
     expect(useFilms.getState().active?.id).toBe("scene-1-shutter");
     useFilms.getState().finish(true);
     expect(state().main.stage).toBe("parts");
+    // Then everybody round the map, on one long night.
+    expect(useFilms.getState().active?.id).toBe("night-0-plan");
+    useFilms.getState().finish(true);
+    expect(hourNow()).toBeGreaterThan(19);
     expect(useWorld.getState().pin?.name).toContain("Mbak Sari");
     quiet();
   });
@@ -119,20 +153,24 @@ describe("the door", () => {
 
 describe("the courier", () => {
   const { spot } = SPARE_PARTS[0]!;
-  it("is caught, hands over the box, and the tank does not empty on the way", () => {
+  it("is caught, hands over the key, and the tank does not empty on the way", () => {
     const track = chaseTrack();
     let d = nearestAlong(track, spot);
     Object.assign(live.car, createCar(track.path.at(d)));
     beginChase();
     expect(live.clear).toBe(true);
     let duty = true;
-    run(() => state().main.parts.manifold, () => {
+    run(() => useFilms.getState().active !== null, () => {
       d = progressOn(track, live.car, d).distance;
       drive(track, d, 1, 20);
       if (play.now) duty &&= live.duty || play.now.kind !== "chase" || play.now.chase.time < 0.1;
     }, 120);
     expect(duty).toBe(true);
-    expect(useMissions.getState().dialog?.speaker).toBe("Courier");
+    expect(useFilms.getState().active?.id).toBe("night-1-key");
+    expect(useWorld.getState().mode).toBe("walking");
+    useFilms.getState().finish(true);
+    expect(state().main.parts.manifold).toBe(true);
+    expect(useMissions.getState().dialog?.speaker).toBe("Mbak Sari");
     stepPlay(DT);
     expect([live.duty, live.clear]).toEqual([false, false]);
     expect(live.placed).toEqual([]);
@@ -156,42 +194,57 @@ describe("the courier", () => {
 });
 
 describe("Budi", () => {
-  it("waits for the car, and gives his springs for enough points", () => {
+  it("waits for the car, and the guards are gone for enough points", () => {
     useWorld.setState({ mode: "riding" });
     beginDrift();
     for (let i = 0; i < 200; i++) stepPlay(DT);
     expect(play.now?.kind === "drift" && play.now.drift.left).toBe(60);
     useWorld.setState({ mode: "driving" });
-    run(() => state().main.parts.coilovers, () => {
+    run(() => useFilms.getState().active !== null, () => {
       const wild = clock % 7000 < 5000;
       Object.assign(live.car, { speed: 11, slide: wild ? 7 : 0 });
     }, 70);
+    expect(useFilms.getState().active?.id).toBe("night-2-galang");
+    useFilms.getState().finish(true);
+    expect(state().main.parts.coilovers).toBe(true);
     expect(useMissions.getState().dialog?.speaker).toBe("Budi");
     expect(perksOf(state()).shortcut).toBe(play.now === null && useMissions.getState().dialog!.lines.length > 1);
   });
 });
 
-/** Streets from one place to another, as somebody drives them. */
-const way = (from: Point, to: Point) => createTrack([from, ...createRoute(to, 1)(from)], { grip: 7, brakes: 7, top: 24 });
-describe("something fragile", () => {
-  it("can be brought in time by who drives well, and is lost by who knocks into things", () => {
+describe("the engine", () => {
+  it("gets home in the dark with who drives well, Galang behind them, and is lost by who knocks into things", () => {
     beginLoom(true);
     expect(play.now?.kind === "load" && play.now.going).toBe(false);
-    const track = way(live.car, play.now?.kind === "load" ? play.now.to : live.car);
+    if (play.now?.kind !== "load" || !play.now.hunt) throw new Error("nobody is after us");
+    const { track } = play.now.hunt;
     let d = 0;
-    run(() => state().main.parts.harness, () => {
+    let [close, dark, gone] = [Infinity, 1, false];
+    run(() => useFilms.getState().active !== null, () => {
       d = progressOn(track, live.car, d).distance;
-      drive(track, d, 0.7);
+      drive(track, d, 0.6, 20);
+      if (play.now?.kind !== "load" || !play.now.hunt) return;
+      const { hunt } = play.now;
+      dark = Math.min(dark, day.lampsOn.value);
+      if (hunt.gone) gone = true;
+      else if (hunt.runner.distance > 0) close = Math.min(close, hunt.gap);
     }, 160);
+    expect([dark, gone]).toEqual([0, true]);
+    expect(close).toBeGreaterThan(8);
+    expect(close).toBeLessThan(40);
+    expect(useFilms.getState().active?.id).toBe("night-3-mercy");
+    useFilms.getState().finish(true);
+    expect(state().main.parts.harness).toBe(true);
     expect(perksOf(state()).lights).toBe(true);
 
     useMissions.setState({ state: at("parts"), dialog: null });
+    useWorld.setState({ mode: "driving" });
     beginLoom(true);
     run(() => usePlay.getState().card !== null, () => {
       live.car.speed = 12;
       Object.assign(live.car, clock % 1000 < 17 ? { sinceHit: 0, hit: 0.6 } : { sinceHit: live.car.sinceHit + DT });
     }, 30);
-    expect(usePlay.getState().card?.title).toBe("The loom broke");
+    expect(usePlay.getState().card?.title).toBe("She fell out of the boot");
     expect(state().main.parts.harness).toBe(false);
     quiet();
   });

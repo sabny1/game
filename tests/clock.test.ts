@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 
 it("gives everybody the same hour, whenever they come", async () => {
   vi.useFakeTimers({ toFake: ["Date", "performance"] });
-  const { TOWN_BEGAN, HOUR_SECONDS, clockText, dayText, dayNow, followTown, hourNow, setBehind, setClock, startClock } = await import("../src/game/clock.ts");
+  const { TOWN_BEGAN, HOUR_SECONDS, clockText, dayText, dayNow, followTown, hourNow, setBehind, setClock, startClock, townHour } = await import("../src/game/clock.ts");
   // The opening screen has its own afternoon.
   vi.setSystemTime(TOWN_BEGAN + 45 * HOUR_SECONDS * 1000);
   expect(clockText(hourNow())).toBe("16.00");
@@ -17,6 +17,8 @@ it("gives everybody the same hour, whenever they come", async () => {
   expect(hourNow()).toBeCloseTo(6, 3);
   vi.advanceTimersByTime(HOUR_SECONDS * 500);
   expect(hourNow()).toBeCloseTo(6.5, 3);
+  // The races of the server do not wait for it.
+  expect(townHour()).toBeCloseTo(22, 3);
   followTown();
   expect(hourNow()).toBeCloseTo(22, 3);
   // A device whose clock is a quarter of an hour late.

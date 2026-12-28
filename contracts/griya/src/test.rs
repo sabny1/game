@@ -43,9 +43,10 @@ fn world() -> World {
 }
 
 impl World {
+    /// Somebody from the days when everybody began with 50 coins.
     fn newcomer(&self) -> Address {
         let player = Address::generate(&self.env);
-        self.griya.join(&player);
+        self.env.as_contract(&self.griya.address, || keep(&self.env, &player, &Player { coins: 50 * COIN, ..FRESH }));
         player
     }
     fn sign(&self, player: &Address, race: u64, prize: i128) -> BytesN<64> {
@@ -62,13 +63,36 @@ impl World {
 }
 
 #[test]
-fn starts_everybody_with_fifty_coins_once() {
+fn starts_everybody_with_two_hundred_coins_once() {
     let w = world();
     let player = Address::generate(&w.env);
     assert_eq!(w.griya.balance(&player), 0);
-    assert_eq!(w.griya.join(&player), 50 * COIN);
+    assert_eq!(w.griya.join(&player), 200 * COIN);
     assert_eq!(w.griya.try_join(&player), Err(Ok(Error::AlreadyJoined)));
-    assert_eq!(w.griya.balance(&player), 50 * COIN);
+    // There is nothing left to top up.
+    assert!(w.griya.is_full(&player));
+    assert_eq!(w.griya.try_top_up(&player), Err(Ok(Error::AlreadyPaid)));
+    assert_eq!(w.griya.balance(&player), 200 * COIN);
+}
+
+#[test]
+fn whoever_joined_with_fifty_gets_the_rest_once() {
+    let w = world();
+    let (player, poor) = (w.newcomer(), w.newcomer());
+    assert!(!w.griya.is_full(&player));
+    assert_eq!(w.griya.top_up(&player), 200 * COIN);
+    assert_eq!(w.griya.try_top_up(&player), Err(Ok(Error::AlreadyPaid)));
+    assert_eq!(w.griya.try_join(&player), Err(Ok(Error::AlreadyJoined)));
+    // It comes on top of what is left, and everything else about them stays.
+    w.griya.claim_mission(&poor, &0);
+    w.griya.buy(&poor, &2, &(40 * COIN), &77);
+    assert_eq!(w.griya.top_up(&poor), (50 + 25 - 40 + 150) * COIN);
+    assert_eq!(w.griya.try_claim_mission(&poor, &0), Err(Ok(Error::AlreadyPaid)));
+    // Not for a stranger, and nobody takes it for somebody else.
+    assert_eq!(w.griya.try_top_up(&Address::generate(&w.env)), Err(Ok(Error::NotJoined)));
+    let other = w.newcomer();
+    w.env.set_auths(&[]);
+    assert!(w.griya.try_top_up(&other).is_err());
 }
 
 #[test]

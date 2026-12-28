@@ -174,7 +174,7 @@ export function Pillions() {
     if ((shared.me !== null) !== riding) setRiding(!riding);
     const far = (id: number) => { const now = others.tracks.get(id)?.now; return now ? Math.hypot(now.x - camera.position.x, now.z - camera.position.z) : Infinity; };
     // Usually nobody at all.
-    const ids = shared.rears.size === 0 ? [] : [...shared.rears].filter(([id, { host }]) => host === null || far(id) < FAR).sort(([a, x], [b, y]) => Number(y.host === null) - Number(x.host === null) || far(a) - far(b)).slice(0, MOST).map(([id]) => id).sort((a, b) => a - b);
+    const ids = shared.rears.size === 0 ? [] : [...shared.rears].filter(([id, { host }]) => host === null || (!live.alone && far(id) < FAR)).sort(([a, x], [b, y]) => Number(y.host === null) - Number(x.host === null) || far(a) - far(b)).slice(0, MOST).map(([id]) => id).sort((a, b) => a - b);
     if (ids.length !== shown.length || ids.some((id, i) => id !== shown[i])) setShown(ids);
   });
   return (

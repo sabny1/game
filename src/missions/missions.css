@@ -623,12 +623,36 @@
   bottom: calc(56px + env(safe-area-inset-bottom));
   translate: -50% 0;
   max-width: min(640px, calc(100vw - 36px));
-  padding: 10px 18px;
-  border-radius: 10px;
-  background: rgb(14 17 20 / 0.82);
-  border: 1px solid rgb(255 255 255 / 0.18);
+  padding: 6px 26px;
+  /* A breath of shade instead of a box: the picture is what counts. */
+  background: radial-gradient(closest-side, rgb(5 7 9 / 0.62), rgb(5 7 9 / 0.4) 55%, transparent);
   text-align: center;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  text-shadow: 0 0 3px #000, 0 1px 6px rgb(0 0 0 / 0.95), 0 0 16px rgb(0 0 0 / 0.8);
+}
+
+.ms-film-place {
+  position: absolute;
+  left: calc(5vw + env(safe-area-inset-left));
+  bottom: calc(13% + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 2px;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.85), 0 0 3px rgb(0 0 0 / 0.7);
+  opacity: 0;
+  animation: ms-film-place 3.2s ease-out 0.35s;
+}
+.ms-film-place strong {
+  font-size: clamp(20px, 3vw, 34px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.ms-film-place span {
+  font-size: clamp(13px, 1.5vw, 17px);
+  color: var(--amber);
+}
+@keyframes ms-film-place {
+  0% { opacity: 0; transform: translateX(-10px); }
+  14%, 76% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
 }
 
 .ms-film-sub-raised {
@@ -646,8 +670,9 @@
 
 .ms-film-line {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.38;
+  font-size: clamp(16px, 1.55vw, 21px);
+  font-weight: 600;
+  line-height: 1.36;
   color: #fff;
 }
 
@@ -899,6 +924,10 @@
 @media (pointer: coarse) {
   /* Between the meters and the thumb that steers. */
   .ms-run-ways { bottom: auto; top: calc(228px + env(safe-area-inset-top)); }
+}
+/* Beside the little map: on the steering wheel a thumb would give up in every bend. */
+@media (pointer: coarse) and (max-height: 520px) {
+  .ms-run-ways { top: calc(12px + env(safe-area-inset-top)); left: calc(112px + env(safe-area-inset-left)); flex-direction: column; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ms-pop { animation: none; }

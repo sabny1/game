@@ -11,6 +11,7 @@ import { prepareWallet } from "../src/chain/wallet.ts";
 import { NO_NAME } from "../src/chain/akte.ts";
 import { akte, bpkb, griya, griyaDeployment } from "../src/config/griya.ts";
 import { partOf } from "../src/game/car-parts.ts";
+import { byPart } from "../src/game/fleet.ts";
 import { HOMES } from "../src/online/homes.ts";
 import { coins, RACE_PRIZE, REWARDS, START_COINS } from "../src/online/rewards.ts";
 import { localKey, writeJson } from "./lib.mjs";
@@ -33,9 +34,11 @@ const signed = async (who, race, prize) => {
 };
 
 assert.equal(await griya.player(me), null);
-await step("join: 50 OJIR", griya.join(player));
+await step(`join: ${START_COINS} OJIR`, griya.join(player));
 assert.equal(await holds(), coins(START_COINS));
 await assert.rejects(griya.join(player), undefined, "nobody starts twice");
+assert.equal(await griya.isFull(me), true);
+await assert.rejects(griya.topUp(player), undefined, "nothing left to top up");
 await step("a mission", griya.claimMission(player, 5));
 await assert.rejects(griya.claimMission(player, 5), undefined, "a mission pays once");
 const race = Date.now();
@@ -93,7 +96,7 @@ await griya.setPrices(admin, new Map([home, gift].map(({ id }) => [id, 0n])));
 
 // A motorbike from the showroom, a passenger, and coins that two players put aside.
 const before2 = await holds();
-await step("a motorbike of their own", griya.buyPart(friend, 13, coins(20)));
+await step("a motorbike of their own", griya.buyPart(friend, 13, coins(byPart(13).price)));
 assert.equal(Math.floor((await griya.partsOf(other)) / 2 ** 13) % 2, 1);
 // The motorbike is an NFT: whoever gets its paper has the motorbike.
 const [paper] = [...(await bpkb.vehicles(other))].find(([, model]) => model === 13);
@@ -101,7 +104,7 @@ assert.equal(await bpkb.ownerOf(paper), other);
 await step("its paper given to somebody", bpkb.give(friend, paper, me));
 assert.equal(Math.floor((await griya.partsOf(other)) / 2 ** 13) % 2, 0);
 assert.equal(Math.floor((await griya.partsOf(me)) / 2 ** 13) % 2, 1);
-assert.equal(await holds(other), coins(START_COINS - 20));
+assert.equal(await holds(other), coins(START_COINS - byPart(13).price));
 await step("a passenger brought home", griya.claimRide(player));
 await assert.rejects(griya.claimRide(player), undefined, "not twice within a few seconds");
 assert.equal(await holds(), before2 + coins(4));

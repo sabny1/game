@@ -9,6 +9,7 @@ import { createGriya } from "../src/chain/griya.ts";
 import { NETWORK } from "../src/chain/network.ts";
 import { PARTS } from "../src/game/car-parts.ts";
 import { SALE } from "../src/game/fleet.ts";
+import { HOMES } from "../src/online/homes.ts";
 import { coins } from "../src/online/rewards.ts";
 import { specOf } from "./deploy.mjs";
 import { localKey, readJson, writeJson } from "./lib.mjs";
@@ -29,6 +30,7 @@ await createGriya(known.contractId, readJson("src/config/griya-spec.json")).upgr
 const spec = await specOf(wasm, known.contractId);
 const griya = createGriya(known.contractId, spec);
 await griya.setParts(admin, new Map([...PARTS.map(({ id, price }) => [id, coins(price)]), ...SALE.map(({ part, price }) => [part, coins(price)])]));
+await griya.setPrices(admin, new Map(HOMES.map(({ id, price }) => [id, coins(price)])));
 writeJson("src/config/griya-spec.json", spec);
 writeJson("src/config/griya.json", { ...known, wasmHash: Buffer.from(wasmHash).toString("hex") });
 console.log("Upgraded", known.contractId, "with", (await griya.parts()).size, "things on the shelves");

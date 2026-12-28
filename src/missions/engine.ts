@@ -8,6 +8,7 @@ import {
   NEIGHBOR_PICKUP_SPOT,
   NEIGHBOR_WARUNG_SPOT,
   type PartId,
+  nextPart,
   SPARE_PARTS,
   WORKSHOP_MEET_SPOT,
   WORKSHOP_NAME,
@@ -677,10 +678,10 @@ export function getActiveObjective(state: MissionState): ActiveObjective {
       };
     case "parts": {
       const left = SPARE_PARTS.filter((p) => !main.parts[p.id]);
-      const next = left[0]!;
+      const next = nextPart(main.parts)!;
       return {
-        title: `Ready for race night (${SPARE_PARTS.length - left.length}/${SPARE_PARTS.length})`,
-        detail: `Three parts, any order. Next: ${next.name}. ${next.summary}`,
+        title: `The Night Job (${SPARE_PARTS.length - left.length}/${SPARE_PARTS.length})`,
+        detail: `${next.name}. ${next.summary}`,
         pin: { x: next.spot.x, z: next.spot.z, name: `${next.npcName} (${next.name})` },
       };
     }

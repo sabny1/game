@@ -9,7 +9,7 @@ import { openGarage } from "../game/car-parts.ts";
 import { accountSlot } from "../shop/store.ts";
 import { collectPrize, collectStake, openStakes, refit, refreshPurse, refreshTown, usePurse, useWaiting } from "../online/purse.ts";
 import { isRaceNight } from "../online/course.ts";
-import { hourNow } from "../game/clock.ts";
+import { townHour } from "../game/clock.ts";
 import { backOnTrack, closeResult, giveUpRace, race, useRace } from "../online/race.ts";
 import { MOST } from "../online/protocol.ts";
 import { answer, tryTown, useOnline } from "../online/town.ts";
@@ -25,7 +25,7 @@ import { RaceNight } from "./RaceNight.tsx";
 import "./online.css";
 
 const quiet = () => {};
-const raceNight = () => isRaceNight(hourNow());
+const raceNight = () => isRaceNight(townHour());
 const typing = (target: EventTarget | null) => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
 
 export function PhoneButton() {

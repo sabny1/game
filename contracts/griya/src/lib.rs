@@ -22,7 +22,9 @@ use soroban_sdk::{
 /// Seven decimals, like every other amount in the game. One coin is worth one dollar there.
 pub const COIN: i128 = 1_0000000;
 /// What a new player starts with.
-pub const START: i128 = 50 * COIN;
+pub const START: i128 = 200 * COIN;
+/// It was 50 until 28 December 2026. Whoever joined before that may take the rest, once.
+pub const EXTRA: i128 = START - 50 * COIN;
 /// A race never pays more than this, whatever the referee signs.
 pub const MAX_PRIZE: i128 = 40 * COIN;
 /// Races that pay, for one player on one day (UTC).
@@ -147,6 +149,8 @@ enum Key {
     Bpkb,
     Work(Address),
     Deal(u64),
+    /// This player has had all of START.
+    Full(Address),
 }
 
 #[contractevent]
@@ -341,8 +345,23 @@ impl Griya {
         }
         let fresh = Player { coins: START, ..FRESH };
         keep(&env, &player, &fresh);
+        fill(&env, &player);
         Joined { player, coins: START }.publish(&env);
         Ok(START)
+    }
+
+    /// The rest of the first coins, for whoever joined when they were fewer. Once for every wallet.
+    pub fn top_up(env: Env, player: Address) -> Result<i128, Error> {
+        player.require_auth();
+        let mut own = joined(&env, &player)?;
+        if Self::is_full(env.clone(), player.clone()) {
+            return Err(Error::AlreadyPaid);
+        }
+        fill(&env, &player);
+        own.coins += EXTRA;
+        keep(&env, &player, &own);
+        Earned { player, coins: EXTRA }.publish(&env);
+        Ok(own.coins)
     }
 
     /// Pays for a finished mission, once. The game says that it is finished: this contract
@@ -576,6 +595,10 @@ impl Griya {
         words
     }
 
+    /// Nothing is left to top up.
+    pub fn is_full(env: Env, player: Address) -> bool {
+        env.storage().persistent().has(&Key::Full(player))
+    }
     pub fn player(env: Env, player: Address) -> Option<Player> {
         env.storage().persistent().get(&Key::Player(player))
     }
@@ -710,6 +733,11 @@ fn add(env: &Env, player: &Address, coins: i128) {
 fn write_down(env: &Env, player: &Address, work: &Work) {
     let key = Key::Work(player.clone());
     env.storage().persistent().set(&key, work);
+    extend(env, &key);
+}
+fn fill(env: &Env, player: &Address) {
+    let key = Key::Full(player.clone());
+    env.storage().persistent().set(&key, &true);
     extend(env, &key);
 }
 fn keep(env: &Env, player: &Address, own: &Player) {

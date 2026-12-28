@@ -19,7 +19,7 @@ import { accountSlot, useShop } from "../shop/store.ts";
 import type { Home } from "./homes.ts";
 import { myName } from "./names.ts";
 import type { PrizeWords, VerdictWords } from "./protocol.ts";
-import { coins, REWARDS, RIDE_PAY } from "./rewards.ts";
+import { coins, EXTRA_COINS, REWARDS, RIDE_PAY, START_COINS } from "./rewards.ts";
 
 export interface Stake {
   deal: string;
@@ -42,8 +42,10 @@ export interface Kept {
   open?: true;
 }
 interface PurseState {
-  /** Null before the first 50 coins were taken. */
+  /** Null before the first coins were taken. */
   purse: Purse | null;
+  /** Joined when everybody got fewer coins, and has not taken the rest yet. */
+  extra: boolean;
   /** The chain was asked at least once. */
   known: boolean;
   deeds: ReadonlyMap<number, Deed>;
@@ -62,7 +64,7 @@ interface PurseState {
   /** The last thing that went through. */
   done: { text: string; hash: string } | null;
 }
-export const usePurse = create<PurseState>(() => ({ purse: null, known: false, deeds: new Map(), town: false, papers: new Map(), prices: null, prizes: [], stakes: [], busy: null, error: null, done: null }));
+export const usePurse = create<PurseState>(() => ({ purse: null, extra: false, known: false, deeds: new Map(), town: false, papers: new Map(), prices: null, prizes: [], stakes: [], busy: null, error: null, done: null }));
 const set = usePurse.setState;
 
 const prizeSlot = () => accountSlot("ngalamverse.prizes");
@@ -89,11 +91,14 @@ export async function refreshTown(): Promise<void> {
   const [deeds, prices] = await Promise.all([akte.deeds(), griya.prices()]);
   set({ deeds, prices, town: true });
 }
+/** Whoever is known to have had all of the first coins: that never changes again. */
+let full: string | null = null;
 export async function refreshPurse(): Promise<void> {
   const { address, kind } = useAccount.getState();
   if (!address || kind === "guest") return usePerks.setState({ developer: false });
-  const [purse, developer, parts, papers] = await Promise.all([griya.player(address), griya.isDeveloper(address), griya.partsOf(address), bpkb.vehicles(address)]);
+  const [purse, developer, parts, papers, filled] = await Promise.all([griya.player(address), griya.isDeveloper(address), griya.partsOf(address), bpkb.vehicles(address), full === address || griya.isFull(address).catch(() => null)]);
   if (useAccount.getState().address !== address) return;
+  if (filled) full = address;
   usePerks.setState({ developer });
   // What the chain says counts. A part that is not theirs comes off.
   if (parts !== useTuning.getState().owned) {
@@ -106,7 +111,7 @@ export async function refreshPurse(): Promise<void> {
   const { prizes } = usePurse.getState();
   const left = prizes.filter(({ contract, race }) => contract === griyaDeployment.contractId && BigInt(race) > (purse?.race ?? 0n));
   if (left.length !== prizes.length) keepPrizes(left);
-  set({ purse, papers, known: true });
+  set({ purse, papers, known: true, extra: purse !== null && filled === false });
 }
 
 /** One step at a time. Whoever plays as a guest is asked to sign in first. */
@@ -139,7 +144,8 @@ const me = () => {
   return signer;
 };
 
-export const join = () => run("get your first OJIR", "50 OJIR to start with", () => griya.join(me()));
+export const join = () => run("get your first OJIR", `${START_COINS} OJIR to start with`, () => griya.join(me()));
+export const takeExtra = () => run("collect OJIR", `${EXTRA_COINS} more OJIR to start with`, () => griya.topUp(me()));
 
 /** Finished, but not paid out yet: numbers from MISSION_BITS. */
 export function missionsToCollect(finished: number, purse: Purse | null): number[] {
@@ -307,9 +313,9 @@ export function homesOf(deeds: ReadonlyMap<number, Deed>, address: string | null
 }
 /** How much there is to collect, for the mark on the phone. */
 export function useWaiting(): number {
-  const { purse, known, prizes } = usePurse();
+  const { purse, extra, known, prizes } = usePurse();
   const finished = useMemory((s) => s.missions);
   const guest = useAccount((s) => s.kind === "guest");
   if (guest || !known) return 0;
-  return purse ? missionsToCollect(finished, purse).length + prizes.length : 1;
+  return purse ? missionsToCollect(finished, purse).length + prizes.length + Number(extra) : 1;
 }

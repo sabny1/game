@@ -68,6 +68,8 @@ Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di tes
 - **Landing dan layar loading** dikerjakan sesi lain ([rincian](ui-references.md)): `src/pages/Landing.tsx`, `src/landing/`, `public/shots/`. Jangan diubah dari sini.
 - **Museum** dibangun lalu ditutup sementara atas permintaan pemilik ([status](museum.md)).
 
+- **The Night Job** (28 Des): tiga misi baru dengan adegan film, mati lampu, dan kejar-kejaran ([rincian](missions-rework.md)). Belum dimainkan orang dari awal sampai akhir.
+
 ## Berikutnya
 1. Katedral Ijen: model jadi, tunggu izin mengunduh potongan peta di utara.
 2. FPS di Intel UHD turun ke 26 sampai 44; perlu diringankan kalau pemain tanpa kartu grafis terpisah jadi sasaran.

@@ -9,7 +9,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { signOut, useAccount } from "../account/account.ts";
 import { contractUrl, txUrl } from "../chain/network.ts";
 import { griyaDeployment } from "../config/griya.ts";
-import { clockText, dayNow, dayText, hourNow } from "../game/clock.ts";
+import { clockText, dayNow, dayText, hourNow, townHour } from "../game/clock.ts";
 import { usePerks } from "../game/perks.ts";
 import { isLowPower, live, openMap, setPin, useWorld, whereabouts } from "../game/world.ts";
 import { forgetMissions, useMemory } from "../memory/memory.ts";
@@ -18,11 +18,11 @@ import { CHEAPEST, homeOf } from "../online/homes.ts";
 import { myName, nameOf, rename } from "../online/names.ts";
 import { type App, closePhone, OFFICE, useOpen } from "../online/open.ts";
 import { LINES } from "../online/protocol.ts";
-import { canTakeBack, collectMission, collectPrize, collectStake, homesOf, join, missionsToCollect, refreshPurse, usePurse, useWaiting } from "../online/purse.ts";
+import { canTakeBack, collectMission, collectPrize, collectStake, homesOf, join, missionsToCollect, refreshPurse, takeExtra, usePurse, useWaiting } from "../online/purse.ts";
 import { isRaceNight, STAKES, untilNight } from "../online/course.ts";
 import { HEARS, hush, MOST_VOICES, switchMic, useMic } from "../online/openmic.ts";
 import { canAsk } from "../online/race.ts";
-import { coinText, REWARDS } from "../online/rewards.ts";
+import { coinText, EXTRA_COINS, REWARDS, START_COINS } from "../online/rewards.ts";
 import { askToRace, nearest, others, say, useOnline } from "../online/town.ts";
 import { useUnread } from "../online/phonebook.ts";
 import { usePolling } from "../shop/polling.ts";
@@ -109,7 +109,7 @@ function People() {
   const mic = useMic();
   const guest = useAccount((s) => s.kind === "guest");
   const [stake, setStake] = useState(0);
-  const hour = hourNow();
+  const hour = townHour();
   const night = isRaceNight(hour);
   const coins = guest || !night ? 0 : stake;
   return (
@@ -169,7 +169,7 @@ function People() {
   );
 }
 
-const MISSION_NAMES = ["Meeting Pak Darmo", "The manifold", "The coilovers", "The wiring loom", "Coffee for Raka", "The night race", "Workshop: racing", "Workshop: restoring", "Workshop: everyday", "First delivery"];
+const MISSION_NAMES = ["Meeting Pak Darmo", "The warehouse key", "The two guards", "Pak Darmo's engine", "Coffee for Raka", "The night race", "Workshop: racing", "Workshop: restoring", "Workshop: everyday", "First delivery"];
 const missionName = (i: number) => MISSION_NAMES[i] ?? "A photo of a landmark";
 
 /** What the chain said to the last step. */
@@ -217,10 +217,10 @@ function Developer() {
 }
 function Coins() {
   const guest = useAccount((s) => s.kind === "guest");
-  const { purse, known, prizes, stakes, busy } = usePurse();
+  const { purse, extra, known, prizes, stakes, busy } = usePurse();
   const finished = useMemory((s) => s.missions);
   usePolling(refreshPurse, 12_000, quiet);
-  if (guest) return <SignIn>Guests have no purse. Sign in with Google or a Stellar wallet and start with 50 OJIR.</SignIn>;
+  if (guest) return <SignIn>Guests have no purse. Sign in with Google or a Stellar wallet and start with {START_COINS} OJIR.</SignIn>;
   if (!known) return <p className="empty">Asking Stellar testnet…</p>;
   const missions = missionsToCollect(finished, purse);
   return (
@@ -228,11 +228,12 @@ function Coins() {
       <p className="balance"><b>{purse ? coinText(purse.coins) : "0"}</b> OJIR</p>
       <Outcome />
       {!purse ? (
-        <button type="button" className="go wide" disabled={busy !== null} onClick={() => void join()}>Take your first 50 OJIR</button>
-      ) : missions.length + prizes.length + stakes.length === 0 ? (
+        <button type="button" className="go wide" disabled={busy !== null} onClick={() => void join()}>Take your first {START_COINS} OJIR</button>
+      ) : !extra && missions.length + prizes.length + stakes.length === 0 ? (
         <p className="empty">Nothing to collect right now. Missions and street races pay OJIR.</p>
       ) : (
         <ul>
+          {extra && <li><div><b>A bigger start</b><span>New players begin with {START_COINS} OJIR now, so {EXTRA_COINS} more are yours</span></div><button type="button" className="go" disabled={busy !== null} onClick={() => void takeExtra()}>Collect</button></li>}
           {stakes.map((one) => (
             <li key={one.deal}><div><b>{one.ride ? "Kera Ride" : "Race stake"}</b><span>{one.ride && one.verdict?.to ? `Fare of ${one.coins} OJIR, less 1 percent` : one.verdict?.to ? `You won ${one.coins * 2} OJIR, less 1 percent` : one.verdict || canTakeBack(one) ? `${one.coins} OJIR come back` : `${one.coins} OJIR with the contract`}</span></div>{(one.verdict || canTakeBack(one)) && <button type="button" className="go" disabled={busy !== null} onClick={() => void collectStake(one)}>Collect</button>}</li>
           ))}

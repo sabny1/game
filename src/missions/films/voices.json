@@ -4,40 +4,10 @@
   "seconds": 4.179,
   "loud": "ahqyzzzxwvtqmedeedswtqoooomkqyyurqqqqqqrsssssrrqqqomjfcbbbbaaaaaaaaaaaaaaaaaaaabbkzzskgdbddbcdduzzxywssqpolkiecbbbbbbbbbaaaamyzvutrplgcbaabbbbaaaaaaaaaaaaaaaacnwzzyuvwuuussrrustuqlhcaadjsyzzzwusrrrrqooquuspmlmoooqtttssqomkkkmqstutrqokhhggfeffecccbaaaa"
  },
- "My last build. No engine left in her. I never had the heart to sell.": {
-  "file": "scene-1-shutter-1",
-  "seconds": 5.122,
-  "loud": "afszzzzwrppqqqrrqqqqqqqonmmmmmoomhcbaaaabbaaaacsyvssrrqpqqqqqoooonmligeedcbbaaaaaaaaaaaaaaaaaoyzzzxwxvsoidaabhnsuttutssrolknsvurrsrqqqqqrqqrsqjdbaaaaajrtttuutstrpqwzwuqpooonnlgcaaaaaaaaaaaaaaaaaaaaaaaemswzzzzzywvspooliilppopqomosvsokkjiiosqplgeeisxtqqqqqokgcbaaaaabdpsohcbbbbbbnwvttsqpomjggfeeeeeeddcbbbbaaaa"
- },
- "Nice museum, old man! Malam Roda Teduh is for cars that actually run.": {
-  "file": "scene-1-shutter-2",
-  "seconds": 4.868,
-  "loud": "aceinqstqonnjcaabbbhqssqrqnjfdcdinoqtwyywutqpqnjecaaabnuxxyzzzywriedfhmrsuwusqrppnnlkihffeeedcbaaaaaaaaaaaaeimquxzzyzzyspqqsttttqqqonllpwzzzzzzwpfiuxwsjcabbbilhfdccgnsuusqoligecbbbbcflkgcbbbbaabgophcaaadeeedenuyyyxyvsrqoomkjfcbaaaablrpjcbbadglmnmkfcaabcddddfkliikllkiifegjnnkkihggedcccccbbaaaa"
- },
- "Then race us, Galang! Pak, your old parts would fit my friend's coupe.": {
-  "file": "scene-1-shutter-3",
-  "seconds": 3.455,
-  "loud": "aekopopqqqqqszzzzzzzzztibaaboyzxusmebaaaaaafrywxyyxywurqpppnllkijiiggfecbaaabccckqtttuuqojdaaaaabgmqssrtvvuttpiecabccflqtsrqooojebaaaabbdjjgcbaaabfmmifgfilkmllkhecccccgkmkkkijijgecbbabbbcgjiffedcbaaabbaaaaaaa"
- },
- "Sari's manifold fits like it was born here!": {
-  "file": "scene-2-fitted-0",
-  "seconds": 2.413,
-  "loud": "aaaajruwyzzzzzzxxvqorswyzukcaabclsuwvsqqrsrtvupgbaabksvuussqkfcbbaaaaabrzwskdbbabbcmqpnlgccgkkihikkidcbbaabgnooooooponmkkigecbbcegfffeeeedccbbaaa"
- },
- "Dampers tight. Every wire has a label. Good people, all of them.": {
-  "file": "scene-2-fitted-1",
-  "seconds": 4.677,
-  "loud": "biqurzzzywvrrroiebcewzyvtrqmhcbaaaabcdgqzxsqqqrtuvtspkebbbcccbbaaaaaaaaaaaaaaaagpwzzwrpopuyxtqqsrsuvussqppoppoopqqqpoqqssronqxzxuokiltywustuuttvusrtsttutqnkinpnlkkjjhgfdccbbbbbbaaaaaaaaaaacezzzzvspnhcbacehzzyvuuskebabpywvutsqkfbaaaafqwwvutsrsuutvvuroljiiiiimqrnkiggfeeeeeccccbbbaaa"
- },
  "Now these hands need coffee, or that last bolt stays loose.": {
   "file": "scene-2-fitted-2",
   "seconds": 4.497,
   "loud": "ajxzzzzzwttsrqqqqqqqpoooqwwvttssrnhdddegluzuqpqqqqrqqrrrssqokiijrzzywuuuusspnliebaaceeeuzvrqomjebbbbgottsqonnnnlifdcbbbaaaaaaaaaaaaaaaaaboxzzzyutsyytqojebabekruuwuqqooonpqqmgcbaaabcefecaozxuuuuurpnkhdcaaaaabbbaaaafuzyxwvursstuusqokiikswwwxzywwuqnjifecccbbbbbbbbaabaaaaaa"
- },
- "Second place still gets a free coffee, you know!": {
-  "file": "scene-3-startline-0",
-  "seconds": 2.402,
-  "loud": "aaaaagvzxqibbcmspomhcccekswxussrqkecbbbbbbaaaabgsyzzzwuqkgfehtyxvohcaaabknidbaabbkqqpojecaceeekqxzzzyqgcaaabgkjggffggikmmmlklkjhiggfeeddccbbaaaaa"
  },
  "One lap! Kayutangan, Semeru, Bromo, and home. Keep it clean, both of you!": {
   "file": "scene-3-startline-1",
@@ -48,11 +18,6 @@
   "file": "scene-3-finish-0",
   "seconds": 1.798,
   "loud": "acinoqrrqqqpldbaaabnzzzzzxuspjdaaaaaaabekkhfefimonkijlorsspkgjnmkgfgiklmlkkiebbaaaaabceiiiggffeeecaaaaaaaaaa"
- },
- "Alright, alright. That was no museum piece. I'm sorry, Pak.": {
-  "file": "scene-3-finish-1",
-  "seconds": 3.761,
-  "loud": "aciquwzyzzwsmlqzzzzzyuuspkcccbfmtuxxwupkkrzzxwwvusqmidaaabcdcjsuxuoiidfkvzqheeemuvzzzzyyuuvwxxwvupjfccdipstuwyxvtssqlebbdcbbjnnmkhhffdccbbbaaaaaaaaaaaaaaaaaaabipqsuvvskdbbbbbbbkxywutuuwvturqnkjigebaacccgotsnlhgedccaaaabbbaaaaa"
  },
  "Bring yours on Monday, kid. The left rear is singing.": {
   "file": "scene-3-finish-2",
@@ -113,5 +78,155 @@
   "file": "scene-6b-photo-1",
   "seconds": 3.846,
   "loud": "amzzzzzyvuuvxxyzzzvohekrutqorrkfbbaabccbbanuvusqoomllllkidaaglidbbotsqliiijjihfeeedeccccccddbaaaaaaaaaaaaaaaaaaaaaaaabccbalstuvussrohbemjmuzzzzxxyzywwwwvsssvtrrttqtsqrsponmljgfefdaaaabbaaaaaaaaaaaglmorqqquwvsofbbghgfeedccccccccaaaa"
+ },
+ "My last build. Bos Rudi took her engine for a debt I had already paid.": {
+  "file": "scene-1-shutter-5",
+  "seconds": 5.352,
+  "loud": "akwzzzvsrrqrrsrqqqqqqqoooonnoqplfbbaaabbbaaaamxvssrqrrssrommkjhhhhedcccbbbbaaaaaaaaaaaaaaaaaaaaaaaanzxsqpppppokebbcccgqxzzzzvsssqnprsqqqqolgbbbccvzqkfccddwzysmhcaaaflqssssrqssqnklpttrqppqppmgdbbcmtutssrqoomkgdgswtqrrqommjdbaaabbbaaaaaaaaaaaaaaaiotxzzzzzzqmlmmnpstttsrsutsomnrssrqpkecaabddesyvsstrqponkihggffeeedbbbbbbaaaaa"
+ },
+ "That engine? It goes in my car tomorrow night. Boss's orders, old man.": {
+  "file": "scene-1-shutter-6",
+  "seconds": 4.57,
+  "loud": "abjqqqpjcceglpsutuwwslfccgqxvusponligdbaaaaiuvnebaaadfszzzzzzzwsokecbepxvtssttquwsqoohcacdeeeemvzzyzzxuleaabccjorqqqqstuuusstuusqpnnmnmmmmmmnliiggedbbaabbbaaaaaaaaaaaaaaabmwzwwxupkhdbaabbinljgcbddbaaekoqsuvxwwwvpggkmllkkjgfcbaccaaafjmoonmmllhecccdhlmlkihhgffeecccccccbbaaaaaa"
+ },
+ "Tomorrow night? Then we take it back tonight!": {
+  "file": "scene-1-shutter-7",
+  "seconds": 2.135,
+  "loud": "aaaclpqpquwwzzzyzyzzzzwutssqssqqppooonmkhebaaaaaaabgmpnnoqrrpmgcbbckusoicbcknhdbacmqqpmmlhecbbbbbbbdjlkjiihiggffedddecaaaaaaaaaaa"
+ },
+ "It's in his warehouse, behind the blue doors on the square.": {
+  "file": "night-0-plan-0",
+  "seconds": 2.715,
+  "loud": "acgfbaaaaluzxwwwyzzwrkgefghjszzyzzzxtqommnoqssqmlkigdbaaaaaaaaadjlkheeddgossqqrsssqorohfdbekmpstrpokfdcemponmnonmmkifbbdiikiihiihhfecbbbbbbccjoomkjihhfefecccbbaaaa"
+ },
+ "One courier carries the key. He passes the old station every night.": {
+  "file": "night-0-plan-1",
+  "seconds": 3.883,
+  "loud": "ahmoszzzzzxxwxsgeedeehrwxwvuvvutqpprsrqnidaaccbccjooommmmnnnopniebaaaaimgaabbaabkmiggfeddceebaaaaaaaaaaaaaaaaaaaaaaaaarzxlcceimmszzzztnfbaabmoonidbagsvwuuurqrohcbaabaaacqupnmmliecbbbhoomnnljgccjptwtiecgnrrqqqomkjjiifeeedcbaaabbaaaaaa"
+ },
+ "Two guards. Give them some tyre smoke to chase, and they're gone.": {
+  "file": "night-0-plan-2",
+  "seconds": 3.521,
+  "loud": "aabbcnuxxusmifdewzzzzzzzzzwuqnkkigeecbaaaaaaaaabiqupifeelstttsogcaaemonoomieaabccddcgmrsssrqqpoonlhdbbaaabbdnssrqrqolicbaaaaabbegecbbabbbbfkkjhgfecccccbaaaaaaaaaaaaabbdfhjmommkiiiihgedccdhlmllkjigfeecccccbcbbbaaa"
+ },
+ "And I know the box that feeds that street. One switch, and it all goes dark.": {
+  "file": "night-0-plan-3",
+  "seconds": 4.421,
+  "loud": "aaioqtqotvwuuvyzzzzywuttuvvusmfbeoqlhebaaagsyywslhdbaaafgdcaaaaagnlfcbbaaaacimmnnopniebaaaaabhkjiigbaaaaaaaaacedgihgfeedcbaabcdbaaaaaaaaaaaaaaaaaaaaaaahlouzzzzzzzztkcbaaacccdgknqtrlhfcaaababbbbdfghkoommkfcdgkpstuvwvtohdfgmponmjfcaaaadmqqqpoonmkjihgfecbaaaceccbaaaaaa"
+ },
+ "Forty years of my life are in that engine. Bring her home.": {
+  "file": "night-0-plan-4",
+  "seconds": 4.516,
+  "loud": "aaabaaablzzzywtssofcccivwutsssttuuuutrrqqssrpqrrqqmjhjsxtpmiiqwvtrqpprrsrpqqqqrrpoooopqqsssngcbbbbaaaaaaaaaaabmtwzzywrmhhioswywutsqnpssrqpomgcbbaaaemswwtuttuvuqnjijmoqpljhiggfeccddccbbbbbbbbbbbaaaaaaaaaaaafzzzzywuvwuuvwzywwzzysssstrlgeeeiyzxuuuuuutqoolkhgffeeeffeccbbaaaa"
+ },
+ "Don't look round. Green scooter. The key is in his jacket.": {
+  "file": "night-1-spy-0",
+  "seconds": 3.367,
+  "loud": "acozzzwsmgfipuupgbadecfqwywtrqqpooooonnqqoicbbaaaaaaaaccdkrwyywyzzzyzzyqebabccackqqnnmjehihhggffggdbaaaaaaaaaaaaaaaaaaaaablvpeaaccbbbbqwussrposywupgcdqvsttutrokgdbaaaabisyzzzwupkgcaabcgiggfeccaabbaaaaaaa"
+ },
+ "He's leaving! Catch him before he turns off. Go!": {
+  "file": "night-1-spy-1",
+  "seconds": 2.898,
+  "loud": "aaaaqzzzwpidbbgjlpqqstvumggsvsqommnmmkgcaaaaabccfhmqttrmfaabbbbfuyyywqnuqgbbbepusommmnomgbccccdhnoooonnookebimonljhhgeedbbbbaaaaaaaaaaaaaaaaaaaaaaaaflxzzzzzyvqpmjhihfdecbaaaa"
+ },
+ "Okay, okay! Take it! It's only a key!": {
+  "file": "night-1-key-0",
+  "seconds": 2.083,
+  "loud": "akyzzzvpkgefeizzwuutssuwyxvtojgdeccjwywsqoppolgcbbbbqzyusrojeccipromheccekmmgcbbqywvtsqrrqqqppoomiedccccckspmkigggedddccbbaaaa"
+ },
+ "Then why are you smiling?": {
+  "file": "night-1-key-1",
+  "seconds": 1.329,
+  "loud": "abbkzzzzwvwwwywqmqsrrrqqqpopqqqolihjlmkfcbaaaacclsspmlmnonnlheefgeedccdedcbaaaaa"
+ },
+ "Because I called Bos Rudi. He knows you're coming.": {
+  "file": "night-1-key-2",
+  "seconds": 2.678,
+  "loud": "acfrzzrihizzzpifqyyxuxulfcchhgetzzwuuuwsmmlmmkigdeuyussuvwtmmicbabbcfjmotwwvvusmilmjiiiiiggfdcbbaaaabblwywwvuuutsssrqrsrokgedksvskecbfgfgrywtnjjiiihgeddedccbaaaa"
+ },
+ "Nobody gets in. Nobody touches that engine. Tomorrow, this whole city races for me.": {
+  "file": "night-2-decoy-0",
+  "seconds": 5.25,
+  "loud": "bchkorvyzzzzzzpmkrzzzztpttoigeddjvzzxtkdbbbbbcekoonnmlkkiiigffdccbbbbbcfikmpoqturmhfeorqqmhklhfcbbbcdddfmqpjdcbbcccfgeccbbaagiikkljgdceffghiijjihfccbbceeddccdcccbaaaaaaaaaaaaaabbbbccgjlnoooqtuyyzzwusssrpoqopmlljgccehjkhdccccccccekooommklieccbbbbccflommheghihggfdcdgimlkmkkigdcbbbbbcdccbabbaaaadeeedeeeedddcccccbaaabb"
+ },
+ "He's gone. One minute of long slides. Make them come and get you!": {
+  "file": "night-2-decoy-1",
+  "seconds": 3.665,
+  "loud": "afmomjgedbacfyzzzzzzzzzxurommlihfecccdegilquxxwvwwuwwxxxwwusrqpnjgcaabchhgeccegilnpprrqrqonmnmjfcbbbbbbbfmoooomnkkgfedcdccdcccbaaaaaaaaaaaaaaaaadjopqrpjcaaaaaaemomnoolhcbccccglnmmonmkjlkkhecbcloomkgdcbbbbbbceeccccbbbaaaa"
+ },
+ "Look at them run! The door is all ours.": {
+  "file": "night-2-galang-0",
+  "seconds": 2.365,
+  "loud": "aeioxzztfaadizzyicaaaoxyxxwwwusqppswyzzyvqkigfeeedcccbaaaaaahmlgfcbabgsyxvuttsssqpnlihhihfcbbedbacgmooqqprpnommkkkjiiggedddcccccbaaaaaaaaaaaaa"
+ },
+ "The guards are slow. I'm not.": {
+  "file": "night-2-galang-1",
+  "seconds": 1.605,
+  "loud": "ackkeccdszzyzzzwwwxytkgdbcjqspkgdbbbaabbekmtvuutssqqnnmieaacjmopqrrrrqqpoonmmkhiffddccaaaaaaaaaaa"
+ },
+ "Whoever leaves with that engine tonight, I'll be right behind them.": {
+  "file": "night-2-galang-2",
+  "seconds": 3.693,
+  "loud": "aabblqqryzzwzzypecenwzzzzqkkkkijrsnlklllmnqrlfdcaaccemwugaaabmvzyxuoicbbaafloqtutusojdccipsqoonicbbbciopqppqqpqonmkkigcaabbbbaaaaaaaaaacnuwwxzxofecdlponoqpmihfeegluwtusssqnjebaaaaacikiedeeedfkopnmmlllljiheceggedcccccbbaaaa"
+ },
+ "When I pull this, there are no lights and no second chances. Ready?": {
+  "file": "night-3-dark-0",
+  "seconds": 3.968,
+  "loud": "afouxwyzzzzzyyqdbaaedcfpuutssrmgciqrqmiecbaaaaadmoomnpqrqtyzzzzxwwvwwwsqqrrtwxtssqolifdaaaaaaabeklosuuustusrrrrrokecbaaabfnniecaageilmmkiebbceecflpqrsqokfecbaaaabehiihgfedcaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabgikuzzzzyldcippmkihhggfdbaaaaaaaa"
+ },
+ "There she is! Easy, every knock hurts her.": {
+  "file": "night-3-dark-1",
+  "seconds": 2.204,
+  "loud": "ackpsuwwuqkfccbcfqtvxxyzzzzzyxvtpkgcbabbaaaeknpqqnieegmqpolfcbeknqsqkgfgmtuutrrqpopqrtvvzysngdbbccccciooonkiebaaaabbbeghhfeeedcbaaaaa"
+ },
+ "Headlights! He was waiting for us. Drive!": {
+  "file": "night-3-dark-2",
+  "seconds": 2.358,
+  "loud": "abcemuyuhcbekquvussssqnjgdaaaaabcbemqplkruledijikzzxzzvspjcbceeenomoonkebabbfikkjjiihgfdbaaaaaaaaaaaaaaaaaaafeipwzzzwuutromkjjjjkiebbbbbbaaaaa"
+ },
+ "Well? Did you get them?": {
+  "file": "night-3-mercy-0",
+  "seconds": 1.427,
+  "loud": "abdgikqtuwyyzzzzywxxytkihgkonjgeccfikkigedcccdinrqoonjecbbbabbgggeeeddcddcccbbbbaaaaaa"
+ },
+ "No, boss. They were too fast.": {
+  "file": "night-3-mercy-1",
+  "seconds": 1.654,
+  "loud": "acgkmswwyywzzzxoiigekxzzxvuttqnkgcaaaaaajstqommooicabbcceptssoidbbbbkuwssolkhgeeddccbaaaaaaaabaaaaaa"
+ },
+ "Forty years old, and she fits like she was born here!": {
+  "file": "scene-2-fitted-3",
+  "seconds": 2.577,
+  "loud": "aaipsxzzzurzzytrqpryzyzyyyvrkfdiqrstttsssrqqqqokfccegfeillgbbbchnnkebaaaaaerwvrldbaaaaaahpsomkdbbbbbcgmnkkkkhccbbaachmmmnoopnomkkihfeccceggffgeeeedccbbbaaa"
+ },
+ "Zero four one seven. I stamped that number myself. Welcome home.": {
+  "file": "scene-2-fitted-4",
+  "seconds": 5.44,
+  "loud": "aeqxwvtvzzzxuuusssstrqqrssqohcbbaaaabowvtsrqqpqppqqqqrrqqrrqqqppqppqqqomgcbbbbbbbbowusssrmkkmpmlkkkjhgffedcbbbbbbbaaaaaaaaaaaaclswzzztkecccbaaaaftwusqoonmkhdaaaaaaaksvsoidbaafszzzxsqqqppponquspoqsrqqonoppqssrnidbbbbbbbfqusrssrpnlkigdddccbbbbaaaaaaaaaaaaaaaaajuzzzzxwusssnidbdegwzyusrrsrsqniggmuzyvuusssqoomkhggfeeeefgedcbbbaaaa"
+ },
+ "If he wins, this workshop is mine. A deal is a deal, old man.": {
+  "file": "scene-3-startline-2",
+  "seconds": 3.823,
+  "loud": "chomeccftzzxupmouzzzzzzzwuttsrqkecaabbejpqjeccccbbgowzzwoecbceeddhtyyzwrgbaaehgdcccdhkkmmonmlkljihgeeedddcbbbbaaaaaaabbcgigdccbchnrsrsssuuvuspolllkkhecbcehifddcbbbcgkmmlmlmmmmlkkiihgedccdfijijiiieccbbcfiiihghgggfeeddccdcccccbbaaab"
+ },
+ "I owe him too. So don't you dare slow down for me.": {
+  "file": "scene-3-startline-3",
+  "seconds": 2.735,
+  "loud": "adkuxyvsqokddgmxzzzzwqmmnsyzvstqjdabbbcchtwvyytommjfdbaaaaaaabdqwwsjjvzyvqjfcbeimmkgecckuzxwxvuskfcbaabbbbcilswwwwusqojfdcipsvutsqponnmkjfcbbbchkkgggfgedccccbbbaaaaa"
+ },
+ "That engine is still mine. I can take it whenever I want.": {
+  "file": "scene-3-finish-3",
+  "seconds": 3.341,
+  "loud": "bcfqxzzzzneeekorwzzyzzzwogfhmqsqooomkjiigccccccccccdipqrqomkjkkkkklmlmkkjiihggfeddddddcccbbaaaaabbcegihdbbccgjjjgebabcceiquusoieccbbcjkigeccccccgggggiiiiikjgccdhjkkiiiijjkigeeegghgghgfeedcbbbbaaabbbbbb"
+ },
+ "Read the number, Rudi. It is on my papers. You own nothing here.": {
+  "file": "scene-3-finish-4",
+  "seconds": 4.665,
+  "loud": "ahtzzzzztqqqpnlkkjjsuqsuuusttrqqoonnoonnqsqqonmkgcaaaaaagouzzzxxwwtqmnrrqqoooonomiebaaaaaaaaaaaaaaaaaaalxytomxzzxsqmmsusqqqqpopppooqpoooppqsqjdbaacefkuurqponjdbbbbkssomkjiihfedddccbbbbbbaaaaaaaaaaaaaaaevzzzssstutssssssssrrsqrsqqonicbaaagrutqqqqqqpmigjpwyvssqoomjhgfffedccccbbaaaaa"
+ },
+ "And I am done driving for you.": {
+  "file": "scene-3-finish-5",
+  "seconds": 1.553,
+  "loud": "acinmjktxwvssuuvvutrssohcactzzzxuuttssmfcddgoxzzzvututpiegnqpomiebbbbbimkiggfghhgfedcccbbaaaaa"
  }
 }

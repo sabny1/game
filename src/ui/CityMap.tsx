@@ -223,7 +223,7 @@ export function CityMap() {
       const spots: [string, Point, string, boolean][] = [
         ...homesOf(usePurse.getState().deeds, useAccount.getState().kind === "guest" ? null : useAccount.getState().address).flatMap((id): [string, Point, string, boolean][] => { const home = homeOf(id); return home ? [[home.title, home, "#8a3b1e", true]] : []; }),
         [OFFICE.name, OFFICE, "#0b4a3f", true],
-        ...[...others.tracks].map(([id, { now }]): [string, Point, string, boolean] => [nameOfPlayer(id), { x: now.x, z: now.z }, "#2f6fe0", true]),
+        ...(live.alone ? [] : [...others.tracks]).map(([id, { now }]): [string, Point, string, boolean] => [nameOfPlayer(id), { x: now.x, z: now.z }, "#2f6fe0", true]),
         ...(onFoot ? ([[nameOut("bike") ?? "", live.ride, "#0b5a4c", true], [nameOut("car") ?? "", live.car, "#7a1210", true]] as [string, Point, string, boolean][]).filter(([name, at]) => name && isHere(at)) : []),
         [SHOWROOM_NAME, showroomDoor(), "#b3130c", true] as [string, Point, string, boolean],
         ...openBases().map(({ bike }): [string, Point, string, boolean] => ["Pangkalan", bike, "#14693f", true]),

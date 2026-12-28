@@ -7,7 +7,7 @@ import { bikeOut, carOut, has, SALE, saleOf, useFleet } from "../game/fleet.ts";
 import { usePerks } from "../game/perks.ts";
 import type { VehicleId } from "../game/vehicles.ts";
 import { buyVehicle, join, refreshPurse, usePurse } from "../online/purse.ts";
-import { coins, coinText } from "../online/rewards.ts";
+import { coins, coinText, START_COINS } from "../online/rewards.ts";
 import { usePolling } from "../shop/polling.ts";
 import { Outcome } from "../ui/Phone.tsx";
 import { SHOWROOM_NAME } from "./place.ts";
@@ -95,7 +95,7 @@ function Sheet({ id }: { id: VehicleId }) {
         ) : !known ? (
           <p>Reading your wallet…</p>
         ) : !purse ? (
-          <button type="button" className="main" disabled={busy !== null} onClick={() => void join()}>Take your first 50 OJIR</button>
+          <button type="button" className="main" disabled={busy !== null} onClick={() => void join()}>Take your first {START_COINS} OJIR</button>
         ) : short > 0n ? (
           <p>You need {coinText(short)} more OJIR. Missions, rides for passengers and street races pay.</p>
         ) : (

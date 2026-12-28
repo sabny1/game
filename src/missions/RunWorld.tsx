@@ -16,7 +16,7 @@ import { Vehicle, type VehicleNow } from "./vehicles.tsx";
 const COURIER = { shape: "matic", colour: "#2f6b4f", rider: "matic" };
 
 /** A vehicle that drives by itself along a track. */
-function Driven({ track, runner, two = false, ...look }: { track: () => Track; runner: () => Runner | null; two?: boolean; shape: string; colour: string; rider?: string }) {
+function Driven({ track, runner, two = false, ...look }: { track: () => Track; runner: () => Runner | null; two?: boolean; shape: string; colour: string; rider?: string; glare?: boolean }) {
   const now = useMemo<VehicleNow>(() => ({ x: 0, y: 0, z: 0, heading: 0, rolled: 0, steer: 0, pitch: 0, roll: 0 }), []);
   const was = useRef(0);
   return (
@@ -42,7 +42,13 @@ function Driven({ track, runner, two = false, ...look }: { track: () => Track; r
 }
 
 const runnerNow = () => (play.now?.kind === "race" ? play.now.race.rival : null);
-const courierNow = () => (play.now?.kind === "chase" ? play.now.chase.runner : (play.after?.chase.runner ?? null));
+const courierNow = () => (play.now?.kind === "chase" ? play.now.chase.runner : null);
+const huntNow = () => (play.now?.kind === "load" ? play.now.hunt : null);
+/** Galang has turned round once he is out of sight. */
+const hunterNow = () => {
+  const hunt = huntNow();
+  return hunt && hunt.me > 24 && hunt.gone < 6 ? hunt.runner : null;
+};
 
 /** Something to look out for above the courier's head. */
 function Marker() {
@@ -198,18 +204,16 @@ function Target() {
 
 export function RunWorld() {
   const kind = usePlay((s) => s.kind);
-  const stage = useMissions((s) => s.state.main.stage);
   const perks = useMissions((s) => s.state);
   const { shortcut, lights } = perksOf(perks);
   useFrame((_, delta) => stepPlay(delta), -2);
   useEffect(() => stop, []);
-  // The courier stays for a moment after he was caught, so he is there from the first talk about him on.
-  const courier = stage === "parts" || stage === "coffee" ? kind === "chase" || play.after !== null : false;
   return (
     <>
       <Suspense fallback={null}>
         {kind === "race" && <Driven {...RIVAL_CAR} track={raceTrack} runner={runnerNow} />}
-        {courier && <Driven {...COURIER} two track={chaseTrack} runner={courierNow} />}
+        {kind === "load" && huntNow() && <Driven {...RIVAL_CAR} glare track={() => huntNow()!.track} runner={hunterNow} />}
+        {kind === "chase" && <Driven {...COURIER} two track={chaseTrack} runner={courierNow} />}
       </Suspense>
       {kind === "chase" && <Marker />}
       {kind === "race" && (

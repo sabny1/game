@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { modelFile, preloadModel, useModel } from "./model.ts";
-import { onLight } from "./light.ts";
+import { onNight } from "./light.ts";
 import { dropRaw } from "./letGo.ts";
 import { copyOf } from "./lod.ts";
 import { SHUT } from "./materials.ts";
@@ -120,7 +120,7 @@ const WHEELS = (roll: string) => /* glsl */ `
 
 /** Lamps of vehicles: a glint by day, bright at night. */
 const lamps = { value: 0.2 };
-onLight((on) => (lamps.value = 0.2 + on * 5));
+onNight((on) => (lamps.value = 0.2 + on * 5));
 
 /** Bumps in the body of the player's car: across, unused, along, and how deep. */
 export const DENTS = 6;

@@ -118,7 +118,7 @@ export function Scene() {
       onCreated={(state) => {
         const { gl } = state;
         // For measuring draw calls and frame times by hand.
-        if (import.meta.env.DEV) Object.assign(window, { scene3d: state, world: { live, useWorld, setClock, useSettings, quality, pace, startFilm, endFilm, useAccount, hands, feel, useOnline, others, useMemory, usePurse, useCall, callStats, micStats, useHail, patience, useFleet, takeOut, lend, clock: { followTown, townHours, hourNow }, useSale, usePhone: useOpen, homeOf, films: () => import("../missions/films/store.ts") } });
+        if (import.meta.env.DEV) Object.assign(window, { scene3d: state, world: { live, useWorld, setClock, useSettings, quality, pace, startFilm, endFilm, useAccount, hands, feel, useOnline, others, useMemory, usePurse, useCall, callStats, micStats, useHail, patience, useFleet, takeOut, lend, clock: { followTown, townHours, hourNow }, useSale, usePhone: useOpen, homeOf, films: () => import("../missions/films/store.ts") }, cat: () => import("../missions/films/catalog.ts"), missions: () => import("../missions/store.ts"), play: () => import("../missions/play.ts") });
         bePatient(gl, state.scene);
         if (isLowPower) gl.domElement.addEventListener("webglcontextlost", openAgain);
         guessLevel(gl.getContext());

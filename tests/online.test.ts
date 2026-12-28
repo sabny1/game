@@ -15,7 +15,7 @@ import { grantHash, numberOf, proves, showNumber, toHex } from "../src/online/nu
 import { makeGrant, parseKept, proofOf } from "../src/online/identity.ts";
 import { lookUp, parseBook } from "../src/online/phonebook.ts";
 import { keySigner } from "../src/chain/signer.ts";
-import { REWARDS } from "../src/online/rewards.ts";
+import { REWARDS, START_COINS } from "../src/online/rewards.ts";
 import { makePrize, raceWords, refereeKey, seedOf } from "../server/src/prize.ts";
 import { PATIENCE, Room } from "../server/src/room.ts";
 import { netOf, sourceOf } from "../server/src/source.ts";
@@ -591,7 +591,9 @@ describe("houses and names", () => {
 
   it("can be paid with missions alone, for a first house", () => {
     const all = REWARDS.reduce((a, b) => a + b);
-    expect(50 + all).toBeGreaterThan(Math.min(...HOMES.map((h) => h.price)));
+    const cheapest = Math.min(...HOMES.map((h) => h.price));
+    expect(START_COINS).toBeLessThan(cheapest);
+    expect(START_COINS + all).toBeGreaterThan(cheapest);
     expect(REWARDS).toHaveLength(MISSION_BITS.landmarks.length + 10);
   });
 

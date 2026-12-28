@@ -224,7 +224,7 @@ export function Trails() {
     smoke.points.visible = alive;
     if (!alive) return;
     smoke.spots.needsUpdate = smoke.looks.needsUpdate = true;
-    const night = day.lampsOn.value;
+    const night = day.nightOn.value;
     smoke.tint.value.copy(beam.colour).multiplyScalar(0.16 * (1 - night * 0.8)).addScalar(0.09 + 0.1 * (1 - night));
     smoke.tall.value = gl.getDrawingBufferSize(new THREE.Vector2()).y;
   });

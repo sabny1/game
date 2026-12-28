@@ -218,6 +218,8 @@ export const live = {
   detours: [] as Obstacle[],
   /** Streets stay free of road works and other small events, for a race. */
   clear: false,
+  /** A mission is a world of its own: the other players are not drawn and not heard, here only. They notice nothing. */
+  alone: false,
   /** What stands in the street for a while and stops the player: carts, road works, market stalls. */
   solids: [] as Obstacle[],
   /** What the missions have put down for good: nobody walks or drives through it. */

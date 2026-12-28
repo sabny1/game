@@ -7,12 +7,20 @@ import { CURB_HEIGHT } from "../../game/layout.ts";
 import type { Noise } from "../../game/world.ts";
 import { DELIVERY_ORIGIN, PHOTO_GUIDE_SPOT, WORKSHOP_NAME, WORKSHOP_SITE, type WorkshopStyle } from "../quests.ts";
 import { STREET } from "../bengkel.ts";
+import { nightFilms } from "./night.ts";
 import type { Role, Spot3, Target } from "./acting.ts";
 import type { Mood } from "./voice.ts";
 
 export type FilmId =
   | "door"
   | "scene-1-shutter"
+  | "night-0-plan"
+  | "night-1-spy"
+  | "night-1-key"
+  | "night-2-decoy"
+  | "night-2-galang"
+  | "night-3-dark"
+  | "night-3-mercy"
   | "scene-2-fitted"
   | "scene-3-startline"
   | "scene-3-finish"
@@ -58,14 +66,29 @@ export interface CarDef {
   colour: string;
   /** Takes shape and colour from the direction that was picked for the workshop. */
   style?: true;
+  /** Who sits on it: a shape in vehicles.glb. */
+  rider?: string;
+  /** Seen from here on, and until then. */
+  from?: number;
+  until?: number;
   keys: readonly { t: number; x: number; z: number; heading: number; how?: "stop" | "go" | "roll" }[];
 }
 export interface ThingDef {
-  kind: "camera" | "bag" | "wrench" | "thermos";
+  kind: "camera" | "bag" | "wrench" | "thermos" | "phone" | "torch" | "papers";
   holder: string;
+  /** What a torch is held at. */
+  aim?: Target;
   hand: "r" | "l" | "both";
   from?: number;
   until?: number;
+}
+/** Something that stands in the scene, and where it goes: props.tsx draws it. */
+export interface PropDef {
+  kind: "engine" | "panel" | "lever" | "shutter" | "map";
+  from?: number;
+  until?: number;
+  /** `turn` is its heading, `tip` how far it leans over its own cross axis, and `size` how much of its height there is. */
+  keys: readonly { t: number; at: Spot3; turn?: number; tip?: number; size?: number }[];
 }
 export interface FilmDef {
   id: FilmId;
@@ -79,6 +102,15 @@ export interface FilmDef {
   lines: readonly Line[];
   cars?: readonly CarDef[];
   things?: readonly ThingDef[];
+  props?: readonly PropDef[];
+  /** Words in the corner of the first picture: where this is. */
+  place?: readonly [string, string];
+  /** The mains fail, or come back: 1 is as always. It takes `over` seconds. */
+  power?: readonly { t: number; to: number; over: number }[];
+  /** A scene of the night, whatever hour it is. */
+  night?: true;
+  /** How far to either side cars are still seen. */
+  wide?: number;
   /** The covered car in the hall: when Raka takes the hem, and when the cover is gone. */
   tarp?: { from: number; until: number };
   noises?: readonly { t: number; kind: Noise["kind"]; x: number; z: number }[];
@@ -110,6 +142,10 @@ export const CAST = {
   lilis: { who: "wati", colour: "#8fa3a0" },
   bagus: { who: "dito", colour: "#2a3340" },
   sekar: { who: "kiki", colour: "#4a5138" },
+  rudi: { who: "tono", colour: "#ffffff" },
+  courier: { who: "yusuf", colour: "#ffffff" },
+  guard: { who: "joko", colour: "#ffffff" },
+  watch: { who: "dito", colour: "#1c1d20" },
 } as const;
 const role = (id: keyof typeof CAST, start: Role["start"], more: Partial<Role> = {}): Role => ({ id, ...CAST[id], start, ...more });
 const player = (start: Role["start"], more: Partial<Role> = {}): Role => ({ id: "player", who: "", colour: "", start, ...more });
@@ -194,9 +230,9 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     ],
     lines: [
       { t: 3.2, end: 6, who: "darmo", speaker: "Pak Darmo", text: "There she goes! Six months stuck, and all it needed was you.", mood: "proud" },
-      { t: 7.6, end: 12.3, who: "darmo", speaker: "Pak Darmo", text: "My last build. No engine left in her. I never had the heart to sell.", mood: "tender" },
-      { t: 15.6, end: 18.9, who: "galang", speaker: "Galang", text: "Nice museum, old man! Malam Roda Teduh is for cars that actually run.", mood: "teasing" },
-      { t: 19.2, end: 22.4, who: "raka", speaker: "Raka", text: "Then race us, Galang! Pak, your old parts would fit my friend's coupe.", mood: "excited" },
+      { t: 6.9, end: 12.3, who: "darmo", speaker: "Pak Darmo", text: "My last build. Bos Rudi took her engine for a debt I had already paid.", mood: "tender" },
+      { t: 15.6, end: 18.9, who: "galang", speaker: "Galang", text: "That engine? It goes in my car tomorrow night. Boss's orders, old man.", mood: "teasing" },
+      { t: 19.2, end: 22.4, who: "raka", speaker: "Raka", text: "Tomorrow night? Then we take it back tonight!", mood: "excited" },
     ],
     // The shutter: scripts/missions-shutter-sound.py knows the three pulls above.
     sound: { file: "shutter.wav", loud: 0.5 },
@@ -204,9 +240,11 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     after: [-0.9, 2.6, -0.3],
   },
 
+  ...nightFilms(role, player, RIVAL_CAR, OWN_COLOUR),
+
   "scene-2-fitted": {
     id: "scene-2-fitted",
-    title: "2. Three Parts, One Coupe",
+    title: "2. She Is Home",
     duration: 14.4,
     ...AT_WORKSHOP,
     dim: 2.2,
@@ -243,8 +281,8 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     ],
     // As long as the voices take.
     lines: [
-      { t: 0.25, end: 2.8, who: "raka", speaker: "Raka", text: "Sari's manifold fits like it was born here!", mood: "excited" },
-      { t: 3, end: 7.75, who: "darmo", speaker: "Pak Darmo", text: "Dampers tight. Every wire has a label. Good people, all of them.", mood: "warm" },
+      { t: 0.25, end: 2.8, who: "raka", speaker: "Raka", text: "Forty years old, and she fits like she was born here!", mood: "excited" },
+      { t: 2.9, end: 7.95, who: "darmo", speaker: "Pak Darmo", text: "Zero four one seven. I stamped that number myself. Welcome home.", mood: "warm" },
       { t: 9.3, end: 13.9, who: "darmo", speaker: "Pak Darmo", text: "Now these hands need coffee, or that last bolt stays loose.", mood: "tired" },
     ],
     after: [-1.75, 3.95, -0.55],
@@ -253,7 +291,7 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
   "scene-3-startline": {
     id: "scene-3-startline",
     title: "3. Malam Roda Teduh",
-    duration: 12.6,
+    duration: 17,
     ...AT_WORKSHOP,
     dim: 0.8,
     quiet: 120,
@@ -264,77 +302,92 @@ export const FILMS: Readonly<Record<FilmId, FilmDef>> = {
     roles: [
       // Out of his car for a word, and back in it after the cut.
       role("galang", [2.4, 30 + STREET, PI], {
-        walks: [{ t: 2.6, to: [2.75, 12.35 + STREET], snap: PI + 0.25 }, { t: 5.3, to: [2.4, 30 + STREET], snap: PI }],
-        looks: [{ t: 2.6, at: [3.6, 1.35, 15.2 + STREET] }],
-        does: [{ t: 2.6, end: 4.2, what: "crossed" }, { t: 4.2, end: 5.3, what: "offer" }],
+        walks: [{ t: 6.7, to: [2.75, 12.35 + STREET], snap: PI + 0.25 }, { t: 9.7, to: [2.4, 30 + STREET], snap: PI }],
+        looks: [{ t: 6.7, at: [6, 1.5, 6 + STREET] }, { t: 7.5, at: [3.6, 1.35, 15.2 + STREET] }],
+        does: [{ t: 6.7, end: 8.3, what: "crossed" }, { t: 8.3, end: 9.7, what: "no" }],
       }),
       role("raka", [9.2, 12.8 + STREET, PI / 2], {
-        looks: [{ t: 0, at: "rival" }, { t: 5.9, at: [2.1, 1, 14.7 + STREET] }, { t: 6.6, at: [24, 2, 10 + STREET] }, { t: 7.7, at: [2.1, 1, 14.7 + STREET] }, { t: 8.9, at: "rival" }, { t: 10.6, at: [2.1, 1, 13 + STREET] }],
-        does: [{ t: 0, end: 2.4, what: "guide" }, { t: 5.4, end: 6.3, what: "one" }, { t: 6.4, end: 7.7, what: "point", at: [40, 3, 11 + STREET], left: true }, { t: 10.2, end: 13, what: "raise" }],
+        looks: [{ t: 0, at: "rival" }, { t: 10.3, at: [2.1, 1, 14.7 + STREET] }, { t: 11, at: [24, 2, 10 + STREET] }, { t: 12.1, at: [2.1, 1, 14.7 + STREET] }, { t: 13.3, at: "rival" }, { t: 15, at: [2.1, 1, 13 + STREET] }],
+        does: [{ t: 0, end: 2.4, what: "guide" }, { t: 9.8, end: 10.7, what: "one" }, { t: 10.8, end: 12.1, what: "point", at: [40, 3, 11 + STREET], left: true }, { t: 14.6, end: 17.4, what: "raise" }],
       }),
-      role("darmo", [6.4, 5.9 + STREET, PI], { faces: [{ t: 0, to: [3, 1, 13 + STREET] }], looks: [{ t: 0, at: [2.1, 0.9, 14.7 + STREET] }, { t: 7, at: "raka" }], does: [{ t: 0, end: 13, what: "crossed" }] }),
-      role("ratna", [7.5, 5.8 + STREET, PI], { faces: [{ t: 0, to: [4, 1, 13 + STREET] }], looks: [{ t: 0, at: "rival" }, { t: 6.5, at: "raka" }], does: [{ t: 1, end: 4.5, what: "clap" }, { t: 10.2, end: 13, what: "cheer" }] }),
-      role("sekar", [4.4, 20.9 + STREET, 0], { faces: [{ t: 0, to: [3, 1, 13 + STREET] }], looks: [{ t: 0, at: "rival" }], does: [{ t: 0, end: 13, what: "camera" }] }),
-      role("budi", [6, 21 + STREET, 0], { faces: [{ t: 0, to: [4, 1, 13 + STREET] }], looks: [{ t: 0, at: "rival" }, { t: 7, at: "raka" }], does: [{ t: 2, end: 6, what: "crossed" }, { t: 10.4, end: 13, what: "cheer" }] }),
+      role("darmo", [6.6, 5.6 + STREET, 2.4], { faces: [{ t: 0, to: "rudi" }, { t: 9.7, to: [3, 1, 13 + STREET] }], looks: [{ t: 0, at: "rudi" }, { t: 9.8, at: [2.1, 0.9, 14.7 + STREET] }, { t: 11.4, at: "raka" }], does: [{ t: 0, end: 17.4, what: "crossed" }] }),
+      role("rudi", [5.3, 6.7 + STREET, -0.8], { faces: [{ t: 0, to: "darmo" }, { t: 9.7, to: [3, 1, 13 + STREET] }], looks: [{ t: 0, at: "rival" }, { t: 2.7, at: "darmo" }, { t: 9.8, at: "rival" }], does: [{ t: 4.4, end: 6.5, what: "offer" }] }),
+      role("ratna", [7.9, 5.8 + STREET, PI], { faces: [{ t: 0, to: [4, 1, 13 + STREET] }], looks: [{ t: 0, at: "rival" }, { t: 2.8, at: "rudi" }, { t: 10.9, at: "raka" }], does: [{ t: 0.6, end: 2.6, what: "clap" }, { t: 14.6, end: 17.4, what: "cheer" }] }),
+      role("sekar", [4.4, 20.9 + STREET, 0], { faces: [{ t: 0, to: [3, 1, 13 + STREET] }], looks: [{ t: 0, at: "rival" }], does: [{ t: 0, end: 17.4, what: "camera" }] }),
+      role("budi", [6, 21 + STREET, 0], { faces: [{ t: 0, to: [4, 1, 13 + STREET] }], looks: [{ t: 0, at: "rival" }, { t: 11.4, at: "raka" }], does: [{ t: 2, end: 10, what: "crossed" }, { t: 14.8, end: 17.4, what: "cheer" }] }),
     ],
     things: [{ kind: "camera", holder: "sekar", hand: "both" }],
     shots: [
       { start: 0, end: 2.6, fov: 40, from: [8.4, 0.5, 13.4 + STREET], to: [7.5, 0.6, 13.2 + STREET], aim: [1.6, 0.75, 11.4 + STREET], aimTo: [2.4, 0.75, 11.8 + STREET] },
-      { start: 2.6, end: 5.3, fov: 34, fovTo: 30, from: [4.2, 1.42, 14.9 + STREET], to: [4.05, 1.42, 14.75 + STREET], aim: "galang", low: 0.16, lamp: { power: 1.3 } },
-      { start: 5.3, end: 7.75, fov: 36, fovTo: 33, from: [6.7, 1.42, 13.5 + STREET], to: [6.85, 1.45, 13.4 + STREET], aim: "raka", low: 0.2, lamp: { power: 1.3 } },
-      { start: 7.75, end: 10.1, fov: 30, fovTo: 27, from: [7.0, 1.5, 12.3 + STREET], to: [7.1, 1.5, 12.35 + STREET], aim: "raka", low: 0.13, lamp: { side: -1, power: 1.3 } },
-      { start: 10.1, end: 12.6, fov: 46, fovTo: 40, from: [-5.6, 1.5, 12.8 + STREET], to: [-4.2, 1.15, 12.8 + STREET], aim: "raka", low: 0.3 },
+      { start: 2.6, end: 6.7, fov: 33, fovTo: 27, from: [7.3, 1.55, 5.78 + STREET], to: [7.12, 1.55, 5.88 + STREET], aim: "rudi", low: 0.12, lamp: { side: -1, colour: "#ffcf98", power: 1.5 } },
+      { start: 6.7, end: 9.7, fov: 34, fovTo: 28, from: [4.2, 1.42, 14.9 + STREET], to: [4.05, 1.42, 14.75 + STREET], aim: "galang", low: 0.13, lamp: { power: 1.3 } },
+      { start: 9.7, end: 12.15, fov: 36, fovTo: 33, from: [6.7, 1.42, 13.5 + STREET], to: [6.85, 1.45, 13.4 + STREET], aim: "raka", low: 0.2, lamp: { power: 1.3 } },
+      { start: 12.15, end: 14.5, fov: 30, fovTo: 27, from: [7.0, 1.5, 12.3 + STREET], to: [7.1, 1.5, 12.35 + STREET], aim: "raka", low: 0.13, lamp: { side: -1, power: 1.3 } },
+      { start: 14.5, end: 17, fov: 46, fovTo: 40, from: [-5.6, 1.5, 12.8 + STREET], to: [-4.2, 1.15, 12.8 + STREET], aim: "raka", low: 0.3 },
     ],
     lines: [
-      { t: 2.8, end: 5.25, who: "galang", speaker: "Galang", text: "Second place still gets a free coffee, you know!", mood: "teasing" },
-      { t: 5.5, end: 9.95, who: "raka", speaker: "Raka", text: "One lap! Kayutangan, Semeru, Bromo, and home. Keep it clean, both of you!", mood: "firm" },
+      { t: 2.8, end: 6.6, who: "rudi", speaker: "Bos Rudi", text: "If he wins, this workshop is mine. A deal is a deal, old man.", mood: "firm" },
+      { t: 6.9, end: 9.6, who: "galang", speaker: "Galang", text: "I owe him too. So don't you dare slow down for me.", mood: "firm" },
+      { t: 9.9, end: 14.35, who: "raka", speaker: "Raka", text: "One lap! Kayutangan, Semeru, Bromo, and home. Keep it clean, both of you!", mood: "firm" },
     ],
-    noises: [{ t: 1.9, kind: "horn", x: 2, z: 11 + STREET }, { t: 10.3, kind: "whistle", x: 9, z: 12.7 + STREET }],
+    noises: [{ t: 1.9, kind: "horn", x: 2, z: 11 + STREET }, { t: 14.7, kind: "whistle", x: 9, z: 12.7 + STREET }],
   },
 
   "scene-3-finish": {
     id: "scene-3-finish",
-    title: "4. Home First",
-    duration: 15,
+    title: "4. The Number on the Engine",
+    duration: 22.6,
     ...AT_WORKSHOP,
     dim: 2.0,
     quiet: 60,
     cars: [{ id: "rival", ...RIVAL_CAR, keys: [{ t: 0, x: -19, z: 10.9 + STREET, heading: EAST }, { t: 3.6, x: 3.4, z: 9.2, heading: EAST, how: "stop" }] }],
+    things: [{ kind: "papers", holder: "darmo", hand: "r", from: 7.6, until: 16.8 }],
     roles: [
       player([-0.45, 4.4, -2.35], {
-        faces: [{ t: 0, to: -2.35 }, { t: 3.95, to: "galang" }, { t: 9.5, to: [-0.7, 1, 6.4] }],
-        looks: [{ t: 0, at: "raka" }, { t: 1.9, at: [0.6, 1.5, 8] }, { t: 2.7, at: "raka" }, { t: 3.9, at: "galang" }, { t: 9.4, at: "darmo" }],
-        does: [{ t: 0.4, end: 2.9, what: "cheer", much: 0.85 }, { t: 7.9, end: 9.2, what: "nod" }],
+        faces: [{ t: 0, to: -2.35 }, { t: 3.95, to: "rudi" }, { t: 16.8, to: [-0.7, 1, 6.4] }],
+        looks: [{ t: 0, at: "raka" }, { t: 1.9, at: [0.6, 1.5, 8] }, { t: 2.7, at: "raka" }, { t: 3.9, at: "rudi" }, { t: 8, at: "darmo" }, { t: 12.6, at: "galang" }, { t: 14.8, at: "rudi" }, { t: 17, at: "darmo" }],
+        does: [{ t: 0.4, end: 2.9, what: "cheer", much: 0.85 }, { t: 4.4, end: 12, what: "hips" }],
       }),
       role("raka", [2.6, 2.6, 2.4], {
         walks: [{ t: 0, to: [0.75, 4.15], pace: 2.6 }],
-        faces: [{ t: 0, to: 2.35 }, { t: 3.95, to: "galang" }],
-        looks: [{ t: 0, at: "player" }, { t: 2.3, at: [0.4, 1.5, 8] }, { t: 3.2, at: "player" }, { t: 4, at: "galang" }, { t: 9.4, at: "darmo" }],
-        does: [{ t: 2.5, end: 3.9, what: "cheer" }, { t: 5.4, end: 15, what: "hips" }],
+        faces: [{ t: 0, to: 2.35 }, { t: 3.95, to: "rudi" }],
+        looks: [{ t: 0, at: "player" }, { t: 2.3, at: [0.4, 1.5, 8] }, { t: 3.2, at: "player" }, { t: 4, at: "rudi" }, { t: 8, at: "darmo" }, { t: 12.6, at: "galang" }, { t: 14.8, at: "rudi" }, { t: 17, at: "darmo" }],
+        does: [{ t: 2.5, end: 3.9, what: "cheer" }, { t: 5.4, end: 14.6, what: "crossed" }, { t: 14.9, end: 16.7, what: "wave" }],
       }),
       role("darmo", [-1.65, 4.9, -2.6], {
-        faces: [{ t: 0, to: "player" }, { t: 3.95, to: "galang" }],
-        looks: [{ t: 0, at: "player" }, { t: 4.2, at: "galang" }],
-        does: [{ t: 0.2, end: 3.4, what: "clap" }, { t: 4, end: 9.1, what: "crossed" }, { t: 13, end: 14.4, what: "nod" }],
+        faces: [{ t: 0, to: "player" }, { t: 3.95, to: "rudi" }, { t: 16.7, to: "galang" }],
+        looks: [{ t: 0, at: "player" }, { t: 4.2, at: "rudi" }, { t: 9.2, at: [-1.2, 1.1, 5.3] }, { t: 10.3, at: "rudi" }, { t: 12.7, at: "galang" }, { t: 14.8, at: "rudi" }, { t: 16.8, at: "galang" }],
+        does: [{ t: 0.2, end: 3.4, what: "clap" }, { t: 4, end: 7.4, what: "crossed" }, { t: 7.5, end: 16.8, what: "hold" }, { t: 20.7, end: 22, what: "nod" }],
       }),
-      role("ratna", [2.7, 3.4, 2.2], { faces: [{ t: 0, to: "player" }, { t: 4.6, to: "galang" }], does: [{ t: 0, end: 4, what: "clap" }] }),
+      role("ratna", [2.7, 3.4, 2.2], { faces: [{ t: 0, to: "player" }, { t: 4.6, to: "rudi" }], does: [{ t: 0, end: 3.6, what: "clap" }, { t: 15, end: 16.7, what: "clap" }] }),
+      role("rudi", [2.4, 31, PI], {
+        walks: [{ t: 3.95, to: [0.9, 8.1], snap: 0.4 }, { t: 4, to: [0.5, 6.7], pace: 0.95 }, { t: 14.75, to: [-6.5, 10.6], pace: 1.5 }],
+        faces: [{ t: 4, to: "darmo" }],
+        looks: [{ t: 3.95, at: "darmo" }, { t: 12.9, at: "galang" }, { t: 14.6, at: [-8, 1.4, 12] }],
+        does: [{ t: 5.2, end: 6.9, what: "point", at: [0.5, 0.8, 0] }],
+      }),
       role("galang", [2.4, 30, PI], {
-        walks: [{ t: 3.95, to: [1.7, 7.7], snap: 0.5 }, { t: 4, to: [1.15, 6.2], pace: 1.15 }],
-        faces: [{ t: 4, to: "player" }, { t: 7.1, to: "darmo" }],
-        looks: [{ t: 3.95, at: "player" }, { t: 6.8, at: "darmo" }, { t: 14, at: "player" }],
-        does: [{ t: 5.2, end: 6.3, what: "shrug" }, { t: 7.4, end: 9.2, what: "heart" }, { t: 13.4, end: 14.8, what: "nod" }],
+        walks: [{ t: 3.95, to: [3.4, 7.4], snap: 0.9 }, { t: 12.4, to: [1.95, 6.15], pace: 1.2 }, { t: 16.7, to: [1.15, 6.0], snap: 0.9 }],
+        faces: [{ t: 4, to: "darmo" }, { t: 12.5, to: "rudi" }, { t: 14.9, to: "darmo" }],
+        looks: [{ t: 3.95, at: "rudi" }, { t: 8, at: "darmo" }, { t: 12.5, at: "rudi" }, { t: 16.7, at: "darmo" }],
+        does: [{ t: 4, end: 12, what: "crossed" }, { t: 17.2, end: 19.2, what: "heart" }, { t: 20.9, end: 22.4, what: "nod" }],
       }),
     ],
     shots: [
       { start: 0, end: 3.95, fov: 42, fovTo: 37, from: [2.6, 1.3, 8.6], to: [2.2, 1.4, 7.9], aim: "player", with: "raka", share: 0.5, low: 0.25, lamp: { power: 2.6 } },
-      { start: 3.95, end: 9.1, fov: 38, fovTo: 32, from: [0.02, 1.4, 2.95], to: [0.06, 1.38, 3.3], aim: "galang", low: 0.17, lamp: { power: 1.2 } },
-      { start: 9.1, end: 13.2, fov: 33, fovTo: 29, from: [0.95, 1.5, 5.45], to: [0.75, 1.5, 5.4], aim: "darmo", low: 0.15, lamp: { power: 1.2 } },
-      { start: 13.2, end: 15, fov: 32, from: [0.08, 1.38, 3.35], to: [0.09, 1.38, 3.45], aim: "galang", low: 0.14, lamp: { power: 1.2 } },
+      { start: 3.95, end: 7.6, fov: 37, fovTo: 30, from: [0.1, 1.48, 4.1], to: [0.13, 1.48, 4.4], aim: "rudi", low: 0.14, lamp: { colour: "#c9d8f5", power: 1.2 } },
+      { start: 7.6, end: 12.5, fov: 34, fovTo: 27, from: [0.2, 1.5, 6.0], to: [0.05, 1.5, 5.95], aim: "darmo", low: 0.13, lamp: { power: 1.2 } },
+      { start: 12.5, end: 14.7, fov: 34, fovTo: 29, from: [-0.45, 1.45, 5.2], to: [-0.35, 1.45, 5.25], aim: "galang", with: "rudi", share: 0.2, low: 0.12, lamp: { power: 1.2 } },
+      { start: 14.7, end: 16.7, fov: 40, fovTo: 37, from: [1.7, 1.55, 3.0], to: [1.65, 1.55, 3.1], aim: "rudi", low: 0.2, lamp: { power: 1.5 } },
+      { start: 16.7, end: 20.8, fov: 33, fovTo: 29, from: [0.95, 1.5, 5.45], to: [0.75, 1.5, 5.4], aim: "darmo", low: 0.15, lamp: { power: 1.2 } },
+      { start: 20.8, end: 22.6, fov: 32, from: [0.08, 1.38, 3.35], to: [0.09, 1.38, 3.45], aim: "galang", low: 0.14, lamp: { power: 1.2 } },
     ],
     lines: [
       { t: 0.7, end: 2.6, who: "raka", speaker: "Raka", text: "Home first! Did you hear the whole street?", mood: "excited" },
-      { t: 5.1, end: 8.95, who: "galang", speaker: "Galang", text: "Alright, alright. That was no museum piece. I'm sorry, Pak.", mood: "sorry" },
-      { t: 9.4, end: 13.1, who: "darmo", speaker: "Pak Darmo", text: "Bring yours on Monday, kid. The left rear is singing.", mood: "warm" },
+      { t: 4.2, end: 7.5, who: "rudi", speaker: "Bos Rudi", text: "That engine is still mine. I can take it whenever I want.", mood: "firm" },
+      { t: 7.8, end: 12.4, who: "darmo", speaker: "Pak Darmo", text: "Read the number, Rudi. It is on my papers. You own nothing here.", mood: "proud" },
+      { t: 12.8, end: 14.6, who: "galang", speaker: "Galang", text: "And I am done driving for you.", mood: "firm" },
+      { t: 17, end: 20.7, who: "darmo", speaker: "Pak Darmo", text: "Bring yours on Monday, kid. The left rear is singing.", mood: "warm" },
     ],
     noises: [{ t: 0.3, kind: "whistle", x: 2, z: 4 }, { t: 1.2, kind: "horn", x: -6, z: 10 }],
     after: [-0.45, 4.4, -0.2],

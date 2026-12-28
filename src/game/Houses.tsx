@@ -59,7 +59,7 @@ function shineMaterial() {
           vec3 toEye = normalize(vViewPosition);
           float back = min(1.0, glare(toEye, normal) * 1.25);
           vec3 tint = 0.55 + 0.45 * vColor.rgb / max(0.02, max(vColor.r, max(vColor.g, vColor.b)));
-          totalEmissiveRadiance += room * tint * (switched(fract(seed * 17.0)) * warm * (1.0 - vColor.a) * 2.6 + (1.0 - lampsOn) * vec3(0.15, 0.15, 0.165)) * (1.0 - back);
+          totalEmissiveRadiance += room * tint * (switched(fract(seed * 17.0)) * warm * (1.0 - vColor.a) * 2.6 + (1.0 - nightOn) * vec3(0.15, 0.15, 0.165)) * (1.0 - back);
           totalEmissiveRadiance += mirrored(toEye, normal, spot * 3.0 + seed * 9.0) * back * streetSeen;
           diffuseColor.rgb *= 0.25;
         }`,

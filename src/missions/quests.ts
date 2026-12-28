@@ -33,6 +33,16 @@ export const NEIGHBOR_PICKUP_SPOT: Spot = {
   road: "Jl. Buring",
 };
 
+/** A row of shops with steel doors on the north side of the square. The first blue one is Bos Rudi's, who is made up like everybody here. */
+export const WAREHOUSE = { x: 476.5, z: 343.25, facing: 1.2413, road: "Jl. Merdeka Utara" } as const;
+/** From the front of that door: right, and out towards the street. */
+export const atWarehouse = (right: number, out: number): Spot => {
+  const [c, s] = [Math.cos(WAREHOUSE.facing), Math.sin(WAREHOUSE.facing)];
+  return { x: +(WAREHOUSE.x + c * right + s * out).toFixed(1), z: +(WAREHOUSE.z - s * right + c * out).toFixed(1), road: WAREHOUSE.road };
+};
+/** Under a lamp beside the old station. */
+export const STATION = { x: 88.6, z: -312.6, facing: 0, road: "Jl. Trunojoyo" } as const;
+
 export type PartId = "manifold" | "coilovers" | "harness";
 export interface SparePartDef {
   id: PartId;
@@ -58,59 +68,55 @@ export interface SparePartDef {
 export const SPARE_PARTS: readonly SparePartDef[] = [
   {
     id: "manifold",
-    name: "Forged Intake Manifold",
+    name: "The Warehouse Key",
     npcName: "Mbak Sari",
     npcModel: "sari",
     npcColour: "#4a5138",
-    spot: { x: 111.6, z: -311.4, road: "Jl. Trunojoyo" },
-    heading: 0,
-    summary: "A courier rode off with Mbak Sari's box. Catch him.",
-    lines: [
-      "Your manifold? It was right here! My courier just rode off with the wrong box.",
-      "Stay close behind him and he'll notice you. He gets nervous and sprints, so don't let go.",
-    ],
+    spot: { x: STATION.x, z: STATION.z, road: STATION.road },
+    heading: 2.6,
+    summary: "Bos Rudi's courier carries the key past the old station. Catch him.",
+    lines: ["He does the same round every night. Stay close behind him. He gets nervous and sprints, so don't let go!"],
     go: "Go after the courier",
     loan: { id: "matic", go: "Borrow her scooter and go after him" },
-    done: "Wrong box? Oh no, sorry! Here, take it. Tell Mbak Sari I'm on my way back.",
-    well: "Mbak Sari heard how fast you were: you get a 2 second head start on race night.",
+    done: "We have the key! But Rudi is warned now, and there are two guards at his doors. Budi is waiting by the square.",
+    well: "You were so quick, I had time to listen in: that gives you a 2 second head start on race night.",
   },
   {
     id: "coilovers",
-    name: "Custom Coilover Set",
+    name: "The Two Guards",
     npcName: "Budi",
     npcModel: "bima",
     npcColour: "#6d4a33",
-    spot: { x: 518.9, z: 290.3, road: "Jl. Merdeka Timur" },
-    heading: -0.24,
-    summary: "Budi wants to see you drift before he hands them over. No car? He has one.",
-    lines: [
-      "A broker in Surabaya offered cash for these springs. Why should I give them to a shut garage?",
-      "Show me you can slide a car. One minute. Long slides count double, a crash loses what you were building.",
-    ],
-    go: "Start the drift challenge",
-    loan: { id: "coupe", go: "Borrow Budi's coupe and start the drift challenge" },
-    done: "Ha! Now that is what they were made for. The coilovers are in your boot.",
-    well: "Budi will open the barrier at Jl. Arjuno for you on race night: a shortcut.",
+    spot: atWarehouse(-14.3, 10.3),
+    heading: -0.03,
+    summary: "Two guards stand at the blue doors. Slide until they chase you. No car? Budi has one.",
+    lines: ["Any street round here will do. One minute. Long slides count double, a crash loses what you were building."],
+    go: "Give them some smoke",
+    loan: { id: "coupe", go: "Borrow Budi's coupe and give them some smoke" },
+    done: "Forget Galang for now. Tante Lilis is at the doors already. Go, before the guards come back!",
+    well: "And what a show! I'll open the barrier at Jl. Arjuno for you on race night: a shortcut.",
   },
   {
     id: "harness",
-    name: "Hand-Wired Loom Harness",
+    name: "Pak Darmo's Engine",
     npcName: "Tante Lilis",
     npcModel: "wati",
     npcColour: "#8fa3a0",
-    spot: { x: -432.5, z: 1036.6, road: "Jl. Semeru Barat" },
-    heading: -2.32,
-    summary: "Carry Tante Lilis's fragile wiring to the workshop, fast and without a knock.",
+    spot: atWarehouse(4.4, 2.6),
+    heading: WAREHOUSE.facing + 2.9,
+    summary: "Lights out, doors open, and home with the engine before anybody can stop you.",
     lines: [
-      "Three weeks I soldered on this loom. One hard knock and it goes straight in the bin.",
-      "Pak Darmo needs it now, before the glue sets. Passing cars closely saves you time, touching them does not!",
+      "This is the box, and your key fits the door. Raka lifts, you drive.",
+      "She isn't bolted down in the boot, so no hard knocks. And keep ahead of whoever comes after you!",
     ],
-    go: "Take the loom to the workshop",
-    loan: { id: "matic", go: "Borrow her scooter and take the loom" },
-    done: "Every connector still in one piece! Tante Lilis picked the right driver.",
-    well: "Tante Lilis puts marker lights in the bends for you on race night.",
+    go: "Pull the switch",
+    loan: { id: "coupe", go: "Pull the switch. We take her coupe" },
+    done: "Is that... my engine? Forty years, and she still smells the same. Come in, quick, and shut the door!",
+    well: "And not a scratch on her. Tante Lilis puts marker lights in the bends for you on race night.",
   },
 ];
+/** One night, one thing after the other: the first of them that is still to be done. */
+export const nextPart = (parts: Readonly<Record<PartId, boolean>>) => SPARE_PARTS.find((part) => !parts[part.id]) ?? null;
 
 export type WorkshopStyle = "race" | "restore" | "daily";
 

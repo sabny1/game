@@ -54,6 +54,9 @@ export function createGriya(contractId: string, specBase64: string[]) {
     partsOf: (player: string) => read<bigint>("parts_of", { player }).then(Number),
     rewards: () => read<bigint[]>("rewards"),
     join: (payer: Payer) => write<bigint>(payer, "join", of(payer)),
+    /** The rest of the first coins, for whoever joined when they were fewer. */
+    topUp: (payer: Payer) => write<bigint>(payer, "top_up", of(payer)),
+    isFull: (player: string) => read<boolean>("is_full", { player }),
     claimMission: (payer: Payer, mission: number) => write<bigint>(payer, "claim_mission", { ...of(payer), mission }),
     claimRace: (payer: Payer, { race, prize, signature }: Prize) => write<bigint>(payer, "claim_race", { ...of(payer), race, prize, signature }),
     buy: (payer: Payer, house: number, maxPrice: bigint, name: number) => write<bigint>(payer, "buy", { ...of(payer), house, max_price: maxPrice, name }),

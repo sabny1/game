@@ -188,6 +188,7 @@ export function Others() {
     for (const track of others.tracks.values()) track.step(now);
     stepStreetRace(Math.min(delta, 0.1));
     stepArena(Math.min(delta, 0.1));
+    if (live.alone) return void (shown.length && setShown([]));
     since.current += delta;
     if (since.current < 0.4) return;
     since.current = 0;

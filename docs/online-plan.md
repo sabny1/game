@@ -12,14 +12,14 @@ Status: **disetujui pemilik, 27 Desember 2026**. Sedang dikerjakan; yang sudah d
 
 ## Tambahan pemilik setelah persetujuan (27 Desember 2026)
 - Nama project **Ngalamverse**, koin **OJIR** (dibaca Ojir). "Kedai Mampir" tetap nama kedainya.
-- Barang asli dibayar USDC testnet. OJIR buat rumah: 50 sekali per akun, 1 OJIR dihitung $1 di dalam game, tidak bisa dikirim atau ditukar.
+- Barang asli dibayar USDC testnet. OJIR buat rumah: 200 sekali per akun (50 sampai 28 Desember 2026; pemain lama bisa mengambil 150 sisanya sekali, `top_up`), 1 OJIR dihitung $1 di dalam game, tidak bisa dikirim atau ditukar.
 - Akte rumah berupa **NFT** (SEP-50), kontrak `contracts/akte`. Isi dan gambarnya ada di kontrak. Paling banyak 3 rumah per pemain.
 - **Fee 1%** dari semua transaksi, dipotong dari bagian penjual. Refund kembali utuh. Misi dan balap tidak dipotong. Kode: `contracts/kas`.
 
 ## Keputusan saat dibangun
 - Titik muncul jadi **halaman parkir Kedai Mampir**, bukan lahan kosong: mobil dan motor sendiri sudah menunggu di sana, dan pemain baru langsung lihat kedainya.
 - Kantor properti = rumah tua dua lantai di sebelah kiri kedai, papan "KANTOR PROPERTI".
-- 76 rumah dijual, 60 sampai 725 OJIR: Jl. Besar Ijen, Jl. Ijen, Puncak, Dempo, Semeru, Tangkuban Perahu, Bromo, Lawu. Rumah di Kampung Kayutangan Heritage **tidak dijual** (keputusan pemilik, 28 Desember 2026). Daftarnya di `src/online/homes.ts`.
+- 76 rumah dijual, 210 sampai 875 OJIR: Jl. Besar Ijen, Jl. Ijen, Puncak, Dempo, Semeru, Tangkuban Perahu, Bromo, Lawu. Rumah di Kampung Kayutangan Heritage **tidak dijual** (keputusan pemilik, 28 Desember 2026). Daftarnya di `src/online/homes.ts`.
 
 ## Alur pemain
 1. Masuk, pilih karakter dan nama panggilan, lalu muncul di titik kumpul Kayutangan. Kendaraan sendiri sudah terparkir di sebelahnya.

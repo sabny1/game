@@ -4,10 +4,10 @@
 
 | File | Asal | Lisensi |
 |---|---|---|
-| `public/missions/voices/*.mp3` (23) | Dibuat di PC pemilik dengan Kokoro-82M v1.0 lewat `kokoro-js` 1.2.1. Kalimatnya tulisan sendiri | Model, versi ONNX, dan pustakanya Apache-2.0 |
+| `public/missions/voices/*.mp3` (46) | Dibuat di PC pemilik dengan Kokoro-82M v1.0 lewat `kokoro-js` 1.2.1. Kalimatnya tulisan sendiri | Model, versi ONNX, dan pustakanya Apache-2.0 |
 | `public/missions/sounds/shutter.wav` | Dihitung oleh `scripts/missions-shutter-sound.py`, tanpa rekaman | Karya sendiri |
 
-**Suara bawaan Kokoro yang dipakai:** Pak Darmo `bm_george`, Galang `am_fenrir`, Raka `am_puck`, Mbak Sari `af_heart`, Mas Bagus `am_michael`, Mbak Sekar `af_bella`. Tidak ada tiruan suara orang yang dibuat untuk game ini.
+**Suara bawaan Kokoro yang dipakai:** Pak Darmo `bm_george`, Galang `am_fenrir`, Raka `am_puck`, Mbak Sari `af_heart`, Mas Bagus `am_michael`, Mbak Sekar `af_bella`. Kalimat The Night Job (28 Des) dibuat dengan cara yang sama. Tidak ada tiruan suara orang yang dibuat untuk game ini.
 
 **Pemakaian komersial:** Apache-2.0 mengizinkannya, dan halaman model menyebut Kokoro sudah dipakai di API komersial. Tidak ada kewajiban menyebut sumber untuk audio hasilnya di halaman yang dibaca. Kami tetap mencantumkannya di sini.
 

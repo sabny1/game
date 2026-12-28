@@ -6,7 +6,7 @@ import * as THREE from "three";
 import type { Body } from "../../game/body.ts";
 import { endFilm, type Film, startFilm } from "../../game/film.ts";
 import { ACTOR_MODELS, useActorShapes } from "../../game/actors.ts";
-import { onLight } from "../../game/light.ts";
+import { onNight, setPower } from "../../game/light.ts";
 import { applyLevel, quality } from "../../game/pace.ts";
 import { patience } from "../../game/patient.ts";
 import { useSettings } from "../../game/settings.ts";
@@ -15,6 +15,7 @@ import { live, prefersStill } from "../../game/world.ts";
 import { setWorkshop } from "../../workshop/state.ts";
 import plan from "../../workshop/plan.json" with { type: "json" };
 import { WORKSHOP_STYLES } from "../quests.ts";
+import { nightfall } from "../play.ts";
 import { around, askQuiet, endQuiet, keepClear } from "../street.ts";
 import { OldCar, Vehicle, type VehicleNow } from "../vehicles.tsx";
 import type { Actor as Performer } from "./acting.ts";
@@ -22,6 +23,7 @@ import { type CarDef, type FilmDef, FILMS, fromFilmOrigin, OLD_CAR, type ThingDe
 import { setMouth } from "./mouth.ts";
 import { createPuppet, PlayerPuppet, Puppet } from "./Puppet.tsx";
 import { lamp, shine } from "./lamp.ts";
+import { Props, Torch } from "./props.tsx";
 import { Ready } from "./Ready.tsx";
 import { skinOf } from "./skin.ts";
 import { sceneSound } from "./sounds.ts";
@@ -30,7 +32,7 @@ import { type ActiveFilmSession, useFilms } from "./store.ts";
 import { hush, readyVoices } from "./voice.ts";
 
 const night = { value: 0 };
-onLight((on) => (night.value = on));
+onNight((on) => (night.value = on));
 
 function Person({ stage, performer }: { stage: Stage; performer: Performer }) {
   const group = useRef<THREE.Group>(null);
@@ -66,11 +68,13 @@ function FilmCar({ stage, car, style }: { stage: Stage; car: CarDef; style: stri
     <Vehicle
       shape={look?.carModel ?? car.shape}
       colour={look?.carColour ?? car.colour}
+      rider={car.rider}
+      glare={stage.def.night && car.shape !== "matic"}
       where={() => {
         const at = stage.cars.get(car.id)!;
         const y = stage.ground?.(at.x, at.z) ?? 0;
         now.y += (y - now.y) * 0.25;
-        return Object.assign(now, { x: at.x, z: at.z, heading: at.heading, rolled: at.rolled, steer: at.steer, pitch: at.dip.at, roll: at.lean.at, show: Math.abs(at.x) < 18.5 });
+        return Object.assign(now, { x: at.x, z: at.z, heading: at.heading, rolled: at.rolled, steer: at.steer, pitch: at.dip.at, roll: at.lean.at, show: Math.abs(at.x) < (stage.def.wide ?? 18.5) && stage.time >= (car.from ?? -1) && stage.time < (car.until ?? Infinity) });
       }}
     />
   );
@@ -110,6 +114,20 @@ function Thing({ stage, thing }: { stage: Stage; thing: ThingDef }) {
           {[-0.0655, 0.0655].map((x) => <mesh key={x} position={[x, -0.17, 0]} rotation-y={Math.sign(x) * Math.PI / 2}><planeGeometry args={[0.11, 0.08]} /><meshLambertMaterial color="#e2d5bb" /></mesh>)}
         </group>
       )}
+      {thing.kind === "phone" && (
+        <group position={[-0.02, 0.05, 0.05]} rotation={[0.35, 0.2, 0.12]}>
+          <mesh castShadow><boxGeometry args={[0.012, 0.15, 0.074]} /><meshStandardMaterial color="#101114" roughness={0.25} metalness={0.4} /></mesh>
+          <mesh position={[-0.0065, 0, 0]} rotation-y={-Math.PI / 2}><planeGeometry args={[0.066, 0.138]} /><meshBasicMaterial color="#8fb6ff" /></mesh>
+        </group>
+      )}
+      {thing.kind === "papers" && (
+        // The book of a vehicle, open at the page with the numbers.
+        <group position={[0, 0.03, 0.02]} rotation={[-0.75, 0, 0]}>
+          {[-1, 1].map((side) => <mesh key={side} position={[side * 0.056, 0, 0]} rotation-y={side * -0.22} castShadow><boxGeometry args={[0.112, 0.158, 0.004]} /><meshStandardMaterial color={side < 0 ? "#d8cfae" : "#cfc49c"} roughness={0.9} /></mesh>)}
+          {[-1, 1].flatMap((side) => [0.045, 0.02, -0.005, -0.03].map((y) => <mesh key={`${side}${y}`} position={[side * 0.056, y, 0.0085]} rotation-y={side * -0.22}><planeGeometry args={[0.08, 0.006]} /><meshBasicMaterial color="#4a4233" side={THREE.DoubleSide} /></mesh>))}
+        </group>
+      )}
+      {thing.kind === "torch" && <Torch stage={stage} thing={thing} />}
       {thing.kind === "wrench" && (
         <mesh rotation-x={0.5} castShadow><boxGeometry args={[0.02, 0.016, 0.24]} /><meshStandardMaterial color="#9aa0a4" metalness={0.9} roughness={0.35} /></mesh>
       )}
@@ -165,6 +183,7 @@ function Scene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
     return applyLevel;
   }, []);
   useEffect(() => {
+    if (def.night) nightfall();
     if (def.quiet) askQuiet("film", around(def.origin, def.quiet));
     const turn = new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, def.origin.facing);
     const from = new THREE.Vector3(def.origin.x, def.floor, def.origin.z);
@@ -180,6 +199,13 @@ function Scene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
     // Where cameras stand in this scene; one that goes along with somebody has no place of its own.
     const spots = def.shots.flatMap(({ from: a, to: b, follow }) => (follow ? [] : [a, b ?? a].map(([x, , z]) => fromFilmOrigin(def.origin, x, z))));
     let checked = 0;
+    // The mains, as far as they are in this moment.
+    const mains = () => {
+      let much = was;
+      for (const { t, to, over } of def.power ?? []) if (stage.time >= t) much += (to - much) * Math.min(1, over > 0 ? (stage.time - t) / over : 1);
+      return Math.round(much * 60) / 60;
+    };
+    const was = def.power?.[0]?.t === 0 ? def.power[0].to : 1;
     const clear = (unseen: boolean, dt: number) => {
       if (!unseen && (checked += dt) < 0.2) return;
       checked = 0;
@@ -208,6 +234,7 @@ function Scene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
       }
       if (def.choices) stage.stay = def.choices[films.active.interactiveChoice];
       stepStage(stage, dt);
+      if (def.power) setPower(mains());
       clear(stage.camera.cut, dt);
       def.noises?.forEach((noise, i) => {
         if (heard.has(i) || stage.time < noise.t) return;
@@ -227,6 +254,7 @@ function Scene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
       });
     const opened = performance.now();
     if (def.doors) setWorkshop({ open: def.doors });
+    if (def.power) setPower(was);
     // How the place looks can change in the dark. What moves waits until somebody sees it.
     const first = def.events?.find(({ t, look }) => t === 0 && look);
     if (first) setWorkshop({ look: first.look!, style: first.style ? style : first.look === "before" ? null : style });
@@ -266,6 +294,8 @@ function Scene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
       hush();
       sound?.stop();
       endQuiet("film");
+      // Whoever wants it dark after the scene says so: play.ts.
+      if (def.power) setPower(1);
       if (live.film === film) endFilm();
     };
   }, [stage, def, session.id, style, me]);
@@ -288,7 +318,8 @@ function Scene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
         )}
       </Suspense>
       {def.doors && <Doors stage={stage} />}
-      {def.things?.map((thing) => <Thing key={`${thing.holder}${thing.kind}`} stage={stage} thing={thing} />)}
+      {def.props && <Suspense fallback={null}><Props stage={stage} props={def.props} /></Suspense>}
+      {def.things?.map((thing, i) => <Thing key={i} stage={stage} thing={thing} />)}
     </group>
   );
 }

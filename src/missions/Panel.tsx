@@ -18,6 +18,7 @@ import {
   LANDMARK_PHOTOS,
   NEIGHBOR_PICKUP_SPOT,
   PHOTO_GUIDE_SPOT,
+  nextPart,
   SPARE_PARTS,
   WORKSHOP_NAME,
   WORKSHOP_STYLES,
@@ -25,7 +26,7 @@ import {
 import { BASES } from "../game/bases.ts";
 import { carOut } from "../game/fleet.ts";
 import { borrow, fitToRace, hasBike, hasCar } from "./loan.ts";
-import { beginChase, beginDrift, beginExpress, beginLoom, beginRace, beginShutter, backOnTrack, giveUp, chooseCar, nightfall, play, pull, usePlay } from "./play.ts";
+import { beginChase, beginDrift, beginExpress, beginEscape, beginNight, beginRace, beginShutter, backOnTrack, giveUp, chooseCar, nightfall, play, pull, tellPlan, usePlay } from "./play.ts";
 import { pulls, races, RunHud } from "./RunHud.tsx";
 import { startMissionSync, useMissions } from "./store.ts";
 import "./missions.css";
@@ -250,24 +251,26 @@ function MissionPanel() {
     }
 
     if (p.id === "workshop-parts-hint") {
-      const left = SPARE_PARTS.filter((sp) => !main.parts[sp.id]);
-      store.openDialog({
+      const part = nextPart(main.parts)!;
+      // Who met him before there was a plan hears it now.
+      tellPlan(() => store.openDialog({
         speaker: "Pak Darmo",
         npcPos: WORKSHOP_SPOTS.ownerBefore,
-        lines: ["Race night won't wait! Who do you want to see first?"],
+        lines: ["The night won't last forever, and I can't sit still until she is home."],
         index: 0,
         choices: [
-          ...left.map((part) => ({
+          {
             id: part.id,
-            label: `${part.npcName}, ${part.spot.road}: ${part.summary}`,
+            label: `On my way to ${part.npcName}, ${part.spot.road}: ${part.summary}`,
             onPick: () => {
+              beginNight();
               setPin({ x: part.spot.x, z: part.spot.z, name: `${part.npcName} (${part.name})` });
               store.closeDialog();
             },
-          })),
+          },
           { id: "work", label: "I need work first. Any ideas?", onPick: askForWork },
         ],
-      });
+      }));
       return;
     }
 
@@ -276,18 +279,17 @@ function MissionPanel() {
       if (!part) return;
       const go = () => {
         store.closeDialog();
+        // Out go the lights, and the next thing one does is drive.
+        if (part.id === "harness") return void useFilms.getState().play("night-3-dark", { onComplete: beginEscape });
         if (!own) borrow(part.loan.id, part.npcName, part.spot);
         if (part.id === "manifold") beginChase();
-        else if (part.id === "coilovers") beginDrift();
-        else {
-          store.triggerHandover(part.spot.x, part.spot.z);
-          beginLoom();
-        }
+        else beginDrift();
       };
       // Theirs may stand around the corner. Otherwise there is one to borrow.
-      const own = part.id === "coilovers" ? hasCar() : hasCar() || hasBike();
-      const ready = part.id === "coilovers" ? wheels === "driving" : !onFoot;
-      store.openDialog({
+      const own = part.id === "manifold" ? hasCar() || hasBike() : hasCar();
+      const ready = part.id === "harness" || (part.id === "coilovers" ? wheels === "driving" : !onFoot);
+      if (part.id === "harness" && !onFoot) return store.showToast("Get off your ride first (F), then come and talk.");
+      const talk = () => store.openDialog({
         speaker: part.npcName,
         npcPos: part.spot,
         lines: [...part.lines],
@@ -297,6 +299,9 @@ function MissionPanel() {
           { id: "later", label: "Not yet", onPick: () => store.closeDialog() },
         ],
       });
+      beginNight();
+      if (part.id === "harness") talk();
+      else useFilms.getState().play(part.id === "manifold" ? "night-1-spy" : "night-2-decoy", { onComplete: talk });
       return;
     }
 
@@ -305,7 +310,7 @@ function MissionPanel() {
         speaker: "Pak Darmo",
         npcPos: WORKSHOP_SPOTS.ownerBefore,
         lines: [
-          "Your parts fit like a glove. But nobody holds a wrench without coffee! Either way is fine, and you never have to buy anything:",
+          "She is back where she belongs. But nobody tightens the last bolt without coffee! Either way is fine, and you never have to buy anything:",
         ],
         index: 0,
         choices: [
@@ -861,8 +866,8 @@ function MissionPanel() {
                 </div>
 
                 <div className="ms-card">
-                  <h3>2. Ready for Race Night ({partsDone}/{SPARE_PARTS.length}, any order)</h3>
-                  <p>Do it well and each of them helps you in the race.</p>
+                  <h3>2. The Night Job ({partsDone}/{SPARE_PARTS.length})</h3>
+                  <p>Bos Rudi took Pak Darmo's engine. Take it back tonight. Do it well and each friend helps you in the race.</p>
                   <ul className="ms-list">
                     {SPARE_PARTS.map((p) => {
                       const done = main.parts[p.id];
@@ -877,6 +882,8 @@ function MissionPanel() {
                           </div>
                           {done ? (
                             <span className="ms-badge ms-badge-ok">Done</span>
+                          ) : p !== nextPart(main.parts) || main.stage !== "parts" ? (
+                            <span className="ms-badge">Later</span>
                           ) : (
                             <button
                               type="button"

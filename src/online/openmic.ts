@@ -3,7 +3,7 @@
 // two together. Off until the player says otherwise, and off again after every visit.
 import { create } from "zustand";
 import { useAccount } from "../account/account.ts";
-import { whereabouts } from "../game/world.ts";
+import { live, whereabouts } from "../game/world.ts";
 import { useCall } from "./call.ts";
 import { HELPERS } from "./helpers.ts";
 import { isBlocked } from "./phonebook.ts";
@@ -111,7 +111,7 @@ function step() {
   }
   for (const { id, far } of near) {
     const peer = peers.get(id);
-    if (peer?.sound) peer.sound.volume = talking ? 0 : Math.max(0, Math.min(1, 1.15 - far / HEARS));
+    if (peer?.sound) peer.sound.volume = talking || live.alone ? 0 : Math.max(0, Math.min(1, 1.15 - far / HEARS));
     // One of the two begins, or both would call at once.
     else if (!peer && myId() < id && (rests.get(id) ?? 0) < now) void call(id);
   }

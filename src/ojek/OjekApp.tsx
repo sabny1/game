@@ -9,6 +9,7 @@ import { callOff, useHail } from "../online/hail.ts";
 import { usePurse } from "../online/purse.ts";
 import { fareOf } from "../online/rides.ts";
 import { usePolling } from "../shop/polling.ts";
+import { START_COINS } from "../online/rewards.ts";
 import { canCollect, pocket, RIDE_PAY, RIDES_A_DAY } from "./link.ts";
 import { PLACES, rideLength, standNear } from "./places.ts";
 import { cancelRide, collect, order, register, setOnline, untilPaid, useOjek, whyNot } from "./play.ts";
@@ -83,7 +84,7 @@ function Coins() {
   const wait = Math.ceil(untilPaid());
   if (!card.owed) return null;
   if (left === 0) return <p className="mine">That was all the OJIR for today. {card.owed} {card.owed === 1 ? "ride waits" : "rides wait"} for tomorrow.</p>;
-  if (known && !purse) return <p className="mine">Take your first 50 OJIR in the OJIR app, then your rides pay {RIDE_PAY} OJIR each.</p>;
+  if (known && !purse) return <p className="mine">Take your first {START_COINS} OJIR in the OJIR app, then your rides pay {RIDE_PAY} OJIR each.</p>;
   return (
     <>
       <button type="button" className="go wide" disabled={!canCollect() || wait > 0} onClick={() => void collect()}>{busy ? "Asking Stellar…" : wait > 0 ? `Next ${RIDE_PAY} OJIR in ${wait} s` : `Collect ${RIDE_PAY} OJIR`}</button>
@@ -121,7 +122,7 @@ function Driving() {
       </div>
       <button type="button" role="switch" aria-checked={online} className={`wide ${online ? "quiet" : "go"}`} onClick={() => { setOnline(!online); if (!online) closePhone(); }}>{online ? "Stop taking orders" : "Start taking orders"}</button>
       <p className="mine">{!online ? "You are off duty." : riding ? "Ride around. Orders come to you." : "Get on a motorbike, then orders come in."}</p>
-      {!joined && <p className="mine">Players pay in OJIR. Take your first 50 in the OJIR app, then they can order you too.</p>}
+      {!joined && <p className="mine">Players pay in OJIR. Take your first {START_COINS} in the OJIR app, then they can order you too.</p>}
       <Coins />
       <p className="small">Fares and tips of the people of the town are play money for fuel and food. Other players pay in OJIR. Besides that, OJIR comes from the game's contract on Stellar testnet, for up to {RIDES_A_DAY} rides a day.</p>
     </>
