@@ -70,7 +70,7 @@ Batas yang dibaca 27 Desember 2026:
 - FPS di laptop Intel sudah mepet (40 saat ngebut), jadi pemain lain harus ringan.
 
 ## Hasil, 28 Desember 2026
-Sudah jadi dan dites lokal dengan dua browser. **Server belum dipasang di Cloudflare**, jadi di situs publik game masih main sendiri.
+Sudah jadi dan dites lokal dengan dua browser. Server dipasang pemilik di Cloudflare pada 28 Desember: `wss://ngalamverse-online.tapdrop.workers.dev`, tertulis di `src/config/online.ts`. `VITE_ONLINE_URL` menggantikannya untuk tes lokal.
 
 - **Nomor HP:** 8 angka, dihitung dari alamat publik wallet. Wallet tanda tangan sekali, berlaku 30 hari.
 - **Chat dan telepon:** chat lewat server dan tidak disimpan di sana. Telepon pakai WebRTC langsung antar browser dengan STUN, tanpa TURN. Artinya dua penelepon bisa melihat alamat IP satu sama lain, dan sebagian jaringan bisa gagal tersambung.
