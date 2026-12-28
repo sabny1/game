@@ -1,38 +1,38 @@
-# Alur pengguna
+# User flow
 
-## Pembeli
-1. Halaman depan `/`, tekan **Play in your browser**.
-2. Selagi kota dimuat: login Google, hubungkan wallet Stellar, atau main sebagai tamu. Login Google membuat wallet dan meminta PIN 6 angka. Lalu pilih karakter. Yang pernah main tidak memilih lagi: karakter, baju, dan tempatnya dipulihkan dari NFT memori di wallet-nya, juga di perangkat lain. Kunjungan berikutnya langsung ke layar judul ([rincian](login-and-characters.md)).
-   Layar judul: **Start** (mulai di halaman Kedai Mampir. Pemain baru mulai jalan kaki: pesan ojek Kera Ride, pinjam motor di pangkalan sesudah daftar jadi driver, atau beli di showroom. Yang masuk lagi dengan akun dan browser yang sama kembali ke tempat terakhirnya bersama kendaraannya, juga setelah logout. Yang punya rumah boleh memilih mulai di depan rumahnya) atau **Go straight to the shop**.
-3. Kedai ada di depan mata. Papan hijau di atas layar menunjukkan arah ke sana dari mana saja. Klik gambarnya lalu gerakkan mouse untuk melihat (`Esc` melepas mouse). `W A S D` jalan, `Space` sekali lompat, `Space` ditekan berulang (spam) lari dan kalau diteruskan sprint, `F` naik atau turun motor dan mobil, `Space` di mobil untuk drift, `N` suara, `M` peta kota, `V` ganti pandangan (dari belakang karakter atau dari matanya). Di HP: posisi miring (landscape), stik untuk jalan (didorong penuh = lari), geser gambar untuk melihat, Jump, dan pedal saat berkendara. HP yang tegak diminta diputar, tapi tetap bisa main.
-4. Masuk kedai, di depan kasir tekan `E`. Dari motor: parkir di halaman kedai. Menu, harga, dan stok dibaca dari kontrak.
-5. Pilih, bayar. Yang login Google mengisi PIN, yang memakai wallet sendiri menyetujui di wallet-nya. Uang ditahan kontrak, kode ambil muncul.
-6. Status berubah sendiri: Paid, Making, Ready.
-7. **I have my coffee** mencairkan uang ke kedai. Atau penjual memasukkan kode ambil.
+## Buyer
+1. Front page `/`, press **Play in your browser**.
+2. While the town loads: sign in with Google, connect a Stellar wallet, or play as a guest. Google sign-in makes a wallet and asks for a PIN of six digits. Then choose a character. Whoever played before gets their character, clothes and place back from the saved game in their wallet, also on another device ([details, in Indonesian](login-and-characters.md)).
+3. Title screen: **Start**, on foot outside Kedai Mampir, or **Go straight to the shop**.
+4. The green sign at the top points to the shop from anywhere. At the till press `E`. Menu, prices and stock are read from the contract.
+5. Choose and pay. A guest pays at once with the test USDC of the wallet in the browser, a Google account types its PIN, and a wallet of your own asks for itself. The contract holds the money and a pickup code appears.
+6. The status changes by itself: Paid, Making, Ready.
+7. **I have my coffee** pays the shop. Or the seller types in the pickup code.
 
-Jalan keluar: batal sebelum diterima, ambil uang kembali kalau penjual telat, uang kembali otomatis kalau ditolak.
+Ways out: cancel before the shop accepts, take the money back when the shop is late, and money back by itself when the shop declines.
 
-## Penjual
-1. `/merchant`, isi nama, **Open my shop**. Wallet testnet dibuat di browser.
-2. Atur harga dan stok, bagikan link `/play?shop=N`. Nama toko muncul di papan kedai. Pembeli melihat tanda "Shop N from a link, not checked by Ngalamverse" di bawah nama toko, juga untuk toko baju dari `?toko=N`.
-3. Pesanan masuk: terima, tandai siap, masukkan kode pembeli, dibayar. Atau tolak.
+## Shop owner
+1. `/merchant`, type a name, **Open my shop**. The browser makes a testnet wallet.
+2. Set prices and stock, share the link `/play?shop=N`. The name of the shop appears on the sign. Buyers see "Shop N from a link, not checked by Ngalamverse", also for clothes shops from `?toko=N`.
+3. Orders come in: accept, mark as ready, type in the buyer's code, get paid. Or decline.
 
-## Toko baju
-Pembeli: peta, pilih Baselo, ambil baju dari gantungan, coba di cermin, bawa ke kasir. Menu bayar baru keluar di kasir. **Game only:** bayar, dibungkus, langsung dipakai karakter, tanpa alamat. **The real one:** masuk Bag, isi alamat, bayar, pantau paket. Penjual: `/seller`. Langkah lengkapnya di [clothes-shop.md](clothes-shop.md).
+## Clothes shop
+Buyer: map, choose Baselo, take something off the rail, try it on in front of the mirror, take it to the till. **Game only:** pay, and the character wears it at once, no address. **The real one:** into the bag, address, pay, follow the parcel. In the demo shop nothing is shipped, so a made-up address will do. Seller: `/seller`. All steps are in [clothes-shop.md](clothes-shop.md).
 
-## HP di dalam game
-Tombol `P`, atau **Phone** di layar. Isinya peta, misi, pemain online, properti, dan OJIR. Untuk chat dan telepon, tekan **Switch on** dan tanda tangani sekali dengan wallet (berlaku 30 hari); nomor 8 angkanya dihitung dari alamat publik wallet. Tamu harus login dulu.
+## What a guest can and cannot do
+A guest can walk, ride along, look at everything, and order from both shops. Houses, vehicles, races for a stake, rides, food in other places, fuel, and the phone's chat ask for an account first.
 
-## Balapan dan rumah
-- **Balap:** dekati pemain lain atau pilih namanya di HP, ajak, dan yang diajak menerima. Dua-duanya pindah ke garis start. Hasilnya dari server, hadiahnya diambil dengan tombol di layar hasil.
-- **Rumah:** kantor properti di sebelah kiri kedai. Pilih rumah, bayar OJIR, aktenya jadi NFT di wallet. Paling banyak tiga rumah.
+## Controls
+`W A S D` walk, `Space` once to jump and repeatedly to run, mouse to look, `F` on and off a motorbike or car, `E` to use what is in front of you, `M` map, `P` phone, `V` view, `N` sound, `O` settings. On a phone, held sideways: a stick to walk, drag to look, pedals and a wheel while driving.
 
-## Showroom
-**Garasi Satu Motors** di Jl. Brawijaya: titik merah di peta, atau **Way to the showroom** di HP game. Masuk jalan kaki, dekati kendaraan, tekan `E`. Panelnya menampilkan tenaga, top speed, 0 to 60 km/h, watak di tikungan, dan harga OJIR; `‹ ›` atau tombol panah untuk kendaraan lain, `Esc` untuk menutup. Tamu boleh melihat, membeli harus login. Sesudah **Buy for N OJIR**, kendaraan menunggu di tepi jalan depan pintu dan surat kendaraannya menjadi NFT di wallet pembeli ([rincian](showroom.md)).
+## Phone in the game
+Map, missions, players online, property and OJIR. For chat and calls press **Switch on** and sign once with your wallet, good for 30 days. The number of eight digits is worked out from the wallet's public address.
 
-## Bengkel, bensin, dan cas
-- **Bengkel** di Jl. Kawi: parkir di halaman, tekan `E`, pilih part ([rincian](workshop.md)).
-- **SPBU** (tiga) dan **tempat cas** (dua): berhenti di samping pompa, `E` untuk turun, ambil selang, colok, tunggu penuh, cabut, gantung lagi. Dibayar uang mainan, bukan USDC. Tamu harus login dulu.
+## Races and houses
+- **Race:** walk up to a player or choose a name on the phone, challenge, and the other accepts. The result comes from the server; the winner collects from the contract with a button.
+- **House:** the property office left of the coffee shop. Choose one, pay OJIR, and the deed becomes an NFT in your wallet. Three houses at most.
 
-## Setelan
-Tombol `O`: suara, goyangan kamera, keramaian jalan, dan kualitas gambar (Auto, Low, Medium, High). Auto mengikuti kekuatan perangkat.
+## Showroom, workshop, fuel
+- **Garasi Satu Motors**, Jl. Brawijaya: walk up to a vehicle, `E`, compare, **Buy for N OJIR**. It waits outside, and its papers become an NFT in your wallet ([details, in Indonesian](showroom.md)).
+- **Workshop**, Jl. Kawi: park, `E`, choose parts ([details, in Indonesian](workshop.md)).
+- **Petrol stations** (three) and **charging points** (two): stop at the pump, get off, take the hose, wait, hang it back. Paid with play money, not USDC.

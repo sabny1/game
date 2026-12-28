@@ -1,59 +1,54 @@
-# Arsitektur
+# Architecture
 
-Tidak ada server dan tidak ada database. Browser bicara langsung ke Stellar RPC testnet.
+The browser talks straight to the Stellar testnet. Orders, money, deeds and saved games live in contracts, not in a database of ours. Two small Cloudflare workers stand beside it: one passes on where players are and signs who won a race, the other plays the staff of the two demo shops. The shops work without the first, and any shop you open yourself works without both.
 
 ```mermaid
 flowchart LR
-  P[Pemain: /play] --> C[src/chain/kedai.ts]
-  M[Penjual: /merchant] --> C
-  B[scripts/merchant.mjs, barista demo] --> C
+  P[Player: /play] --> C[src/chain/kedai.ts]
+  M[Shop owner: /merchant] --> C
+  B[server/src/shops.ts, demo staff] --> C
   P --> T[src/chain/toko.ts]
-  J[Penjual baju: /seller] --> T
-  S[scripts/seller.mjs, penjual demo] --> T
-  T --> R
-  R --> D[Kontrak toko baju]
-  D --> U
-  P -. slip alamat terkunci, lewat chat .-> J
+  J[Clothes seller: /seller] --> T
+  B --> T
   C --> R[Stellar RPC testnet]
-  R --> K[Kontrak kedai]
-  K --> U[USDC testnet, SAC]
-  C --> F[Friendbot + DEX testnet, isi wallet tamu]
+  T --> R
+  R --> K[Coffee contract]
+  R --> D[Clothes contract]
+  K --> U[Test USDC, SAC]
+  D --> U
+  P -. sealed address slip, passed on by chat .-> J
+  P -. positions, races .-> O[server: the town]
+  O -. signed result .-> P
+  P --> F[Friendbot and testnet DEX: fill a guest's wallet]
 ```
 
-| Bagian | Isi |
+| Part | What is in it |
 |---|---|
-| `contracts/kedai` | Toko, menu, stok, escrow, batas waktu |
-| `contracts/toko` | Toko baju: warna dan ukuran, escrow, kirim, sengketa |
-| `src/chain` | Panggilan kontrak, uang (bigint), kode ambil, wallet, penandatangan |
-| `contracts/lemari`, `src/chain/lemari.ts` | Baju khusus game: harga per produk toko, bayar langsung ke penjual, catatan kepemilikan. Nama, warna, dan ukuran dibaca dari kontrak Toko |
-| `src/memory`, `contracts/memori` | Simpanan game sebagai NFT di wallet pemain ([rincian](login-and-characters.md)) |
-| `src/account` | Login, PIN, karakter, Privy, wallet sendiri ([rincian](login-and-characters.md)) |
-| `src/shop` | State pembeli dan penjual, kunci tamu, polling |
-| `src/game/layout.ts` | Jalan, rute, bangunan, lampu merah. Tanpa three.js, jadi bisa dites |
-| `src/game/roads.ts` | Jarak ke tepi jalan dari titik mana pun |
-| `src/game/walk.ts`, `ride.ts` | Gerak kaki dan motor, tabrakan |
-| `src/game/City.tsx`, `Traffic.tsx`, `Kedai.tsx` | Gambar 3D |
-| `src/pages`, `src/ui` | Halaman depan, permainan, dashboard |
-| `src/game/renovate.ts`, `buildings.ts`, `facades.ts` | Memilih gedung modern, menyusun potongan muka, menggambarnya |
-| `src/game/light.ts`, `Sky.tsx`, `neon.ts` | Cahaya per jam, langit, lampu malam. 1 jam game = 15 menit |
-| `src/game/people.ts`, `Player.tsx` | Warga kota dan karakter pemain. Langkah kaki dihitung di shader, tanpa rangka |
-| `src/game/tiles.ts`, `tiles.worker.ts`, `tileFormat.ts` | Memuat petak kota 160 m di sekitar pemain dan melepas yang jauh |
-| `scripts/bake-city.mjs` | Menyiapkan petak itu sebelum build: gedung, benda, dan bayangan yang sudah dihitung |
-| `src/game/car.ts`, `chase.ts`, `Rides.tsx` | Fisika mobil, kamera, kendaraan pemain ([rincian](drive-and-home.md)) |
-| `src/game/engine.ts`, `engine.worklet.ts` | Suara mesin dan knalpot, dihitung di jalur audio terpisah |
-| `src/game/sound.ts`, `Trails.tsx`, `Beams.tsx`, `Finish.tsx` | Suara, asap dan bekas ban, sorot lampu, sentuhan akhir gambar |
-| `src/game/kayutangan.ts`, `row.ts`, `kahuripan.ts`, `ring.ts` | Tempat yang dibangun dari foto |
-| `src/ui/Upright.tsx` | Layar penuh dan ajakan memutar HP |
-| `scripts/blender` | Pembuat model |
+| `contracts/kedai` | Coffee shops: menu, stock, escrow, deadlines |
+| `contracts/toko` | Clothes shops: colours and sizes, escrow, sending, disputes |
+| `contracts/lemari` | Clothes for the game only: price per product, paid straight to the seller, record of who owns what |
+| `contracts/griya` | OJIR, houses, vehicle parts, stakes of races and fares |
+| `contracts/akte`, `bpkb` | NFTs: deeds of houses, papers of vehicles |
+| `contracts/memori`, `src/memory` | Saved games as an NFT in the player's wallet ([details, in Indonesian](login-and-characters.md)) |
+| `contracts/kas` | The one percent rule, shared by the contracts that sell. A library, not a contract of its own |
+| `src/chain` | Contract calls, money as bigint, pickup codes, wallets, signing |
+| `src/account` | Sign-in, PIN, characters, Privy, own wallets, and who may pay as a guest (`src/game/paying.ts`) |
+| `src/shop` | Both sides of the counter: buyer, seller, and the demo staff (`counter.ts`) |
+| `src/game` | The town. Layout, movement, traffic and light are plain TypeScript without three.js where possible, so they can be tested |
+| `src/game/tiles.ts`, `scripts/bake-city.mjs` | The town in tiles of 160 m, prepared before the build and loaded around the player |
+| `src/missions`, `src/ojek`, `src/workshop`, `src/showroom` | Jobs, motorbike taxis, vehicle parts, buying vehicles |
+| `src/online`, `server` | Other players: positions, chat, races |
+| `src/pages`, `src/ui` | Front page, game, shop owner's pages |
+| `scripts/blender` | The scripts that make our models |
 
-## Keputusan penting
+## Decisions
 
-- **Kontrak menghitung total.** Browser hanya mengirim batas atas, yaitu total yang dilihat pembeli; kalau harga naik di tengah jalan, pembayaran ditolak.
-- **Kode ambil** acak 80 bit dibuat di browser. Yang masuk kontrak hanya hash-nya.
-- **Kode disimpan sebelum bayar**, jadi tab yang tertutup di tengah jalan tidak menghilangkannya.
-- **Alamat kirim** tidak pernah masuk chain. Yang dicatat hanya sidik jari slip yang sudah dienkripsi ([rincian](clothes-shop.md)).
-- **Kontrak toko baju terpisah** dari kedai karena hitungannya hari, bukan menit.
-- **Muka bangunan** detail hanya di dekat pemain; yang jauh memakai gambar dari potongan yang sama, dibagi petak 160 m.
-- **Mutu gambar mengikuti FPS** (`pace.ts`). Yang di luar pandangan atau terlalu jauh tidak digambar.
-- **Kota dimuat per petak.** Judul muncul dulu, lalu petak terdekat; warga menyusul setelah Start.
-- **HP** mendapat gambar lebih ringan: tanpa bayangan dan piksel lebih sedikit.
+- **The contract works out the total.** The browser only sends a ceiling, the total the buyer saw. If a price goes up in the meantime, the payment is refused.
+- **The pickup code** is 80 random bits made in the browser. Only its hash goes into the contract.
+- **The code is saved before paying**, so closing the tab halfway does not lose it.
+- **An address never goes on the chain.** Only the fingerprint of the encrypted slip does ([details](clothes-shop.md)).
+- **Clothes have a contract of their own**, because their deadlines are days and those of coffee are minutes.
+- **Guests may pay in the two shops only.** Their key is in local storage, which is fine for test money. Houses, vehicles, races and rides ask for an account, since those are things you would not want to lose with your browser data.
+- **Every shop is anybody's.** `/merchant` and `/seller` open one from the browser. The buyer sees that a shop from a link was not checked by us.
+- **Picture quality follows the frame rate** (`pace.ts`). Phones get no shadows and fewer pixels.
+- **Testnet only.** There is no switch to mainnet in the code.

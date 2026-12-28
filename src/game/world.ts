@@ -2,8 +2,6 @@
 import { useAccount } from "../account/account.ts";
 import { keepLeft, type Left, type Spot, takeLeft } from "./left.ts";
 import { arrival as streets } from "./tiles.ts";
-import { paysFor } from "./paying.ts";
-import { useShop } from "../shop/store.ts";
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { create } from "zustand";
 import { readMoment, setClock, startClock } from "./clock.ts";
@@ -434,8 +432,6 @@ export function sitDown() {
 
 /** Riders park in the yard first. Everyone ends up on foot at the till. */
 export function goToCounter() {
-  // Whoever already ordered may always come and get it.
-  if (!useShop.getState().order && !paysFor("order")) return;
   startClock();
   const { mode } = useWorld.getState();
   if (mode === "driving") Object.assign(live.car, createCar({ ...carBay(), spec: live.car.spec }));

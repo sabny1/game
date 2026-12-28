@@ -19,6 +19,7 @@
     "deploy:toko": "node scripts/deploy-toko.mjs",
     "deploy:lemari": "node scripts/deploy-lemari.mjs",
     "deploy:memori": "node scripts/deploy-memori.mjs",
+    "judge": "node scripts/judge.mjs",
     "e2e:testnet": "node scripts/e2e-testnet.mjs",
     "e2e:toko": "node scripts/e2e-toko.mjs",
     "e2e:lemari": "node scripts/e2e-lemari.mjs",

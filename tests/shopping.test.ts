@@ -1,6 +1,7 @@
 // A visit to the clothes shop, step by step, without drawing anything.
 import { beforeEach, expect, test, vi } from "vitest";
-vi.mock("../src/game/paying.ts", () => ({ paysFor: () => true }));
+// Guests may buy here too, so nothing in the shop may wait for this answer.
+vi.mock("../src/game/paying.ts", () => ({ paysFor: () => false }));
 import { describeError } from "../src/chain/calls.ts";
 import { hangerAt, inDistro, PLACES, reachFor, toDistro } from "../src/game/distro.ts";
 import { hands } from "../src/game/hands.ts";

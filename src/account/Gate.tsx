@@ -53,6 +53,7 @@ function SignIn() {
         </p>
       )}
       <p className="small">
+        As a guest you can order from both demo shops right away, with test money.{" "}
         {PRIVY_APP_ID
           ? "With Google you get a wallet of your own with test money in it. After that, a PIN is all you need to pay."
           : "Google sign-in is not switched on in this copy of the game yet."}

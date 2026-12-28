@@ -1,5 +1,6 @@
-// Who may pay. A guest can look at and try on everything, but whatever costs something, real test
-// money or play money, asks for an account first: Google, which brings a wallet along, or a wallet.
+// Who may pay. The two demo shops are open to guests, who pay with the test USDC of the wallet in their
+// browser. Everything else that costs something asks for an account first: Google, which brings a wallet
+// along, or a wallet.
 import { create } from "zustand";
 import { useAccount } from "../account/account.ts";
 

@@ -16,6 +16,7 @@ import { CityMap } from "../ui/CityMap.tsx";
 import { Counter } from "../ui/Counter.tsx";
 import { Fitting } from "../ui/Fitting.tsx";
 import { Hud } from "../ui/Hud.tsx";
+import { SignInFirst } from "../ui/SignInFirst.tsx";
 import { Title } from "../ui/Title.tsx";
 import { Upright } from "../ui/Upright.tsx";
 import "../ui/play.css";
@@ -61,6 +62,7 @@ export default function Play() {
       <AccountKeeper />
       {mode === "title" && <Title />}
       {(mode === "riding" || mode === "driving" || mode === "walking") && <Hud mode={mode} />}
+      <SignInFirst />
       {mode !== "title" && (
         <Apart>
           <Suspense fallback={null}>

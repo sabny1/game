@@ -30,8 +30,9 @@ export const MEMORI_FILE = "src/config/memori.json";
 export const MEMORI_SPEC_FILE = "src/config/memori-spec.json";
 
 export const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+/** `npm run judge` sets KEEP_PROOF, so that a check leaves no changed files behind. */
 export const writeJson = (path, value) =>
-  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+  process.env.KEEP_PROOF || writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 
 /**
  * Loads a testnet key from .secrets/, creating it on first use. The folder is

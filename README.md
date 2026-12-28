@@ -4,35 +4,44 @@
 
 <p align="center">
   <a href="https://ngalamverse.web.id/"><b>Play it in your browser</b></a> ·
+  <a href="#try-it-in-two-minutes">Try it in two minutes</a> ·
   <a href="#what-you-can-do">What you can do</a> ·
   <a href="#why-stellar">Why Stellar</a> ·
   <a href="#how-to-run">Run it yourself</a>
 </p>
 
-**Ngalamverse is a 3D town in your browser where what you earn sits in your own wallet.** It is Malang, Indonesia, on its real street plan. You arrive on foot with a phone and nothing else. You work, race, buy a motorbike and a house, meet other players, and order from shops whose counter is a smart contract.
+**Ngalamverse is a 3D town in your browser where the counter of a shop is a smart contract.** Walk through Malang, Indonesia, on its real street plan, step up to a counter and order. The contract keeps the menu and the stock, and holds your payment until you have your order. Anyone can open a shop of their own in the town, without writing code.
 
-Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/). Everything runs on the **Stellar testnet**: no real money moves, nothing is shipped, and no real shop has joined yet.
+Around the shops there is a town to live in: jobs, motorbikes, night races, houses and other players.
+
+Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). Everything runs on the **Stellar testnet**: no real money moves, nothing is shipped, and no real shop has joined yet.
+
+## Try it in two minutes
+
+No wallet, no account, nothing to install.
+
+1. **Buy a coffee.** Open [the game](https://www.ngalamverse.web.id/play), choose **Play as a guest** and a character, then **Go straight to the shop**. Your browser makes a wallet and fills it with test USDC. Press **+** beside a coffee and **Pay**. The demo barista, a script, usually answers within half a minute. Press **I have my coffee**, and the shop is paid. Your ticket links to both transactions.
+2. **Open your own shop.** Go to [/merchant](https://www.ngalamverse.web.id/merchant), type a name, press **Open my shop**. You get a menu, stock and a link into the town. Open that link in another tab, order from yourself, then accept the order and mark it ready.
+3. **Check us.** After `npm install`, `npm run judge` compares the seven contracts on testnet with the code named in this repository, and plays both sides of real orders with throwaway keys.
+
+On 29 December 2026 a script pressing the buttons in a browser did step 1 in 69 seconds and step 2, from an empty page to a paid order, in 77 seconds.
+
+![The page of a shop owner: one order on the rail, 2.50 USDC, 2.475 after the fee, and a field for the buyer's pickup code](public/shots/own-shop.webp)
 
 ## The problem
 
-You play a game for years. You earn the bike, you buy the house. Then the company turns the server off.
+**When two strangers trade, somebody has to hold the money.** A small shop that sells to people it has never met needs a company in the middle, which keeps the money, sets the rules and can close the account. The same goes for a stake on a race or a fare for a ride between two players.
 
-- **It happens to big games too.** Crazy Arcade closed on 13 August 2026 after almost 25 years, and the characters and items its players had collected went with it ([Korea JoongAng Daily](https://www.koreajoongangdaily.com/business/crazy-arcade-shut-down-and-25-years-of-ingame-purchases-went-with-it/12829589), 19 August 2026).
-- **Players are tired of it.** "Stop Destroying Videogames" collected 1,294,188 verified signatures in the European Union ([heise online](https://heise.de/-11154579), 26 January 2026).
-- **Strangers cannot trust each other with money.** A stake on a race, a fare for a ride, an order from a shop you do not know: somebody has to hold the money in between, and that is usually one more company.
+**And what you earn in a game is not yours.** Crazy Arcade closed on 13 August 2026 after almost 25 years, and the characters and items its players had collected went with it ([Korea JoongAng Daily](https://www.koreajoongangdaily.com/business/crazy-arcade-shut-down-and-25-years-of-ingame-purchases-went-with-it/12829589), 19 August 2026). "Stop Destroying Videogames" collected 1,294,188 verified signatures in the European Union ([heise online](https://heise.de/-11154579), 26 January 2026).
 
 ## Our answer
 
-The things you earn are not rows in our database. Coins, stakes, house deeds and vehicle papers live in contracts on Stellar, under your own address. When two people need somebody to hold the money, the contract does it, and its rules are public.
+When two people need somebody to hold the money, a contract on Stellar does it, and its rules are public. Coins, stakes, house deeds and vehicle papers live there too, under your own address, not as rows in our database.
 
-## Why play it
+## Who it is for
 
-- **You start with nothing.** No starter car. The first motorbike is one you worked for.
-- **Your papers are yours.** The deed of your house and the papers of your motorbike are NFTs in your wallet. A gate opens for whoever holds the deed, and for nobody else.
-- **Races mean something.** Both drivers put coins aside, and the winner collects from the contract. Nobody can refuse to pay.
-- **It is a real place.** The streets of Malang, with day, night, rain and traffic lights where the map has them. Landmarks and the main streets follow photographs.
-- **There are people.** Up to 70 share one town. Walk up to somebody and talk.
-- **Nothing to install.** It opens in a browser, and you can look around as a guest.
+- **First, small shops and people who sell on their own.** They get a counter in a place where people already spend time: menu, stock, orders and refunds, for one percent of a sale. We have not tested this with real shops yet. That is the next step, before any real money.
+- **The players who walk in.** They come for the town and stay because it is theirs: the first motorbike is one you worked for, and a gate opens only for whoever holds the deed. Up to 70 people share one town.
 
 ## What you can do
 
@@ -70,6 +79,8 @@ Every player also has a phone with a number, chat, calls and a list of who is ne
 ![Order of real clothes: try on, write your address, pay into escrow, packed, sent, confirmed](docs/flows/shop-order.png)
 
 ## Why Stellar
+
+Stellar was made for everyday payments: its foundation describes the mission as equal access to the world's financial system ([mandate](https://stellar.org/foundation/mandate)). A coffee for 2.50 USDC is that kind of payment. On 28 December 2026 one order cost 0.095 XLM in network fees to place, about one US cent at that day's price, and 0.001 XLM to pick up ([placed](https://stellar.expert/explorer/testnet/tx/7fed7128a7afa72944e6f480b6fdaec2cf32a99bb10eddd9a6ddd406c4d553d0), [picked up](https://stellar.expert/explorer/testnet/tx/326762e85a6745734df0eec3ebef5259f59cf0f794897a0b64b5a4ab21068d0b)). It is final in seconds, so it fits a counter where somebody is waiting.
 
 Could a normal server do all this? Yes. You would need a database, a payment provider, somebody to hold the money, and a team that keeps it all awake, and every player would have to trust it. Here seven Soroban contracts do that part, and anyone can check them.
 
@@ -137,12 +148,13 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Play as a guest and the game makes a wallet in your browser and fills it with test USDC, or connect a Stellar wallet set to testnet. Sign-in with Google needs a free Privy app: copy `.env.example` to `.env` and fill in its App ID. On the public site the button opens Google's page; the whole way through has not been checked by us yet.
+Open http://localhost:5173. Play as a guest and the game makes a wallet in your browser and fills it with test USDC, enough for both demo shops. Houses, races, vehicles and rides ask for an account: connect a Stellar wallet set to testnet, or sign in with Google. Google sign-in needs a free Privy app: copy `.env.example` to `.env` and fill in its App ID. On the public site the button opens Google's page; the whole way through has not been checked by us yet.
 
 The two demo shops are staffed around the clock by a small server on Cloudflare (`server/src/shops.ts`), also when you run the game on your own computer. Their keys are not in this repository. To run a counter yourself, open your own shop at `/merchant`, follow its link into the city, and accept the order there. For clothes it works the same way at `/seller`. Both pages keep the shop's key unencrypted in that browser, like the wallet of a guest. That is fine for test money and nothing else.
 
 | Command | What it does |
 |---|---|
+| `npm run judge` | Compares the seven contracts on testnet with `src/config`, then plays real orders with fresh keys. One to two minutes |
 | `npm test` | Checks the map, traffic, walking, driving, money and saved orders |
 | `npm run test:contract` | Runs the contract tests (needs Rust) |
 | `npm run e2e:testnet` | Runs real orders on testnet with fresh keys and writes `docs/proof.json` |

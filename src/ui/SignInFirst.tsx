@@ -1,4 +1,4 @@
-// Stands in front of everything that costs something, for guests. The sign-in itself is that of src/account.
+// Stands in front of what costs something, for guests, except the two demo shops. The sign-in itself is that of src/account.
 import { useEffect, useRef } from "react";
 import { signOut, useAccount } from "../account/account.ts";
 import { useAsk } from "../game/paying.ts";
@@ -17,7 +17,7 @@ export function SignInFirst() {
   return (
     <dialog ref={box} className="sign-first" aria-labelledby="sign-first" onClose={close} onKeyDown={(event) => event.stopPropagation()}>
       <h2 id="sign-first">Sign in to {wish ?? "pay"}</h2>
-      <p>You are playing as a guest. To pay for anything, continue with Google or connect a Stellar wallet. With Google your wallet is made for you.</p>
+      <p>You are playing as a guest, so you can order from the two demo shops. For everything else, continue with Google or connect a Stellar wallet. With Google your wallet is made for you.</p>
       <div>
         <button type="button" onClick={() => void signOut()}>
           Sign in

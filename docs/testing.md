@@ -1,4 +1,22 @@
-# Pengujian
+# Testing
+
+Last run on 29 December 2026 on a Windows 11 laptop. The dated log below is in Indonesian.
+
+| Check | Result |
+|---|---|
+| `npm run judge` | Passed: seven contracts match `src/config`, 33 transactions of real orders and saved games |
+| `npm test` | 518 passed |
+| `npm run test:contract` | 87 passed |
+| `npm run build` | Passed, on Windows and on Ubuntu |
+| A guest without a wallet buys coffee, phone size 844x390 | Passed in 69 s: [paid](https://stellar.expert/explorer/testnet/tx/7fed7128a7afa72944e6f480b6fdaec2cf32a99bb10eddd9a6ddd406c4d553d0), [picked up](https://stellar.expert/explorer/testnet/tx/326762e85a6745734df0eec3ebef5259f59cf0f794897a0b64b5a4ab21068d0b) |
+| A guest buys clothes, desktop 1440x810 | Passed in 70 s: paid, sent, received. Nothing is shipped |
+| Open a shop, order from it, accept, get paid | Passed in 77 s |
+
+The three runs in the browser were done by a script that presses the buttons, on a local copy of the game with the real testnet contracts.
+
+**Not tested:** Google sign-in on the public site all the way through, real phones of every kind, real shops and their customers, and an outside audit of the contracts.
+
+# Catatan pengujian
 
 Terakhir dijalankan 27 Desember 2026 di laptop Windows 11 (RTX 3050 dan Intel UHD), Edge.
 

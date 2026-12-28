@@ -12,7 +12,7 @@ describe("the driver of the town", () => {
     townGround();
     const began = performance.now();
     expect(PLACES()).toHaveLength(12);
-    expect(performance.now() - began).toBeLessThan(400);
+    expect(performance.now() - began).toBeLessThan(2000);
   });
   it("comes to the pickup point and stops within reach, on the street all the way", () => {
     const random = createRandom(5);

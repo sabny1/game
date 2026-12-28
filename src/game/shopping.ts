@@ -11,7 +11,6 @@ import { DISTRO, FLOOR, fromDistro, hangerAt, HOOK, type Offer, PLACES, reachFor
 import { PALM, round } from "./hand.ts";
 import { type Aim, drop, hands, start, stepHands } from "./hands.ts";
 import { CURB_HEIGHT } from "./layout.ts";
-import { paysFor } from "./paying.ts";
 import { enterShop, live, useWorld } from "./world.ts";
 
 export type Step = "browse" | "rail" | "mirror" | "till" | "thanks" | "done";
@@ -201,7 +200,7 @@ export function choose(change: Partial<Chosen>) {
 
 /** From the street prompt: a rail, the mirror or the till. */
 export function goFitting(offer: Offer) {
-  if ((offer.at === "till" && !paysFor("buy clothes")) || !enterShop()) return;
+  if (!enterShop()) return;
   if (hands.held) drop();
   clear();
   letGo();
@@ -226,7 +225,6 @@ export function browse() {
 }
 /** The till, with whatever is in the bag from before. */
 export function showBag() {
-  if (!paysFor("buy clothes")) return;
   scene = null;
   ownClothesOn();
   clear();
@@ -347,7 +345,7 @@ export function tryOn() {
 
 /** Own clothes on again, and the new ones on the counter, where they are folded. Only then there is something to pay. */
 export function toTill() {
-  if (!chosenGarment() || !paysFor("buy clothes")) return;
+  if (!chosenGarment()) return;
   scene = null;
   ownClothesOn();
   Object.assign(props, { cloth: "hand", sides: 0, hem: 0, over: 0 });
