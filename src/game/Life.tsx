@@ -9,6 +9,8 @@ import { inDistro } from "./distro.ts";
 import { LIFE } from "./Crowd.tsx";
 import { indoors } from "./home.ts";
 import { sky as air } from "./light.ts";
+import { arena, arenaBlocks } from "../online/arena.ts";
+import { stepGates } from "../online/gates.ts";
 import { barricadesAt, closing, createMarket } from "./market.ts";
 import { createMoments, type Kind, type Stage } from "./moments.ts";
 import { GOODS, inMarket } from "./spots.ts";
@@ -170,14 +172,14 @@ export function Life() {
     stage.current ??= { crowd: people, cars: live.traffic, bays: street.bays, around, closed: false, sky: 0, noise: (kind, { x, z }, tone) => live.noises.length < 24 && live.noises.push({ kind, x, z, ...(tone !== undefined && { tone }) }) };
     Object.assign(stage.current, { crowd: people, cars: live.traffic, around, closed: closing(day, hour + 0.3), sky });
     if (import.meta.env.DEV) Object.assign(window, { stageEvent: (kind: Kind) => moments.start(kind, stage.current!, true) });
-    if (live.clear) moments.stop();
+    if (live.clear || arena.shut) moments.stop();
     else if (useWorld.getState().mode !== "title") moments.step(stage.current, dt);
     live.rain = sky;
     live.detours = [...moments.detours];
     live.blocks = [...moments.obstacles];
-    live.solids = [...live.detours, ...market.solids, ...live.placed];
+    live.solids = [...live.detours, ...market.solids, ...live.placed, ...stepGates(dt)];
     // Whoever is still inside with their car can leave.
-    live.barriers = inMarket(around) ? [] : market.barriers;
+    live.barriers = [...(inMarket(around) ? [] : market.barriers), ...arenaBlocks()];
 
     for (const herd of things.values()) herd.begin();
     for (const herd of vehicles.values()) herd.begin();

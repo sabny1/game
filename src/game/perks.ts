@@ -4,6 +4,6 @@
 import { create } from "zustand";
 import type { Feel } from "./feel.ts";
 
-export const usePerks = create<{ developer: boolean }>(() => ({ developer: false }));
+export const usePerks = create<{ developer: boolean; /** Signed up with Kera Ride. */ driver: boolean }>(() => ({ developer: false, driver: false }));
 export const isDeveloper = () => usePerks.getState().developer;
 export const neverTired = (feel: Feel) => Object.assign(feel, { stamina: 1, tired: 0, hurt: 0 });

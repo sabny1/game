@@ -8,6 +8,7 @@ import { AVENUE_GONE } from "./avenue.ts";
 import { PHOTO_HOUSES, PHOTO_YARDS } from "./photo-houses.ts";
 import { cafeWalls, KEDAI, onPlot } from "./cafe.ts";
 import { distroWalls } from "./distro.ts";
+import { SHOWROOM_PLOT, showroomDoor } from "../showroom/place.ts";
 import { WORKSHOP_PLOT, YARD_LAMP } from "../workshop/place.ts";
 import { atEntrance, STATION_PLOTS, stationWalls } from "./stations.ts";
 import { atGate, HOME_PLOT, HOME_TREES, homeWalls } from "./home.ts";
@@ -722,7 +723,7 @@ const SITES: Point[][] = [...RING_HOUSES, ...ROW.map(({ points }) => points), ..
 /** The clothes shop on the ground floor of this house has walls of its own, with a door. */
 const ENTERED = ROW.find(({ name }) => name === "dark-front")!.points;
 /** The player's own plot and the workshop take the place of what the map has there. */
-const CLEARED: Point[][] = [...SITES, ...PHOTO_YARDS, HOME_PLOT, WORKSHOP_PLOT, ...STATION_PLOTS];
+const CLEARED: Point[][] = [...SITES, ...PHOTO_YARDS, HOME_PLOT, WORKSHOP_PLOT, SHOWROOM_PLOT, ...STATION_PLOTS];
 /** How much of an outline lies inside one of them, from 0 to 1. */
 function covered(points: readonly Point[]) {
   const [xs, zs] = [points.map(({ x }) => x), points.map(({ z }) => z)];
@@ -742,7 +743,7 @@ function covered(points: readonly Point[]) {
 
 /** A big building may lie mostly outside and still run through a photographed house. */
 const cutsInto = (b: Building) =>
-  [...PHOTO_HOUSES.map(({ points }) => points), WORKSHOP_PLOT].some(([p, q, r]) => {
+  [...PHOTO_HOUSES.map(({ points }) => points), WORKSHOP_PLOT, SHOWROOM_PLOT].some(([p, q, r]) => {
     if (Math.hypot(p!.x - b.x, p!.z - b.z) > 90) return false;
     let inside = 0;
     for (let i = 1; i < 20; i++) for (let j = 1; j < 20; j++) if (contains(b.points, p!.x + ((q!.x - p!.x) * i + (r!.x - q!.x) * j) / 20, p!.z + ((q!.z - p!.z) * i + (r!.z - q!.z) * j) / 20)) inside++;
@@ -822,7 +823,7 @@ function planTownNow(): Town {
   }
   for (const [name, mark] of Object.entries(LANDMARKS)) if (name !== "tugu") for (const side of loop(outlineOf(name as LandmarkName, mark))) walls.add(side);
 
-  const marks = [HOME_PLOT, WORKSHOP_PLOT, ...STATION_PLOTS, ...(Object.keys(LANDMARKS) as LandmarkName[]).map((name) => outlineOf(name))];
+  const marks = [HOME_PLOT, WORKSHOP_PLOT, SHOWROOM_PLOT, ...STATION_PLOTS, ...(Object.keys(LANDMARKS) as LandmarkName[]).map((name) => outlineOf(name))];
   const special = marks.length;
   const houses = [...marks, ...SITES, ...buildings.map((b) => b.points)];
   const { solid, inside } = createSolid(houses, special, walls);
@@ -930,7 +931,10 @@ function planTownNow(): Town {
     const [dx, dz] = [Math.cos(facing) * 0.7, -Math.sin(facing) * 0.7];
     walls.add({ ax: x - dx, az: z - dz, bx: x + dx, bz: z + dz });
   }
-  return { buildings, sites: SITES, fences, trees: trees.filter((p) => !atEntrance(p)), shrubs, lamps: [...lamps.filter((p) => !atEntrance(p)), YARD_LAMP], benches: parks.benches, rivers, walls, houses, special, solid, blocked };
+  // Nothing hides the showroom's door and name either.
+  const door = showroomDoor();
+  const open = (p: Point) => !atEntrance(p) && Math.hypot(p.x - door.x, p.z - door.z) > 6;
+  return { buildings, sites: SITES, fences, trees: trees.filter(open), shrubs, lamps: [...lamps.filter(open), YARD_LAMP], benches: parks.benches, rivers, walls, houses, special, solid, blocked };
 }
 
 let town: Town | undefined;

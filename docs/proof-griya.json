@@ -1,46 +1,78 @@
 {
-  "contractId": "CBZJBPYKXHMJNLT65E2B3EABMGKJBOZFGM3WMI64SOFX7HH2PQNTAN4B",
-  "akteId": "CDBCCJIDEOA2Z5UTDFRVIZSF7ENEKNHV2XLHYZB3VTMFPDAEDJSV7NAZ",
-  "ranAt": "2026-12-27T17:41:38.310Z",
-  "player": "GBND2XEWTAZ3RLI2AJ7M36VISMP7DSZOF63RDGKBWAAGA6DHABIFGLBL",
-  "friend": "GD77OERB6AJRIKGVAGY3GP56JITITN6CSOKTZYGHG6BGFMFGZOH6PKZD",
-  "house": 913239,
+  "contractId": "CDEGYPR6JYBTKRRXFFMAFQXFSMBJ3LOR7S2BPYA2F6AIGNUX4XYGWBPT",
+  "akteId": "CD4BAYQIEGJCWZG7VFLCI6SFQ4P3CXLO22CCH7BFDYIBVV5V77ITE2CA",
+  "ranAt": "2026-12-28T00:28:12.391Z",
+  "player": "GCEHLILOYEDI2LN3M6EKG6SG2YA4IXFLUPOKXVZSSYFCVBQJPTPECK3Q",
+  "friend": "GD2I5HP5VNLDZH3NWJKIZVVJENQTTXY5JGGXYFHM6RZOOJSMLO3Y46AK",
+  "house": 937594,
   "steps": [
     {
       "name": "join: 50 OJIR",
-      "tx": "15b8008d73401434d7e3e37ae5b4b9c1f83c9de637c42dc540fb0989595e94d2"
+      "tx": "061391cdf177fd0870f490e8cf67873b19cd75b2b35d0c3db4dc6b36aaf781bf"
     },
     {
       "name": "a mission",
-      "tx": "163b80345f5483edf881c2bf7924b0dbd4869bed1148bc9b2a77eb26a37dccca"
+      "tx": "d649edfa9f54644dc8dd96d81dca60d0a269b7104f0957bd392dd57cd3b55b4b"
     },
     {
       "name": "won a race",
-      "tx": "8f98253ee9723a0ddd734dbeffcea9bd4f017805b82bfc4d3375735feefe1b6f"
+      "tx": "c9c01e7e565d596441c296ac2cd6b2566c4c8e02440ca8deb548e8c1c0150dde"
     },
     {
       "name": "bought Test house 1",
-      "tx": "0701d58b07f09d0d99f91bfbc86e73a4cd995da703c97f5c198050c773eb6c7c"
+      "tx": "b7b4f15bd02764a1623029d28725ec2676d6a0ac8ced01420553f3a92e30ccee"
     },
     {
       "name": "big brakes for the car",
-      "tx": "5cbd5c9c7a2e419ebfa7fa1bf9cdff78d986619d0f46c01921cb7a4cfc1eebf2"
+      "tx": "b8cf8c9510355a322847b94a0a3a5b808ea482f61390c780ada5e56634a2a04e"
     },
     {
       "name": "deed given to a friend",
-      "tx": "573d4cc96e663d9d226ff5099c45fe1e191ce307ab1bd4ffd0d29c9be919476f"
+      "tx": "42677f1d425478c470a9d7bf1475926bdd7593c8a5f2c5d072ff365a30aed4cd"
     },
     {
       "name": "friend puts a name on it",
-      "tx": "bb8da5d497645963167a826ba7aca39cd1735df534a47d9e532e1e211f8229e3"
+      "tx": "c9be4ec164939b4bc0b902d15306af4c5831254d64898050c8f37b44f5ced0dd"
     },
     {
       "name": "a developer signs up",
-      "tx": "a40b4327629365b4bce5aede9fc7979abe6cc318603c9ad32e9f8dcb101e1f29"
+      "tx": "12ac39a9eb5d8041628d15add97b48e9ea5c1662d91b6e54e7c56efb5efbf7d3"
     },
     {
       "name": "a house for nothing",
-      "tx": "fdf247718ec36b0237e146cd874c5d587150385681cc2df5b40b866c74994297"
+      "tx": "f6a825a59d3c45a3261f3e7cf4be788d283de1035d60ab5398149cb6ff83ef8e"
+    },
+    {
+      "name": "a motorbike of their own",
+      "tx": "6bacfe18a53efeef1f155e4eaa2697a65cffc0215d1da5608a14d25929e85625"
+    },
+    {
+      "name": "its paper given to somebody",
+      "tx": "52207f92fbd809286e9861e964099de3d61e9f4faf8a7a758c9f09f1bfc98dfc"
+    },
+    {
+      "name": "a passenger brought home",
+      "tx": "81133c6b971318720dbf27abe32df53ce390b5fe68afa4d2cc038eee5064454e"
+    },
+    {
+      "name": "5 OJIR put aside for a race",
+      "tx": "3269583f6e7bc7f0bce2685d0c70ab4286a59bf219645d586e146b6c2ebc2d7b"
+    },
+    {
+      "name": "the friend puts in the same",
+      "tx": "ba8b2b73945f6ea05d152e5718fcc4290ecb137ffc721db3a064c505802db214"
+    },
+    {
+      "name": "the friend wins both",
+      "tx": "2a1f8b2ddd7fe2c47e20cc21da6106b4a93e0c40d24172d0edaaf64b537f14ac"
+    },
+    {
+      "name": "a fare put aside",
+      "tx": "d376f56456d1c83d9bd4dc53fb20b00d5a7875ffe3183ccfb709ede384f11165"
+    },
+    {
+      "name": "the ride was called off",
+      "tx": "f3033c61f90322251c23ecbd85eec9a8616494032d2c77d514c3585dda8ba0a4"
     }
   ]
 }

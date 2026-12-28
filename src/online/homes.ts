@@ -1,6 +1,7 @@
 // The houses that the property office sells, and what each of them is worth. Which house has
 // which number is also written into the contract, so a number never changes: new houses go to
 // the end of their list. Nothing in the heritage kampung is for sale: the owner wants it so. Prices follow the ground, the size of the house and the street.
+import { fromHome, HOME } from "../game/home.ts";
 import { PHOTO_HOUSES } from "../game/photo-houses.ts";
 import type { Point } from "../game/roads.ts";
 
@@ -96,7 +97,13 @@ function fromPhoto(area: Area, id: number, [name, floors = 1]: Listed, number: n
 export const HOMES: readonly Home[] = [
   ...LISTED.flatMap(([area, first, houses]) => houses.map((house, i) => fromPhoto(area, first + i, house, i + 1))),
 ];
-const byId = new Map(HOMES.map((home) => [home.id, home]));
+/** The house with the pool, inside and out. Never for sale: its deed was given to the owner of the game. */
+export const VILLA = 900;
+const villa: Home = {
+  id: VILLA, title: "Ijen Villa", area: "ijen", land: HOME.halfWidth * HOME.halfDepth * 4, built: 420, floors: 2, price: 0,
+  ...fromHome(8.5, 21), heading: HOME.facing, plate: { ...fromHome(4.6, 17.1), facing: HOME.facing },
+};
+const byId = new Map([...HOMES, villa].map((home) => [home.id, home]));
 /** What the cheapest one costs, sold or not. */
 export const CHEAPEST = Math.min(...HOMES.map(({ price }) => price));
 export const homeOf = (id: number) => byId.get(id);

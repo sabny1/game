@@ -6,7 +6,8 @@ import { flat, PALM, PINCH, round, type Thing } from "./hand.ts";
 import { GOODS, type GoodId, planSlots, type Slot } from "./goods.ts";
 import type { Point } from "./layout.ts";
 import { fromStation, HOLDERS, type Station, STATIONS } from "./stations.ts";
-import type { Owned } from "./fuel.ts";
+import { type Owned, tankOf } from "./fuel.ts";
+import { isBike } from "./vehicles.ts";
 import type { Walker } from "./walk.ts";
 
 export type V3 = readonly [x: number, y: number, z: number];
@@ -156,9 +157,15 @@ export function graspOf(root: { x: number; z: number; yaw: number }, floor: numb
 // ---- The nozzle ----
 
 /** Where fuel goes in, seen from the vehicle (right, up, back), and the way out of it. */
+const side = (x: number, z = 1.5) => ({ at: [x, 0.82, z] as V3, out: [0.88, 0.46, 0.08] as V3 });
+const onTop = (y: number, z: number) => ({ at: [0, y, z] as V3, out: [0, 0.96, 0.28] as V3 });
 export const FILLERS: Record<Owned, { at: V3; out: V3 }> = {
+  hatch: side(0.8), mpv: side(0.857), jeep: side(0.814, 1.3), sedan: side(0.877), suv: side(0.948),
+  bebek: onTop(0.755, 0.12), matic: onTop(0.72, 0.05), retro: onTop(0.721, 0.12), maxi: onTop(0.735, 0.05), trail: onTop(1.0, -0.17), cafe: onTop(0.9, -0.13),
+  naked: onTop(0.95, -0.12), bobber: onTop(0.865, -0.18), sport: onTop(0.968, -0.13), chopper: onTop(0.98, -0.21),
   coupe: { at: [0.985, 0.82, 1.5], out: [0.88, 0.46, 0.08] },
   volt: { at: [0.985, 0.82, 1.5], out: [0.88, 0.46, 0.08] },
+  kutilang: side(0.83, 1.05), brantas: side(0.92), kelud: side(0.985),
   twin: { at: [0, 0.925, -0.225], out: [0, 0.96, 0.28] },
 };
 /** Metres of hose from its mast. */
@@ -174,7 +181,7 @@ export const turned = ([x, y, z]: V3, heading: number): V3 => {
 export function fillerOf(id: Owned, at: { x: number; z: number; heading: number }, floor: number): { fist: V3; along: V3; spot: V3 } {
   const filler = FILLERS[id];
   const [spot, out] = [turned(filler.at, at.heading), turned(filler.out, at.heading)];
-  const deep = DEEP[id === "volt" ? "battery" : "petrol"];
+  const deep = DEEP[tankOf(id).kind];
   const where: V3 = [at.x + spot[0], floor + spot[1], at.z + spot[2]];
   return { spot: where, fist: [where[0] + out[0] * deep, where[1] + out[1] * deep, where[2] + out[2] * deep], along: [-out[0], -out[1], -out[2]] };
 }
@@ -217,7 +224,7 @@ export function plug(nozzle: Nozzle, at: { x: number; z: number; heading: number
   const far = Math.hypot(dx, dz) || 1;
   // Beside the car stand square to it; round the motorbike anywhere will do.
   const flat = Math.hypot(along[0], along[2]);
-  const out = nozzle.vehicle === "twin" ? { x: dx / far, z: dz / far } : { x: -along[0] / flat, z: -along[2] / flat };
+  const out = isBike(nozzle.vehicle) ? { x: dx / far, z: dz / far } : { x: -along[0] / flat, z: -along[2] / flat };
   const { stand, facing } = before(fist, out, 0.5);
   const right: Aim = { at: fist, thumb: along, world: true, thing: HANDLE };
   const plugged = !nozzle.plugged;

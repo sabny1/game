@@ -1,12 +1,18 @@
-# Handoff, 28 Des 2026, 03:40 WIB
+# Handoff, 28 Des 2026, 08:45 WIB
 
-**Posisi sekarang:** main bareng, HP dengan chat dan telepon, kantor rumah, bengkel, fee 1%, dan toko Baselo sudah jadi. Terakhir game dibuat lebih ringan ([angka](testing.md)). Semua perubahan sejak commit 77f37af belum di-commit.
+**Posisi sekarang:** mulai tanpa kendaraan, showroom, surat kendaraan dan rumah sebagai NFT, gerbang rumah pakai akta, balap malam dengan taruhan, jalan rutenya dilebarkan, open mic 20 m, dan batas 100 pemain sudah jadi ([balap malam dan lainnya](race-night.md), [showroom](showroom.md)). Ojek antar pemain juga jadi, dari pesan sampai ongkos cair di testnet ([ojek](ojek.md)). Semua sejak commit 0a2aee5 belum di-commit.
+
+**Vila dan 21 kendaraan** sudah dikirim sebagai NFT ke wallet developer di testnet (`node scripts/grant.mjs G...`, bisa diulang). Kontrak baru `contracts/bpkb` mencetak surat tiap kendaraan yang dibeli. Alamatnya di `src/config/griya.json`.
+
+**Gerbang:** `src/online/gates.ts`. Gerbang vila dan rumah foto terbuka hanya untuk wallet pemegang akta.
+
+**Protokol server versi 5:** game lama tidak bisa bicara dengan server baru, jadi pasang server dan situs bersamaan.
 
 **Akun developer** sudah terdaftar di kontrak Griya testnet. Kalau kontraknya dipasang ulang, daftarkan lagi dengan `node scripts/developer.mjs G...`.
 
-**Menunggu pemilik:** persetujuan [rencana berikutnya](next-plan.md), akun Cloudflare gratis lalu `cd server`, `npx wrangler login`, `npx wrangler deploy`, `node scripts/referee.mjs --deployed`, dan `VITE_ONLINE_URL` di Vercel. Juga tes di HP asli.
+**Menunggu pemilik:** akun Cloudflare gratis lalu `cd server`, `npx wrangler login`, `npx wrangler deploy`, `node scripts/referee.mjs --deployed`, dan `VITE_ONLINE_URL` di Vercel. Juga tes di HP asli.
 
-**Langkah berikutnya:** [rencana berikutnya](next-plan.md), kalau disetujui pemilik. Perluasan peta ke barat ditunda pemilik; datanya sudah di `assets/source/osm/west.json` (tidak ikut git). Dokumen baru: [bengkel](workshop.md), [Ijen Tahap 4](ijen-stage-4.md).
+**Langkah berikutnya:** tes dua orang sungguhan, lalu submit. Perluasan peta ke barat ditunda pemilik; datanya sudah di `assets/source/osm/west.json` (tidak ikut git). Dokumen baru: [bengkel](workshop.md), [Ijen Tahap 4](ijen-stage-4.md).
 
 **Terbaru: baca [checkpoint-buring.md](checkpoint-buring.md) dulu (gedung dari foto), lalu [systems-plan.md](systems-plan.md) (rencana cuaca, kendaraan, kondisi tubuh, animasi; menunggu persetujuan). Kabin dan duduk: [checkpoint-cabin.md](checkpoint-cabin.md). Bagian di bawah ini dari 26 Des.**
 

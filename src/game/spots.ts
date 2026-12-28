@@ -3,6 +3,7 @@
 // scripts/bake-city.mjs works it out once and saves it with the town.
 import { inHall, onPlot } from "./cafe.ts";
 import { inTuguPark, onIjen, type Planted } from "./gardens.ts";
+import { SHOWROOM_PLOT, showroomDoor } from "../showroom/place.ts";
 import { WORKSHOP_PLOT } from "../workshop/place.ts";
 import { atGate, HOME_PLOT } from "./home.ts";
 import { neighbours } from "./kampung.ts";
@@ -11,6 +12,7 @@ import { awayFromRoad, contains, createPath, createRandom, CROSSINGS, LANDMARKS,
 import { courtSize, fromPark, PARKS } from "./parks.ts";
 import type { Post } from "./walk.ts";
 
+const DOOR = showroomDoor();
 export const SPOT_KINDS = ["sit", "train", "wait", "shop", "sweep", "chat", "eat", "sell", "lane"] as const;
 export type SpotKind = (typeof SPOT_KINDS)[number];
 export const PLACES = ["street", "ijen", "kayutangan", "park"] as const;
@@ -70,7 +72,7 @@ export function planSpots(
   posts.forEach(occupy);
   /** Is there room for somebody, and for whatever they do? */
   const free = ({ x, z }: Point, room: number) => {
-    if (blocked(x, z, room) || contains(HOME_PLOT, x, z) || contains(WORKSHOP_PLOT, x, z) || atGate({ x, z })) return false;
+    if (blocked(x, z, room) || contains(HOME_PLOT, x, z) || contains(WORKSHOP_PLOT, x, z) || contains(SHOWROOM_PLOT, x, z) || Math.hypot(x - DOOR.x, z - DOOR.z) < 5 || atGate({ x, z })) return false;
     for (const dx of [-CELL, 0, CELL]) for (const dz of [-CELL, 0, CELL]) if (cells.get(keyOf(x + dx, z + dz))?.some((post) => Math.hypot(post.x - x, post.z - z) < room + post.radius)) return false;
     return true;
   };

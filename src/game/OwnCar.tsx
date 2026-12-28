@@ -9,6 +9,9 @@ import { createActorMaterial, DENTS, painted, useActorShapes, withLight } from "
 import type { Car } from "./car.ts";
 import { partOf, useTuning } from "./car-parts.ts";
 import { inYard } from "./cafe.ts";
+import { isHere, saleOf } from "./fleet.ts";
+import { isWhole } from "./PlainCar.tsx";
+import type { CarId } from "./vehicles.ts";
 import { onDrive } from "./home.ts";
 import plan from "./own-car.json" with { type: "json" };
 import { quality } from "./pace.ts";
@@ -17,7 +20,8 @@ import { liveTexture, SIGN_FONT } from "./textures.ts";
 import { spring } from "./tuning.ts";
 import { isLowPower, live, useWorld } from "./world.ts";
 
-const PAINTS = { coupe: "#4a0509", volt: "#0d3550" };
+/** The other cars have no inside: whoever drives one sees this cabin, in the colour of that car. */
+const PAINTS: Partial<Record<CarId, string>> = { coupe: "#4a0509", volt: "#0d3550" };
 /** Deepest a dent gets, in metres. It stays a scrape: the car drives as before. */
 const DEEPEST = 0.17;
 /** Leaves a mark where the car was just hit. */
@@ -109,7 +113,7 @@ export function OwnCar() {
   const colour = useTuning((s) => s.fit.paint);
   const twice = (name: string, wear?: (shape: THREE.BufferGeometry) => THREE.BufferGeometry) => withLight(shapes, [name], wear);
   const { body, doors } = useMemo(() => {
-    const paint = partOf(colour)?.colour?.[0] ?? PAINTS[which];
+    const paint = partOf(colour)?.colour?.[0] ?? PAINTS[which] ?? saleOf(which).coat;
     return { body: twice("body", (shape) => painted(shape, paint)), doors: [twice("door-r", (shape) => painted(shape, paint)), twice("door-l", (shape) => painted(shape, paint))] as const };
   }, [shapes, which, colour]);
   const [cabin, steering] = useMemo(() => [twice("cabin"), twice("wheel")] as const, [shapes]);
@@ -155,6 +159,8 @@ export function OwnCar() {
     if (mode !== "driving" && (onDrive(own) || inYard(own))) for (const mark of parts.dents) mark.w = 0;
     const group = car.current;
     if (!group) return;
+    group.visible = isHere(own) && (isWhole(which) || (mode === "driving" && throughEyes && !live.film));
+    if (!group.visible) return;
     group.position.copy(cab.carAt);
     group.quaternion.copy(cab.carTurn);
     parts.roll.value.set(seen.car.rolled % 1000, own.wheels);

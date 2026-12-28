@@ -4,21 +4,28 @@ import { useAccount } from "../account/account.ts";
 import { isLowPower, useWorld } from "../game/world.ts";
 import { nameOf } from "../online/names.ts";
 import { openPhone, switchPhone, useOpen } from "../online/open.ts";
+import { openFleet } from "../game/fleet.ts";
 import { openGarage } from "../game/car-parts.ts";
 import { accountSlot } from "../shop/store.ts";
-import { collectPrize, refit, refreshPurse, refreshTown, usePurse, useWaiting } from "../online/purse.ts";
+import { collectPrize, collectStake, openStakes, refit, refreshPurse, refreshTown, usePurse, useWaiting } from "../online/purse.ts";
+import { isRaceNight } from "../online/course.ts";
+import { hourNow } from "../game/clock.ts";
 import { backOnTrack, closeResult, giveUpRace, race, useRace } from "../online/race.ts";
 import { MOST } from "../online/protocol.ts";
 import { answer, tryTown, useOnline } from "../online/town.ts";
 import { openBook, useUnread } from "../online/phonebook.ts";
 import { usePolling } from "../shop/polling.ts";
+import { SalePanel } from "../showroom/SalePanel.tsx";
 import { Garage } from "./Garage.tsx";
 import { Office } from "./Office.tsx";
 import { CallCard } from "./Contacts.tsx";
 import { Outcome, Phone } from "./Phone.tsx";
+import { switchMic, useMic } from "../online/openmic.ts";
+import { RaceNight } from "./RaceNight.tsx";
 import "./online.css";
 
 const quiet = () => {};
+const raceNight = () => isRaceNight(hourNow());
 const typing = (target: EventTarget | null) => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
 
 export function PhoneButton() {
@@ -55,6 +62,19 @@ function Full() {
   );
 }
 
+/** As long as the microphone is open, the screen says so. */
+function OpenMic() {
+  const { state, heard } = useMic();
+  if (state !== "on") return null;
+  return (
+    <section className="open-mic" role="status">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM6 11a6 6 0 0 0 12 0M12 17v4" /></svg>
+      <span>{heard.length ? `Talking with ${heard.length}` : "Nobody in earshot"}</span>
+      <button type="button" onClick={() => void switchMic(false)}>Close</button>
+    </section>
+  );
+}
+
 export function Online() {
   const { asked, news, people } = useOnline();
   const { sign, result } = useRace();
@@ -63,10 +83,14 @@ export function Online() {
   const address = useAccount((s) => s.address);
   const busy = usePurse((s) => s.busy);
   const claimed = usePurse((s) => (result?.prize ? !s.prizes.some((p) => p.race === result.prize!.race) : false));
+  /** Stakes that the referee has decided on. */
+  const mine = usePurse((s) => s.stakes.find((one) => one.verdict !== null && !one.ride));
   usePolling(refreshTown, 20_000, quiet);
   useEffect(() => {
     openBook();
+    openStakes();
     openGarage(useAccount.getState().kind === "guest" || !address ? null : accountSlot("ngalamverse.garage"));
+    openFleet(address);
     refit();
     void refreshPurse().catch(quiet);
   }, [address]);
@@ -90,13 +114,15 @@ export function Online() {
       <Full />
       {asked && (
         <section className="invite" role="alertdialog" aria-label="An invitation">
-          <p><b>{nameOf(people[asked.from]?.name ?? -1)}</b> wants to race you round Kayutangan</p>
+          <p><b>{nameOf(people[asked.from]?.name ?? -1)}</b> wants to race you {asked.stake ? <>tonight for <b>{asked.stake} OJIR</b> each, each in their own car</> : raceNight() ? "tonight, each in their own car" : "round Kayutangan"}</p>
           <div>
             <button type="button" className="go" onClick={() => answer(true)}>Race{!isLowPower && <kbd>Y</kbd>}</button>
             <button type="button" onClick={() => answer(false)}>Not now{!isLowPower && <kbd>N</kbd>}</button>
           </div>
         </section>
       )}
+      <RaceNight />
+      <OpenMic />
       {news && !asked && !sign && <p className="news" role="status">{news}</p>}
       {sign && (
         <>
@@ -117,8 +143,9 @@ export function Online() {
           <h3>{result.title}</h3>
           {result.lines.map((line) => <p key={line}>{line}</p>)}
           {result.prize && !claimed && <p>The prize: <b>{result.prize.coins} OJIR</b></p>}
-          {result.prize && <Outcome />}
+          <Outcome />
           <div>
+            {mine && <button type="button" className="go" disabled={busy !== null} onClick={() => void collectStake(mine)}>{mine.verdict?.to ? "Take the stakes" : "Take it back"}</button>}
             {result.prize && !claimed && <button type="button" className="go" disabled={busy !== null} onClick={() => (usePurse.getState().purse ? void collectPrize() : openPhone("coins"))}>Collect it</button>}
             <button type="button" onClick={closeResult}>{result.prize && !claimed ? "Later" : "Go on"}</button>
           </div>
@@ -127,6 +154,7 @@ export function Online() {
       <Phone />
       <Office />
       <Garage />
+      <SalePanel />
     </div>
   );
 }

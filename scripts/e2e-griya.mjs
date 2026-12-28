@@ -5,11 +5,11 @@
 // The players are fresh wallets. The race prize needs the referee's key, which only its owner has.
 import { Keypair } from "@stellar/stellar-sdk";
 import assert from "node:assert/strict";
-import { makePrize, refereeKey } from "../server/src/prize.ts";
+import { makePrize, makeVerdict, refereeKey } from "../server/src/prize.ts";
 import { txUrl } from "../src/chain/network.ts";
 import { prepareWallet } from "../src/chain/wallet.ts";
 import { NO_NAME } from "../src/chain/akte.ts";
-import { akte, griya, griyaDeployment } from "../src/config/griya.ts";
+import { akte, bpkb, griya, griyaDeployment } from "../src/config/griya.ts";
 import { partOf } from "../src/game/car-parts.ts";
 import { HOMES } from "../src/online/homes.ts";
 import { coins, RACE_PRIZE, REWARDS, START_COINS } from "../src/online/rewards.ts";
@@ -90,6 +90,39 @@ assert.equal(await holds(other), coins(START_COINS));
 await griya.setDeveloper(admin, other, false);
 assert.equal(await griya.isDeveloper(other), false);
 await griya.setPrices(admin, new Map([home, gift].map(({ id }) => [id, 0n])));
+
+// A motorbike from the showroom, a passenger, and coins that two players put aside.
+const before2 = await holds();
+await step("a motorbike of their own", griya.buyPart(friend, 13, coins(20)));
+assert.equal(Math.floor((await griya.partsOf(other)) / 2 ** 13) % 2, 1);
+// The motorbike is an NFT: whoever gets its paper has the motorbike.
+const [paper] = [...(await bpkb.vehicles(other))].find(([, model]) => model === 13);
+assert.equal(await bpkb.ownerOf(paper), other);
+await step("its paper given to somebody", bpkb.give(friend, paper, me));
+assert.equal(Math.floor((await griya.partsOf(other)) / 2 ** 13) % 2, 0);
+assert.equal(Math.floor((await griya.partsOf(me)) / 2 ** 13) % 2, 1);
+assert.equal(await holds(other), coins(START_COINS - 20));
+await step("a passenger brought home", griya.claimRide(player));
+await assert.rejects(griya.claimRide(player), undefined, "not twice within a few seconds");
+assert.equal(await holds(), before2 + coins(4));
+const verdict = async (deal, to) => {
+  const { signature } = await makeVerdict(referee, griya.contractId, String(deal), to);
+  return { deal, to, signature: Buffer.from(signature, "hex") };
+};
+const deal = BigInt(Date.now());
+const [mine, theirs] = [await holds(), await holds(other)];
+await step("5 OJIR put aside for a race", griya.openDeal(player, other, deal, coins(5), true));
+await assert.rejects(griya.settleDeal(player, await verdict(deal, me)), undefined, "nothing to win before the yes");
+await step("the friend puts in the same", griya.acceptDeal(friend, deal, coins(5)));
+assert.deepEqual([await holds(), await holds(other)], [mine - coins(5), theirs - coins(5)]);
+await assert.rejects(griya.cancelDeal(player, deal), undefined, "nobody backs out of a race that is on");
+const forFriend = await verdict(deal, other);
+await assert.rejects(griya.settleDeal(player, { ...forFriend, to: me }), undefined, "a verdict for somebody else");
+await step("the friend wins both", griya.settleDeal(friend, forFriend));
+assert.deepEqual([await holds(), await holds(other)], [mine - coins(5), theirs + coins(5) - coins(1) / 10n]);
+await step("a fare put aside", griya.openDeal(player, other, deal + 1n, coins(2), false));
+await step("the ride was called off", griya.cancelDeal(player, deal + 1n));
+assert.equal(await holds(), mine - coins(5));
 
 writeJson("docs/proof-griya.json", { contractId: griya.contractId, akteId: akte.contractId, ranAt: new Date().toISOString(), player: me, friend: other, house: home.id, steps });
 console.log("All checks passed.");

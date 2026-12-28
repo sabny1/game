@@ -5,7 +5,7 @@ import { keepOnDrive } from "./home.ts";
 import { keepOnApron } from "../workshop/place.ts";
 import { keepOnStation, STATION_BOXES } from "./stations.ts";
 import { CRAWL } from "./fuel.ts";
-import { TWIN } from "./vehicles.ts";
+import { type BikeSpec, TWIN } from "./vehicles.ts";
 import { forward, keepOnRoad, nearestRoad, type Point, roadDistance, SPAWN } from "./layout.ts";
 
 export const RIDER_RADIUS = 0.55;
@@ -19,6 +19,7 @@ export interface Controls {
 }
 
 export interface Ride extends Point {
+  spec: BikeSpec;
   heading: number;
   speed: number;
   /** Smoothed steering, drives the handlebar and the lean. */
@@ -36,7 +37,7 @@ export interface Obstacle extends Point {
   halfLength: number;
 }
 
-export const createRide = (): Ride => ({ ...SPAWN, speed: 0, steer: 0, sinceHit: 9, hit: 0 });
+export const createRide = (): Ride => ({ ...SPAWN, spec: TWIN, speed: 0, steer: 0, sinceHit: 9, hit: 0 });
 
 const approach = (from: number, to: number, step: number) =>
   from < to ? Math.min(to, from + step) : Math.max(to, from - step);
@@ -78,23 +79,24 @@ export function stepRide(
   /** Share of the grip the ground offers. */
   road = 1,
 ) {
+  const { spec } = ride;
   ride.steer = approach(ride.steer, controls.steer, dt * 4.5);
 
   if (controls.brake) {
     const target = ride.speed > 0.2 || !controls.gas ? REVERSE_SPEED : 0;
-    ride.speed = approach(ride.speed, ride.speed > 0 ? 0 : target, dt * (ride.speed > 0 ? TWIN.brakes * road : 3));
+    ride.speed = approach(ride.speed, ride.speed > 0 ? 0 : target, dt * (ride.speed > 0 ? spec.brakes * road : 3));
   } else if (controls.gas && ride.spent) {
     ride.speed = approach(ride.speed, CRAWL, dt * (ride.speed > CRAWL ? 2.6 : 1.4));
   } else if (controls.gas) {
     // Pulls hard at first and eases off towards top speed.
-    ride.speed = approach(ride.speed, TWIN.top, dt * (TWIN.pull - Math.max(0, ride.speed) * 0.27) * Math.min(1, road * 1.15));
+    ride.speed = approach(ride.speed, spec.top, dt * (spec.pull - Math.max(0, ride.speed) * 0.27) * Math.min(1, road * 1.15));
   } else {
     ride.speed = approach(ride.speed, 0, dt * 2.6);
   }
 
   // Turns tighter when slow, and not at all when standing still.
   const pace = Math.abs(ride.speed);
-  const turnRate = Math.min(pace / 3, 1) * ((TWIN.turn * (0.45 + 0.55 * road)) / (1 + (pace / 13) ** 1.5));
+  const turnRate = Math.min(pace / 3, 1) * ((spec.turn * (0.45 + 0.55 * road)) / (1 + (pace / 13) ** 1.5));
   ride.heading -= ride.steer * turnRate * Math.sign(ride.speed || 1) * dt;
 
   // Hands off the bar, the scooter settles in line with the street.

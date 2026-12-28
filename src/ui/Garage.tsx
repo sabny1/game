@@ -1,6 +1,7 @@
 // Bengkel Roda Teduh works on the player's car: pick a part, see what it does, buy it once.
 import { useEffect, useState } from "react";
 import { signOut, useAccount } from "../account/account.ts";
+import { bikeOut, carOut } from "../game/fleet.ts";
 import { fitPart, owns, type Part, PARTS, SLOTS, useTuning } from "../game/car-parts.ts";
 import { usePerks } from "../game/perks.ts";
 import { closeGarage, useOpen } from "../online/open.ts";
@@ -20,6 +21,7 @@ function Shelves() {
   const guest = useAccount((s) => s.kind === "guest");
   const { purse, known, busy } = usePurse();
   const [wish, setWish] = useState<Part | null>(null);
+  const [onBike, setOnBike] = useState(() => !carOut() && !!bikeOut());
   usePolling(refreshPurse, 12_000, quiet);
   useEffect(() => {
     const key = (event: KeyboardEvent) => event.code === "Escape" && closeGarage();
@@ -48,8 +50,13 @@ function Shelves() {
         </div>
         <button type="button" onClick={closeGarage}>Done</button>
       </header>
+      <nav aria-label="What to work on">
+        {([[false, "Car"], [true, "Motorbike"]] as const).map(([which, label]) => (
+          <button key={label} type="button" aria-pressed={onBike === which} onClick={() => { setWish(null); setOnBike(which); }}>{label}</button>
+        ))}
+      </nav>
       <div className="shelves">
-        {SLOTS.map(({ slot, name, plain: usual }) => (
+        {SLOTS.filter((s) => !!s.bike === onBike).map(({ slot, name, plain: usual }) => (
           <div key={slot}>
             <h3>{name}</h3>
             <ul>
@@ -63,7 +70,7 @@ function Shelves() {
                   <button type="button" aria-pressed={buyingIn(buying, slot) ? buying === part : fit[slot] === part.id} onClick={() => pick(part)}>
                     {part.colour && <i style={{ background: part.colour[1] }} />}
                     <div><b>{part.name}</b>{part.does && <><br /><small>{part.does}</small></>}</div>
-                    <span>{fit[slot] === part.id ? "On the car" : owns(owned, part.id) ? "Yours" : free ? "Free for you" : `${part.price} OJIR`}</span>
+                    <span>{fit[slot] === part.id ? "Fitted" : owns(owned, part.id) ? "Yours" : free ? "Free for you" : `${part.price} OJIR`}</span>
                   </button>
                 </li>
               ))}
@@ -82,7 +89,7 @@ function Shelves() {
         ) : (
           <button type="button" className="main" disabled={busy !== null} onClick={() => void buyPart(buying)}>{busy ? "Writing to Stellar testnet…" : free ? `Fit ${buying.name}, free` : `Buy ${buying.name} for ${buying.price} OJIR`}</button>
         ))}
-        <p className="fair">Parts stay yours and fit both cars. Races against other players are driven with standard parts, so the better driver wins.</p>
+        <p className="fair">Parts stay yours and fit every {onBike ? "motorbike" : "car"} you own. What is borrowed stays as it is.{!onBike && " An electric car has nothing to bore out."}</p>
       </footer>
     </section>
   );

@@ -11,12 +11,12 @@ import { alongLanes } from "../src/game/kampung.ts";
 const SOURCE = "src/game/";
 const OUT = "public/city/";
 /** How things move and sound leaves the town as it is. */
-const MOVES = /^(body|boarding|carried|clips|engine|engine\.worklet|film|input|mend|motion|people|prayer|recorded|seats|sound|stage|steady|taps|tuning|condition|dial|drape|errands|feel|fuel|mood|shopping|goods)\.(ts|json)$/;
+const MOVES = /^(body|boarding|carried|clips|engine|engine\.worklet|film|input|mend|motion|people|prayer|recorded|seats|sound|stage|steady|taps|tuning|condition|dial|drape|errands|feel|fuel|mood|shopping|goods|clock|fleet|bases|vehicles|car-parts|errands)\.(ts|json)$/;
 const files = readdirSync(SOURCE).filter((name) => /\.(ts|json)$/.test(name) && !MOVES.test(name)).sort();
 const print = createHash("sha256").update(readFileSync(new URL(import.meta.url)));
 for (const name of files) print.update(name).update(readFileSync(SOURCE + name, "utf8").replace(/\r/g, ""));
-// The workshop keeps its plot free of houses.
-print.update(readFileSync("src/workshop/place.ts", "utf8").replace(/\r/g, ""));
+// The workshop and the showroom keep their plots free of houses.
+for (const place of ["workshop", "showroom"]) print.update(readFileSync(`src/${place}/place.ts`, "utf8").replace(/\r/g, ""));
 const made = print.digest("hex").slice(0, 10);
 if (!process.argv.includes("--force") && existsSync(`${OUT}index.json`) && JSON.parse(readFileSync(`${OUT}index.json`, "utf8")).made === made) {
   console.log("The town is up to date.");

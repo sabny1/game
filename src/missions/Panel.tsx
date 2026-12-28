@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { clockText, dayText } from "../game/clock.ts";
 import { KEDAI } from "../game/layout.ts";
-import { isLowPower, live, setPin, useWorld } from "../game/world.ts";
+import { isLowPower, live, setPin, useWorld, whereabouts } from "../game/world.ts";
 import { WORKSHOP_SPOTS } from "./bengkel.ts";
 import { getActiveObjective, perksOf } from "./engine.ts";
 import { FILM_LIST } from "./films/catalog.ts";
 import { FilmOverlay } from "./films/FilmOverlay.tsx";
 import { useFilms } from "./films/store.ts";
+import { OjekHud } from "../ojek/Hud.tsx";
+import { useOjek } from "../ojek/play.ts";
 import { photoBridge } from "./photo.ts";
 import {
   DELIVERY_ORIGIN,
@@ -20,7 +22,10 @@ import {
   WORKSHOP_NAME,
   WORKSHOP_STYLES,
 } from "./quests.ts";
-import { beginChase, beginDrift, beginExpress, beginLoom, beginRace, beginShutter, backOnTrack, giveUp, nightfall, play, pull, usePlay } from "./play.ts";
+import { BASES } from "../game/bases.ts";
+import { carOut } from "../game/fleet.ts";
+import { borrow, fitToRace, hasBike, hasCar } from "./loan.ts";
+import { beginChase, beginDrift, beginExpress, beginLoom, beginRace, beginShutter, backOnTrack, giveUp, chooseCar, nightfall, play, pull, usePlay } from "./play.ts";
 import { pulls, races, RunHud } from "./RunHud.tsx";
 import { startMissionSync, useMissions } from "./store.ts";
 import "./missions.css";
@@ -30,7 +35,52 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable;
 }
 
-export default function MissionPanel() {
+/** The missions, and the motorbike taxi that shares their place on screen. */
+export default function Panel() {
+  return (
+    <>
+      <MissionPanel />
+      <OjekHud />
+    </>
+  );
+}
+
+/** Pak Darmo knows how one earns the first motorbike: by carrying people on a borrowed one. */
+function askForWork() {
+  const store = useMissions.getState();
+  const me = whereabouts();
+  const base = [...BASES].sort((a, b) => Math.hypot(a.bike.x - me.x, a.bike.z - me.z) - Math.hypot(b.bike.x - me.x, b.bike.z - me.z))[0]!;
+  const ready = hasBike();
+  store.openDialog({
+    speaker: "Pak Darmo",
+    npcPos: WORKSHOP_SPOTS.ownerBefore,
+    lines: [
+      "When I was your age I carried half of Malang on the back of my motorbike. You can do that too!",
+      ready ? "You have a motorbike. Open Kera Ride in your phone, sign up under Drive, and start taking orders." : `Open Kera Ride in your phone and sign up under Drive. Drivers may borrow a motorbike at the pangkalan, ${base.name}.`,
+      "Stop gently and don't hit anything. Every passenger pays, and when you have saved enough you buy your own.",
+    ],
+    index: 0,
+    onDone: () => {
+      if (!ready) setPin({ x: base.bike.x, z: base.bike.z, name: `Pangkalan ${base.name}` });
+      store.showToast(ready ? "Kera Ride is in your phone." : `Pinned the pangkalan at ${base.name}. Kera Ride is in your phone.`);
+    },
+  });
+}
+/** With whose car: the workshop has one for whoever has none, or none that is fast enough. */
+function raceChoices(go: () => void, label: string) {
+  const pick = (own: boolean) => () => {
+    chooseCar(own);
+    go();
+  };
+  if (!carOut()) return [{ id: "race", label: `${label}, in Raka's coupe`, onPick: pick(false) }];
+  if (fitToRace()) return [{ id: "race", label, onPick: pick(true) }];
+  return [
+    { id: "race", label: `${label}, in Raka's coupe`, onPick: pick(false) },
+    { id: "race-own", label: `${label}, in my own ${live.car.spec.name}`, onPick: pick(true) },
+  ];
+}
+
+function MissionPanel() {
   const mode = useWorld((s) => s.mode);
   const mapOpen = useWorld((s) => s.mapOpen);
   const settingsOpen = useWorld((s) => s.settingsOpen);
@@ -40,7 +90,9 @@ export default function MissionPanel() {
 
   const state = useMissions((s) => s.state);
   const journalOpen = useMissions((s) => s.journalOpen);
-  const prompt = useMissions((s) => s.prompt);
+  // An order or a driver who waits comes first: both answer to G.
+  const asked = useOjek((s) => s.offer !== null || s.asks || s.act !== null);
+  const prompt = useMissions((s) => (asked ? null : s.prompt));
   const dialog = useMissions((s) => s.dialog);
   const toast = useMissions((s) => s.toast);
   const photoFrame = useMissions((s) => s.photoFrame);
@@ -48,6 +100,7 @@ export default function MissionPanel() {
   const dark = useFilms((s) => s.dark);
   const playing = usePlay((s) => s.kind);
   const carded = usePlay((s) => s.card !== null);
+  const taxi = useOjek((s) => s.sign !== null || s.offer !== null || s.asks || s.receipt !== null || s.bill !== null);
 
   const [tab, setTab] = useState<"main" | "side" | "album">("main");
   const [flash, setFlash] = useState(false);
@@ -203,14 +256,17 @@ export default function MissionPanel() {
         npcPos: WORKSHOP_SPOTS.ownerBefore,
         lines: ["Race night won't wait! Who do you want to see first?"],
         index: 0,
-        choices: left.map((part) => ({
-          id: part.id,
-          label: `${part.npcName}, ${part.spot.road}: ${part.summary}`,
-          onPick: () => {
-            setPin({ x: part.spot.x, z: part.spot.z, name: `${part.npcName} (${part.name})` });
-            store.closeDialog();
-          },
-        })),
+        choices: [
+          ...left.map((part) => ({
+            id: part.id,
+            label: `${part.npcName}, ${part.spot.road}: ${part.summary}`,
+            onPick: () => {
+              setPin({ x: part.spot.x, z: part.spot.z, name: `${part.npcName} (${part.name})` });
+              store.closeDialog();
+            },
+          })),
+          { id: "work", label: "I need work first. Any ideas?", onPick: askForWork },
+        ],
       });
       return;
     }
@@ -220,6 +276,7 @@ export default function MissionPanel() {
       if (!part) return;
       const go = () => {
         store.closeDialog();
+        if (!own) borrow(part.loan.id, part.npcName, part.spot);
         if (part.id === "manifold") beginChase();
         else if (part.id === "coilovers") beginDrift();
         else {
@@ -227,6 +284,8 @@ export default function MissionPanel() {
           beginLoom();
         }
       };
+      // Theirs may stand around the corner. Otherwise there is one to borrow.
+      const own = part.id === "coilovers" ? hasCar() : hasCar() || hasBike();
       const ready = part.id === "coilovers" ? wheels === "driving" : !onFoot;
       store.openDialog({
         speaker: part.npcName,
@@ -234,7 +293,7 @@ export default function MissionPanel() {
         lines: [...part.lines],
         index: 0,
         choices: [
-          { id: "go", label: ready ? part.go : `${part.go} (${part.id === "coilovers" ? "you need your car" : "you need your car or motorbike"})`, onPick: go },
+          { id: "go", label: !own ? part.loan.go : ready ? part.go : `${part.go} (${part.id === "coilovers" ? "get your car" : "get your car or motorbike"})`, onPick: go },
           { id: "later", label: "Not yet", onPick: () => store.closeDialog() },
         ],
       });
@@ -286,6 +345,10 @@ export default function MissionPanel() {
         index: 0,
         onDone: () => {
           store.startNeighbor();
+          if (!hasCar() && !hasBike()) {
+            borrow("matic", "Bu Ratna", WORKSHOP_SPOTS.neighbor);
+            store.showToast("Bu Ratna's scooter stands at the kerb. Thermos pickup pinned on Jl. Buring.");
+          } else
           setPin({ x: NEIGHBOR_PICKUP_SPOT.x, z: NEIGHBOR_PICKUP_SPOT.z, name: "Bu Ratna's Thermos (Jl. Buring)" });
           store.showToast("Thermos pickup pinned on Jl. Buring (no purchase needed).");
         },
@@ -342,7 +405,7 @@ export default function MissionPanel() {
         ],
         index: 0,
         choices: [
-          { id: "race", label: "To the start line!", onPick: lineUp },
+          ...raceChoices(lineUp, "To the start line"),
           { id: "later", label: "Give me a minute", onPick: () => store.closeDialog() },
         ],
       });
@@ -361,7 +424,8 @@ export default function MissionPanel() {
         lines: [`${WORKSHOP_NAME} is buzzing again! Galang is here every week now. What will it be?`],
         index: 0,
         choices: [
-          { id: "race-again", label: main.bestDriveSeconds ? `Race Galang again (your best: ${main.bestDriveSeconds} s, grade ${main.bestDriveGrade})` : "Race Galang again", onPick: lineUp },
+          ...raceChoices(lineUp, main.bestDriveSeconds ? `Race Galang again (your best: ${main.bestDriveSeconds} s, grade ${main.bestDriveGrade})` : "Race Galang again"),
+          { id: "work", label: "I could use some money", onPick: askForWork },
           { id: "switch-style", label: "Change workshop direction / neon colour", onPick: openStylePicker },
           { id: "bye", label: "Just dropping by", onPick: () => store.closeDialog() },
         ],
@@ -373,13 +437,14 @@ export default function MissionPanel() {
       const openDeliveryDialog = () => {
         const nextStop = DELIVERY_STOPS[store.state.delivery.nextStopIndex % DELIVERY_STOPS.length]!;
         const modeNow = useWorld.getState().mode;
+        const lacks = !hasBike();
         if (modeNow === "driving") {
           store.openDialog({
             speaker: "Mas Bagus (Kayutangan Express)",
             npcPos: DELIVERY_ORIGIN,
             lines: [
               "Express coffee runs are motorbike-only so you can slip past traffic without spilling.",
-              "Hop on your motorbike and talk to me again to take the bag!",
+              "Get out of the car and talk to me again. No motorbike? Take one of ours.",
             ],
             index: 0,
           });
@@ -396,8 +461,9 @@ export default function MissionPanel() {
           choices: [
             {
               id: "take-run",
-              label: `Take delivery to ${nextStop.label}`,
+              label: `${lacks ? "Borrow the Express bike, delivery" : "Take delivery"} to ${nextStop.label}`,
               onPick: () => {
+                if (lacks) borrow("bebek", "Mas Bagus", DELIVERY_ORIGIN);
                 store.triggerHandover(DELIVERY_ORIGIN.x, DELIVERY_ORIGIN.z);
                 store.beginDelivery(performance.now() / 1000);
                 beginExpress(DELIVERY_ORIGIN, nextStop);
@@ -573,7 +639,8 @@ export default function MissionPanel() {
       }
       if (event.code === "KeyG") {
         const ms = useMissions.getState();
-        if (pulls() || ms.dialog || ms.prompt) {
+        const { offer, asks, act } = useOjek.getState();
+        if (pulls() || ms.dialog || (ms.prompt && !offer && !asks && !act)) {
           // On wheels G also leads to a filling station: not while somebody wants to talk.
           event.stopImmediatePropagation();
           event.preventDefault();
@@ -613,7 +680,7 @@ export default function MissionPanel() {
     <div className="ms-root">
       {/* Compact Mission Tracker (bottom-left desktop / top-left beside map on landscape phone) */}
       {/* While a mission is played its own signs are enough */}
-      {!(playing || carded) && !journalOpen && (
+      {!(playing || carded || taxi) && !journalOpen && (
         <section className="ms-tracker" aria-label="Active mission">
           <div className="ms-tracker-head">
             <h2 className="ms-tracker-title">{objective.title}</h2>
@@ -664,7 +731,7 @@ export default function MissionPanel() {
       {!journalOpen && <RunHud />}
 
       {/* M6: Subtle Camera Viewfinder brackets when framing a Malang landmark */}
-      {photoFrame && !dialog && !journalOpen && (
+      {photoFrame && !asked && !taxi && !dialog && !journalOpen && (
         <div
           className={`ms-viewfinder ${photoFrame.quality === "ready" ? "ms-viewfinder-ready" : ""}`}
           aria-hidden="true"

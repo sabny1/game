@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import { live, whereabouts } from "../game/world.ts";
 import { callerName, inTown, isBlocked } from "./phonebook.ts";
+import { HELPERS } from "./helpers.ts";
 import { toHex } from "./number.ts";
 import type { CallStep } from "./protocol.ts";
 import { ears, sendCall, tell, useOnline } from "./town.ts";
@@ -20,8 +21,6 @@ export const useCall = create<{ call: Call | null }>(() => ({ call: null }));
 const set = (call: Call | null) => useCall.setState({ call });
 const now = () => useCall.getState().call;
 
-/** They only tell a browser its own address on the internet. */
-const HELPERS: RTCConfiguration = { iceServers: [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }] };
 const [RINGS_FOR, JOINS_FOR, FINDS_FOR] = [30_000, 15_000, 2500];
 
 let line: RTCPeerConnection | null = null;

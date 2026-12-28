@@ -6,7 +6,10 @@
 //! sent to anybody, or one person with many wallets would be rich at once, and
 //! they cannot be changed into anything else. Real goods are paid for elsewhere.
 //!
-//! They also buy parts for the car, which stay with whoever bought them.
+//! They also buy parts for the car, motorbikes and cars, which stay with whoever bought them.
+//! Two players can put coins aside for something between them: a race that the winner takes, or
+//! the fare of a motorbike taxi. The contract holds them until the referee says how it ended,
+//! and gives them back when nobody says anything.
 //! A house has one owner at most. The office sets the prices. The deed is an NFT that
 //! the Akte contract keeps; this one has it made out in the same call that takes the coins.
 //! One percent of every price goes to the project's own account of coins, the rest is gone.
@@ -27,8 +30,19 @@ pub const RACES_A_DAY: u32 = 10;
 pub const MAX_HOMES: u32 = 3;
 pub const MAX_PRICE: i128 = 1_000_000 * COIN;
 pub const MAX_MISSIONS: u32 = 32;
-/// Parts for the car have numbers below this: one bit each.
-pub const MAX_PARTS: u32 = 32;
+/// What a passenger from the town pays, how many of them on one day (UTC), and seconds between two.
+/// The contract cannot see a ride, so it pays little, and seldom.
+pub const RIDE: i128 = 4 * COIN;
+pub const RIDES_A_DAY: u32 = 10;
+pub const RIDE_GAP: u64 = 40;
+/// The most that one player puts aside for one deal, and deals for one player on one day.
+pub const MAX_STAKE: i128 = 25 * COIN;
+pub const DEALS_A_DAY: u32 = 20;
+/// Seconds the other one has to say yes, and until everything goes back to where it came from.
+pub const ANSWER: u64 = 180;
+pub const HOLD: u64 = 1200;
+/// Parts, and vehicles, have numbers below this: one bit each. A browser counts exactly up to 53 of them.
+pub const MAX_PARTS: u32 = 52;
 
 const DAY: u64 = 86_400;
 const DAY_LEDGERS: u32 = 17_280;
@@ -56,6 +70,13 @@ pub enum Error {
     NotOpen = 514,
     AlreadyOpen = 515,
     HaveIt = 516,
+    EnoughRides = 517,
+    TooSoon = 518,
+    BadStake = 519,
+    NoSuchDeal = 520,
+    NotYours = 521,
+    EnoughDeals = 522,
+    TooLate = 523,
 }
 
 #[contracttype]
@@ -70,12 +91,46 @@ pub struct Player {
     pub races: u32,
 }
 
+/// Rides and deals of one player: the last ride, and how many of each on that day.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Work {
+    pub last: u64,
+    pub day: u64,
+    pub rides: u32,
+    pub deals: u32,
+}
+
+/// Coins that two players put aside. In a race both put in the same; a fare comes from the passenger alone.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Deal {
+    pub from: Address,
+    pub with: Address,
+    pub stake: i128,
+    pub race: bool,
+    /// The other one said yes.
+    pub on: bool,
+    pub since: u64,
+}
+
 /// The contract that keeps the deeds: contracts/akte.
 #[contractclient(name = "DeedsClient")]
 pub trait Deeds {
     fn mint(env: Env, to: Address, token_id: u32, name: u32);
     fn balance(env: Env, owner: Address) -> u32;
     fn has_deed(env: Env, token_id: u32) -> bool;
+}
+
+/// The contract that keeps the papers of vehicles: contracts/bpkb.
+#[contractclient(name = "PapersClient")]
+pub trait Papers {
+    fn mint(env: Env, to: Address, model: u32) -> u32;
+    fn models_of(env: Env, owner: Address) -> u64;
+}
+/// Numbers of motorbikes and cars. What lies between are parts, and their owner is written down here.
+const fn is_vehicle(part: u32) -> bool {
+    matches!(part, 13..=30 | 40..=51)
 }
 
 #[contracttype]
@@ -88,7 +143,10 @@ enum Key {
     Player(Address),
     Developer(Address),
     Parts,
-    Garage(Address),
+    Shed(Address),
+    Bpkb,
+    Work(Address),
+    Deal(u64),
 }
 
 #[contractevent]
@@ -125,6 +183,26 @@ pub struct Fitted {
     pub fee: i128,
 }
 
+#[contractevent]
+pub struct Held {
+    #[topic]
+    pub deal: u64,
+    pub from: Address,
+    pub with: Address,
+    pub stake: i128,
+    pub race: bool,
+}
+
+#[contractevent]
+pub struct Settled {
+    #[topic]
+    pub deal: u64,
+    /// Nobody when everything went back.
+    pub to: Option<Address>,
+    pub coins: i128,
+    pub fee: i128,
+}
+
 #[contract]
 pub struct Griya;
 
@@ -152,9 +230,43 @@ impl Griya {
         Ok(())
     }
 
+    /// Which contract makes out the papers of vehicles. Can be said once, too.
+    pub fn set_bpkb(env: Env, bpkb: Address) -> Result<(), Error> {
+        admin(&env).require_auth();
+        if env.storage().instance().has(&Key::Bpkb) {
+            return Err(Error::AlreadyOpen);
+        }
+        env.storage().instance().set(&Key::Bpkb, &bpkb);
+        Ok(())
+    }
+
+    /// The office gives a house that nobody has.
+    pub fn grant_house(env: Env, to: Address, house: u32, name: u32) -> Result<(), Error> {
+        admin(&env).require_auth();
+        DeedsClient::new(&env, &Self::akte(env.clone()).ok_or(Error::NotOpen)?).mint(&to, &house, &name);
+        Sold { house, owner: to, price: 0, fee: 0 }.publish(&env);
+        Ok(())
+    }
+    /// The office gives vehicles. Those they have already are left out.
+    pub fn grant_vehicles(env: Env, to: Address, vehicles: Vec<u32>) -> Result<(), Error> {
+        admin(&env).require_auth();
+        let has = Self::parts_of(env.clone(), to.clone());
+        for part in vehicles.iter().filter(|part| is_vehicle(*part) && has & (1u64 << part) == 0) {
+            papers(&env)?.mint(&to, &part);
+            Fitted { part, owner: to.clone(), price: 0, fee: 0 }.publish(&env);
+        }
+        Ok(())
+    }
+
     pub fn set_referee(env: Env, referee: BytesN<32>) {
         admin(&env).require_auth();
         env.storage().instance().set(&Key::Referee, &referee);
+    }
+
+    /// New code for the same contract, so that coins, vehicles and houses stay with their players.
+    pub fn upgrade(env: Env, wasm: BytesN<32>) {
+        admin(&env).require_auth();
+        env.deployer().update_current_contract(soroban_sdk::ContractExecutable::Wasm(wasm));
     }
 
     /// What each mission pays, in the order of the game's missions.
@@ -313,19 +425,156 @@ impl Griya {
             return Err(Error::PriceChanged);
         }
         let garage = Self::parts_of(env.clone(), player.clone());
-        if garage & (1 << part) != 0 {
+        if garage & (1u64 << part) != 0 {
             return Err(Error::HaveIt);
         }
         let fee = charge(&env, &player, &mut own, price)?;
-        let key = Key::Garage(player.clone());
-        env.storage().persistent().set(&key, &(garage | (1 << part)));
-        extend(&env, &key);
+        if is_vehicle(part) {
+            papers(&env)?.mint(&player, &part);
+        } else {
+            let key = Key::Shed(player.clone());
+            env.storage().persistent().set(&key, &(garage & PARTS_ONLY | (1u64 << part)));
+            extend(&env, &key);
+        }
         extend(&env, &Key::Parts);
         Fitted { part, owner: player.clone(), price, fee }.publish(&env);
         Ok(own.coins)
     }
 
+    /// Pays for bringing a passenger of the town where they wanted to go. The game says that it
+    /// happened, so it pays the same little amount each time.
+    pub fn claim_ride(env: Env, player: Address) -> Result<i128, Error> {
+        player.require_auth();
+        let mut own = joined(&env, &player)?;
+        let now = env.ledger().timestamp();
+        let mut work = Self::work(env.clone(), player.clone());
+        if now < work.last + RIDE_GAP {
+            return Err(Error::TooSoon);
+        }
+        if work.rides >= RIDES_A_DAY {
+            return Err(Error::EnoughRides);
+        }
+        work.rides += 1;
+        work.last = now;
+        write_down(&env, &player, &work);
+        own.coins += RIDE;
+        keep(&env, &player, &own);
+        Earned { player, coins: RIDE }.publish(&env);
+        Ok(own.coins)
+    }
+
+    // ---- Between two players ----
+
+    /// Puts coins aside for a race against `with`, or as the fare for a ride with them.
+    pub fn open_deal(env: Env, from: Address, with: Address, deal: u64, stake: i128, race: bool) -> Result<i128, Error> {
+        from.require_auth();
+        if !(COIN..=MAX_STAKE).contains(&stake) || from == with {
+            return Err(Error::BadStake);
+        }
+        let key = Key::Deal(deal);
+        if env.storage().persistent().has(&key) {
+            return Err(Error::AlreadyOpen);
+        }
+        joined(&env, &with)?;
+        let left = put_aside(&env, &from, stake)?;
+        let held = Deal { from: from.clone(), with: with.clone(), stake, race, on: false, since: env.ledger().timestamp() };
+        env.storage().persistent().set(&key, &held);
+        extend(&env, &key);
+        Held { deal, from, with, stake, race }.publish(&env);
+        Ok(left)
+    }
+
+    /// The other one says yes, and puts in the same for a race. `stake` is what they were told.
+    pub fn accept_deal(env: Env, player: Address, deal: u64, stake: i128) -> Result<i128, Error> {
+        player.require_auth();
+        let mut held = Self::deal(env.clone(), deal).ok_or(Error::NoSuchDeal)?;
+        if held.with != player {
+            return Err(Error::NotYours);
+        }
+        if held.on {
+            return Err(Error::AlreadyOpen);
+        }
+        if held.stake != stake {
+            return Err(Error::PriceChanged);
+        }
+        if env.ledger().timestamp() > held.since + ANSWER {
+            return Err(Error::TooLate);
+        }
+        let left = put_aside(&env, &player, if held.race { stake } else { 0 })?;
+        held.on = true;
+        let key = Key::Deal(deal);
+        env.storage().persistent().set(&key, &held);
+        extend(&env, &key);
+        Ok(left)
+    }
+
+    /// Pays out what the referee signed: to one of the two, or with nobody everything goes back.
+    /// Anybody may bring the signature, it says all there is to say.
+    pub fn settle_deal(env: Env, deal: u64, to: Option<Address>, signature: BytesN<64>) -> Result<(), Error> {
+        let held = Self::deal(env.clone(), deal).ok_or(Error::NoSuchDeal)?;
+        let referee: BytesN<32> = env.storage().instance().get(&Key::Referee).unwrap();
+        env.crypto().ed25519_verify(&referee, &Self::deal_words(env.clone(), deal, to.clone()), &signature);
+        let Some(winner) = to else {
+            give_back(&env, deal, &held);
+            return Ok(());
+        };
+        if winner != held.from && winner != held.with {
+            return Err(Error::NotYours);
+        }
+        // Without a yes there was no race and no ride.
+        if !held.on {
+            return Err(Error::NotOpen);
+        }
+        env.storage().persistent().remove(&Key::Deal(deal));
+        let pot = if held.race { held.stake * 2 } else { held.stake };
+        let fee = kas::fee_of(pot);
+        add(&env, &winner, pot - fee);
+        add(&env, &kas::address(&env), fee);
+        Settled { deal, to: Some(winner), coins: pot - fee, fee }.publish(&env);
+        Ok(())
+    }
+
+    /// Everything back to where it came from: when the other one never said yes, or when nobody
+    /// said for a long time how it ended. Whoever opened it may also change their mind before the yes.
+    pub fn cancel_deal(env: Env, player: Address, deal: u64) -> Result<(), Error> {
+        player.require_auth();
+        let held = Self::deal(env.clone(), deal).ok_or(Error::NoSuchDeal)?;
+        if player != held.from && player != held.with {
+            return Err(Error::NotYours);
+        }
+        if held.on && env.ledger().timestamp() < held.since + HOLD {
+            return Err(Error::TooSoon);
+        }
+        give_back(&env, deal, &held);
+        Ok(())
+    }
+
     // ---- Reading ----
+
+    pub fn deal(env: Env, deal: u64) -> Option<Deal> {
+        env.storage().persistent().get(&Key::Deal(deal))
+    }
+    /// Rides and deals of today.
+    pub fn work(env: Env, player: Address) -> Work {
+        let today = env.ledger().timestamp() / DAY;
+        let kept: Option<Work> = env.storage().persistent().get(&Key::Work(player));
+        match kept {
+            Some(work) if work.day == today => work,
+            Some(work) => Work { last: work.last, day: today, rides: 0, deals: 0 },
+            None => Work { last: 0, day: today, rides: 0, deals: 0 },
+        }
+    }
+    /// The bytes a referee signs when a deal is over: a greeting, this contract, its number, and who gets it.
+    pub fn deal_words(env: Env, deal: u64, to: Option<Address>) -> Bytes {
+        let mut words = Bytes::from_slice(&env, b"ngalamverse deal");
+        words.append(&Bytes::from(env.current_contract_address().to_string()));
+        words.extend_from_array(&deal.to_be_bytes());
+        match to {
+            Some(winner) => words.append(&Bytes::from(winner.to_string())),
+            None => words.append(&Bytes::from_slice(&env, b"nobody")),
+        }
+        words
+    }
 
     pub fn player(env: Env, player: Address) -> Option<Player> {
         env.storage().persistent().get(&Key::Player(player))
@@ -341,9 +590,14 @@ impl Griya {
     pub fn parts(env: Env) -> Map<u32, i128> {
         env.storage().persistent().get(&Key::Parts).unwrap_or(Map::new(&env))
     }
-    /// One bit for each part this player bought.
-    pub fn parts_of(env: Env, player: Address) -> u32 {
-        env.storage().persistent().get(&Key::Garage(player)).unwrap_or(0)
+    /// One bit for each part this player bought, and for each model of vehicle they have a paper of.
+    pub fn parts_of(env: Env, player: Address) -> u64 {
+        let parts: u64 = env.storage().persistent().get(&Key::Shed(player.clone())).unwrap_or(0);
+        let vehicles = papers(&env).map_or(0, |papers| papers.models_of(&player));
+        parts & PARTS_ONLY | vehicles & !PARTS_ONLY
+    }
+    pub fn bpkb(env: Env) -> Option<Address> {
+        env.storage().instance().get(&Key::Bpkb)
     }
     pub fn is_developer(env: Env, player: Address) -> bool {
         env.storage().persistent().has(&Key::Developer(player))
@@ -398,6 +652,21 @@ fn joined(env: &Env, player: &Address) -> Result<Player, Error> {
     Griya::player(env.clone(), player.clone()).ok_or(Error::NotJoined)
 }
 /// Takes the coins, and gives the project its share of them. Returns that share.
+/// The bits of whatever is not a vehicle.
+const PARTS_ONLY: u64 = {
+    let (mut bits, mut part) = (0, 0);
+    while part < MAX_PARTS {
+        if !is_vehicle(part) {
+            bits |= 1 << part;
+        }
+        part += 1;
+    }
+    bits
+};
+fn papers(env: &Env) -> Result<PapersClient<'_>, Error> {
+    let at: Address = env.storage().instance().get(&Key::Bpkb).ok_or(Error::NotOpen)?;
+    Ok(PapersClient::new(env, &at))
+}
 fn charge(env: &Env, player: &Address, own: &mut Player, price: i128) -> Result<i128, Error> {
     if own.coins < price {
         return Err(Error::TooPoor);
@@ -406,10 +675,42 @@ fn charge(env: &Env, player: &Address, own: &mut Player, price: i128) -> Result<
     keep(env, player, own);
     let kas = kas::address(env);
     let fee = kas::fee_of(price);
-    let mut till = Griya::player(env.clone(), kas.clone()).unwrap_or(FRESH);
-    till.coins += fee;
-    keep(env, &kas, &till);
+    add(env, &kas, fee);
     Ok(fee)
+}
+/// Takes coins out of a purse for a deal, and counts the deal.
+fn put_aside(env: &Env, player: &Address, stake: i128) -> Result<i128, Error> {
+    let mut own = joined(env, player)?;
+    if own.coins < stake {
+        return Err(Error::TooPoor);
+    }
+    let mut work = Griya::work(env.clone(), player.clone());
+    if work.deals >= DEALS_A_DAY {
+        return Err(Error::EnoughDeals);
+    }
+    work.deals += 1;
+    write_down(env, player, &work);
+    own.coins -= stake;
+    keep(env, player, &own);
+    Ok(own.coins)
+}
+fn give_back(env: &Env, deal: u64, held: &Deal) {
+    env.storage().persistent().remove(&Key::Deal(deal));
+    add(env, &held.from, held.stake);
+    if held.race && held.on {
+        add(env, &held.with, held.stake);
+    }
+    Settled { deal, to: None, coins: held.stake, fee: 0 }.publish(env);
+}
+fn add(env: &Env, player: &Address, coins: i128) {
+    let mut own = Griya::player(env.clone(), player.clone()).unwrap_or(FRESH);
+    own.coins += coins;
+    keep(env, player, &own);
+}
+fn write_down(env: &Env, player: &Address, work: &Work) {
+    let key = Key::Work(player.clone());
+    env.storage().persistent().set(&key, work);
+    extend(env, &key);
 }
 fn keep(env: &Env, player: &Address, own: &Player) {
     let key = Key::Player(player.clone());

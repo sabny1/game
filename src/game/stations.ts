@@ -79,7 +79,7 @@ export const stationWalls = () =>
     return ends.map((a, i) => ({ ax: a.x, az: a.z, bx: ends[(i + 1) % 4]!.x, bz: ends[(i + 1) % 4]!.z }));
   });
 
-/** How far a circle at `p` sticks out of the nearest station's yard, and the nearest place inside it. Wheels may cross the pavement anywhere in front. */
+/** How far a circle at `p` sticks out of the nearest station's yard, and the nearest place inside it. Wheels may cross the pavement anywhere in front, far enough for a whole car to be on the road. */
 export function keepOnStation(p: Point, radius: number) {
   let best = { over: Infinity, spot: p };
   for (const s of STATIONS) {
@@ -87,7 +87,7 @@ export function keepOnStation(p: Point, radius: number) {
     const { w, d, back } = LOT[s.kind];
     const at = toStation(s, p);
     const x = Math.max(-w + radius, Math.min(w - radius, at.x));
-    const z = Math.max(-back + radius, Math.min(d + 1.6 - radius, at.z));
+    const z = Math.max(-back + radius, Math.min(d + 1.6 + radius, at.z));
     const over = Math.hypot(x - at.x, z - at.z);
     if (over < best.over) best = { over, spot: fromStation(s, x, z) };
   }

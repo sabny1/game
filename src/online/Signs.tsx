@@ -3,17 +3,19 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import type { Path } from "../game/layout.ts";
 import { onLight } from "../game/light.ts";
 import { SIGN_FONT } from "../game/textures.ts";
 import { groundAt } from "../game/walk.ts";
 import { live, whereabouts } from "../game/world.ts";
-import { raceTrack } from "../missions/run.ts";
 import { limitAt } from "../missions/track.ts";
 import { CHEAPEST, type Home, HOMES } from "./homes.ts";
 import { nameOf } from "./names.ts";
+import { type Base, BASES } from "../game/bases.ts";
+import { usePerks } from "../game/perks.ts";
 import { OFFICE } from "./open.ts";
 import { usePurse } from "./purse.ts";
-import { race, useRace } from "./race.ts";
+import { race, trackNow, useRace } from "./race.ts";
 import { coins, coinText } from "./rewards.ts";
 
 /** Painted by hand once; a little light of its own at night, so that it can still be read. */
@@ -50,9 +52,9 @@ function Board() {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = `800 82px ${SIGN_FONT}`;
-    ctx.fillText("KANTOR PROPERTI", 512, 74);
+    ctx.fillText("PROPERTY OFFICE", 512, 74);
     ctx.font = `600 36px ${SIGN_FONT}`;
-    ctx.fillText(`Rumah dijual, dari ${CHEAPEST} OJIR`, 512, 136);
+    ctx.fillText(`Houses for sale, from ${CHEAPEST} OJIR`, 512, 136);
   }, "");
   const { x, y, z, heading } = OFFICE.board;
   return (
@@ -63,6 +65,48 @@ function Board() {
       </mesh>
       <mesh position-z={0.037} material={paint}>
         <planeGeometry args={[4.44, 0.76]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Where a motorbike can be borrowed. */
+function BaseSign({ base }: { base: Base }) {
+  const paint = useBoard(512, 384, (ctx) => {
+    ctx.fillStyle = "#14693f";
+    ctx.fillRect(0, 0, 512, 384);
+    ctx.strokeStyle = "#f6eed6";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(14, 14, 484, 356);
+    ctx.fillStyle = "#f6eed6";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `800 74px ${SIGN_FONT}`;
+    ctx.fillText("PANGKALAN", 256, 92, 460);
+    ctx.font = `700 46px ${SIGN_FONT}`;
+    ctx.fillText("Motorbike to borrow", 256, 196, 450);
+    ctx.fillText("Free, bring it back", 256, 254, 450);
+    ctx.font = `600 36px ${SIGN_FONT}`;
+    ctx.fillStyle = "#cfe3cf";
+    ctx.fillText(base.name, 256, 326, 450);
+  }, base.name);
+  const { x, z, heading } = base.sign;
+  const floor = useMemo(() => groundAt({ x, z, storey: 0 }), [x, z]);
+  return (
+    <group position={[x, floor, z]} rotation-y={heading}>
+      <mesh position-y={1.1} castShadow>
+        <cylinderGeometry args={[0.03, 0.03, 2.2, 10]} />
+        <meshStandardMaterial color="#2c3331" roughness={0.5} metalness={0.6} />
+      </mesh>
+      <mesh position={[0, 1.86, 0.035]} castShadow>
+        <boxGeometry args={[0.92, 0.7, 0.03]} />
+        <meshStandardMaterial color="#1b2a22" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 1.86, 0.052]} material={paint}>
+        <planeGeometry args={[0.9, 0.675]} />
+      </mesh>
+      <mesh position={[0, 1.86, 0.018]} rotation-y={Math.PI} material={paint}>
+        <planeGeometry args={[0.9, 0.675]} />
       </mesh>
     </group>
   );
@@ -79,7 +123,7 @@ function Plate({ home, owner, price }: { home: Home; owner: string | null; price
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = `800 ${owner ? 46 : 62}px ${SIGN_FONT}`;
-    ctx.fillText(owner ?? "DIJUAL", 192, 74, 340);
+    ctx.fillText(owner ?? "FOR SALE", 192, 74, 340);
     ctx.fillStyle = owner ? "#d9c79b" : "#3a2c22";
     ctx.font = `650 34px ${SIGN_FONT}`;
     ctx.fillText(owner ? home.title : `${price} OJIR`, 192, 138, 340);
@@ -128,7 +172,7 @@ function RaceLine() {
   useFrame(() => {
     const [own, now] = [mesh.current, race.now];
     if (!own || !now) return;
-    const track = raceTrack();
+    const track = trackNow();
     const first = Math.ceil((now.me + 9) / 16);
     for (let i = 0; i < ARROWS; i++) {
       const d = (first + i) * 16;
@@ -151,8 +195,8 @@ function RaceLine() {
   );
 }
 /** Two rows of chequers across the street. */
-function Chequers({ d }: { d: number }) {
-  const at = useMemo(() => raceTrack().path.at(d), [d]);
+export function Chequers({ path, d }: { path: Path; d: number }) {
+  const at = useMemo(() => path.at(d), [path, d]);
   return (
     <group position={[at.x, 0.09, at.z]} rotation-y={at.heading}>
       {Array.from({ length: 24 }, (_, i) => (
@@ -167,15 +211,16 @@ function Chequers({ d }: { d: number }) {
 
 export function Signs() {
   const racing = useRace((s) => s.sign !== null);
+  const driver = usePerks((s) => s.driver);
   return (
     <>
       <Board />
       <Plates />
+      {driver && BASES.map((base) => <BaseSign key={base.name} base={base} />)}
       {racing && (
         <>
           <RaceLine />
-          <Chequers d={0} />
-          <Chequers d={raceTrack().length - 1} />
+          {race.now?.course === "day" && [0, trackNow().length - 1].map((d) => <Chequers key={d} path={trackNow().path} d={d} />)}
         </>
       )}
     </>

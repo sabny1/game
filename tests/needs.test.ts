@@ -41,7 +41,7 @@ describe("fuel", () => {
   });
   it("ignores a damaged memory", () => {
     for (const text of [null, "", "{", "[]", '{"left":{"coupe":7,"twin":"x"},"cash":-4,"car":"tank"}']) expect(readStock(text)).toEqual(createStock());
-    expect(readStock('{"left":{"coupe":0.25},"cash":1000,"car":"volt"}')).toMatchObject({ left: { coupe: 0.25, volt: 0.8 }, cash: 1000, car: "volt" });
+    expect(readStock('{"left":{"coupe":0.25},"cash":1000}')).toMatchObject({ left: { coupe: 0.25, volt: 0.8, bebek: 0.8 }, cash: 1000 });
     expect(rupiah(1234567)).toBe("Rp 1.234.600");
   });
 });

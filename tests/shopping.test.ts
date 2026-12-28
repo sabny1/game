@@ -42,7 +42,7 @@ test("every print has its own colours, and only the prints have one", () => {
 test("other players see the print as well: kind and colour are all that is sent", () => {
   for (const { kind, colours } of SHOP_RACKS.slice(SAMPLE_RACKS.length))
     for (const { rgb } of colours) {
-      const look = parseLook(JSON.parse(JSON.stringify({ woman: true, volt: false, paint: null, top: [kind, rgb], bottom: null })));
+      const look = parseLook(JSON.parse(JSON.stringify({ woman: true, bike: 23, car: 29, paint: null, top: [kind, rgb], bottom: null })));
       expect(look?.top).toEqual([kind, rgb]);
       expect(printOf(look!.top![0] as typeof kind, look!.top![1])).not.toBeNull();
     }

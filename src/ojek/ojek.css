@@ -1,0 +1,48 @@
+/* The motorbike taxi: its signs in town, and its app in the phone. Shares .ms-run and .ms-btn with the missions. */
+.ojek .ojek-offer { width: min(330px, calc(100vw - 32px)); padding: 9px 16px 12px; }
+.ojek .ojek-offer b, .ojek .ojek-receipt b { font-size: 27px; line-height: 1.15; }
+.ojek .ojek-fare { color: var(--amber); font-size: 17px; font-weight: 750; }
+.ojek .ojek-offer div { display: flex; gap: 8px; margin-top: 9px; }
+.ojek .ojek-offer .ojek-bad { color: #ffb4a4; }
+.ojek .ojek-receipt { max-width: min(360px, calc(100vw - 32px)); padding: 9px 18px 11px; pointer-events: none; }
+.ojek .ojek-receipt span { font-weight: 550; line-height: 1.35; }
+.ojek .ojek-receipt small { margin-top: 3px; font-size: 13px; color: #c0c8ca; }
+.ojek-stars { display: inline-flex; gap: 2px; }
+.ojek-stars svg { fill: rgb(255 255 255 / 0.25); }
+.ojek-stars svg[data-on] { fill: var(--amber); }
+.ojek-line {
+  position: absolute; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); translate: -50% 0;
+  max-width: min(480px, calc(100vw - 32px)); margin: 0; padding: 8px 15px;
+  font-size: 17px; line-height: 1.35; color: #fff; background: rgb(23 26 28 / 0.82); border-radius: 10px;
+}
+.ojek-line b { margin-right: 5px; color: var(--amber); }
+.ojek .ojek-skip { position: absolute; right: calc(16px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); background: rgb(23 26 28 / 0.72); }
+
+.ojek-app .ojek-top { display: flex; align-items: center; gap: 10px; }
+.ojek-app .ojek-top b { font-size: 23px; font-weight: 800; }
+.ojek-app .ojek-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 10px 0 12px; padding: 3px; background: #10161a; border-radius: 11px; }
+.ojek-app .ojek-tabs button { min-height: 44px; padding: 0; font-size: 16px; font-weight: 700; border: 0; border-radius: 9px; background: none; }
+.ojek-app .ojek-tabs [aria-selected="true"] { background: #2f3b41; }
+.ojek-app .ojek-error { margin: 6px 0; padding: 9px 12px; font-size: 15px; line-height: 1.4; background: #4a2a1c; border-radius: 9px; }
+.ojek-app .ojek-state { display: grid; gap: 4px; margin: 16px 0; font-size: 16px; }
+.ojek-app .ojek-state b { font-size: 19px; }
+.phone .ojek-rules { padding-left: 18px; list-style: disc; }
+.phone .ojek-rules li { display: list-item; padding: 5px 0; font-size: 15px; line-height: 1.4; border: 0; }
+.ojek-app .ojek-card { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 4px 11px; padding: 13px; color: #fff; background: #0f5a4a; border-radius: 13px; }
+.ojek-app .ojek-card > div { display: grid; line-height: 1.25; }
+.ojek-app .ojek-card > div b { font-size: 18px; }
+.ojek-app .ojek-card > div span { font-size: 15px; font-variant-numeric: tabular-nums; }
+.ojek-app .ojek-card em { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; font-style: normal; font-size: 15px; font-weight: 650; }
+.ojek-app .ojek-card dl { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; margin: 5px 0 0; }
+.ojek-app .ojek-card dt { font-size: 14px; }
+.ojek-app .ojek-card dd { margin: 0; font-size: 19px; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+/* The phone lies on its side. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .ojek .ojek-offer { width: 300px; padding: 5px 14px 9px; }
+  .ojek .ojek-offer b, .ojek .ojek-receipt b { font-size: 21px; }
+  .ojek .ojek-fare { font-size: 15px; }
+  /* Beside petrol and health, and above both sticks. */
+  .ojek .ms-run-ways { top: calc(156px + env(safe-area-inset-top)); bottom: auto; left: calc(150px + env(safe-area-inset-left)); }
+  .ojek-line { bottom: calc(70px + env(safe-area-inset-bottom)); max-width: 380px; font-size: 15px; }
+}

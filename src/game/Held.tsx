@@ -12,6 +12,7 @@ import { sheltered, shelters, stepShelter } from "./shelter.ts";
 import { FUEL_COLOURS, rubber, STATION_MODEL } from "./Stations.tsx";
 import { fromStation, HOLDERS, STATIONS } from "./stations.ts";
 import { tankOf } from "./fuel.ts";
+import { isBike } from "./vehicles.ts";
 import { groundAt } from "./walk.ts";
 import { live } from "./world.ts";
 
@@ -168,7 +169,7 @@ function OnHose({ held }: { held: Nozzle }) {
     const { now } = parts;
     const { held: own } = hands;
     if (own?.what !== "nozzle") return;
-    const vehicle = own.vehicle === "twin" ? live.ride : live.car;
+    const vehicle = isBike(own.vehicle) ? live.ride : live.car;
     const floor = groundAt(vehicle);
     const { fist, along, spot: hole } = fillerOf(own.vehicle, vehicle, floor);
     if (own.plugged) {
@@ -190,7 +191,7 @@ function OnHose({ held }: { held: Nozzle }) {
     parts.laid = true;
     parts.rope.step(parts.from, parts.to, parts.out, HOSE[kind], 0.17, dt);
     // The opening shows once somebody comes with a nozzle.
-    parts.flap.visible = own.vehicle !== "twin";
+    parts.flap.visible = !isBike(own.vehicle);
     parts.flap.position.set(...hole);
     parts.flap.rotation.y = vehicle.heading + Math.PI / 2 - 0.1;
   });

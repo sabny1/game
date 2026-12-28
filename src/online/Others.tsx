@@ -5,6 +5,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Kind } from "../chain/toko.ts";
 import { createBody, stepBody } from "../game/body.ts";
+import { byPart, saleOf } from "../game/fleet.ts";
 import { partOf } from "../game/car-parts.ts";
 import { createFeel } from "../game/feel.ts";
 import { createSkeleton } from "../game/film.ts";
@@ -19,9 +20,10 @@ import { MODEL } from "../shop/fit.ts";
 import type { Garment } from "../shop/wardrobe.ts";
 import { Vehicle, type VehicleNow } from "../missions/vehicles.tsx";
 import { nameOf } from "./names.ts";
+import { stepArena } from "./arena.ts";
 import { stepStreetRace } from "./race.ts";
 import { Signs } from "./Signs.tsx";
-import { IN_CAR, ON_BIKE, ON_FOOT, SEATED } from "./protocol.ts";
+import { IN_CAR, ON_BIKE, ON_FOOT, PILLION, SEATED } from "./protocol.ts";
 import { nearest, type Other, others, useOnline } from "./town.ts";
 
 const MOST_SHOWN = isLowPower ? 4 : 8;
@@ -83,7 +85,6 @@ function Walker({ one }: { one: Other }) {
   );
 }
 
-const PAINTS = { coupe: "#8d1016", volt: "#0d3550" };
 /** One of the two vehicles, while they are in or on it. */
 function Wheels({ one, how }: { one: Other; how: typeof ON_BIKE | typeof IN_CAR }) {
   const spot = useRef<VehicleNow>({ x: 0, y: 0, z: 0, heading: 0, rolled: 0, steer: 0, pitch: 0, roll: 0, show: false });
@@ -101,7 +102,9 @@ function Wheels({ one, how }: { one: Other; how: typeof ON_BIKE | typeof IN_CAR 
     const lean = how === ON_BIKE ? Math.max(-0.55, Math.min(0.55, (turned * now.speed) / 11)) : Math.max(-0.05, Math.min(0.05, (-turned * now.speed) / 260));
     return Object.assign(own, { x: now.x, y: before.current.floor, z: now.z, heading: now.heading, rolled: own.rolled + now.speed * dt, steer: now.steer, roll: own.show ? own.roll + (lean - own.roll) * ease : 0, show: true });
   };
-  return how === ON_BIKE ? <Vehicle shape="roadster" rider="roadster" colour="#050506" where={where} /> : <Vehicle shape="coupe" colour={partOf(one.look.paint)?.colour?.[1] ?? (one.look.volt ? PAINTS.volt : PAINTS.coupe)} where={where} />;
+  const known = byPart(how === ON_BIKE ? one.look.bike : one.look.car);
+  const { model, coat, kind } = known ?? saleOf(how === ON_BIKE ? "bebek" : "coupe");
+  return kind === "bike" ? <Vehicle key={model} shape={model} rider={model} colour={coat} where={where} /> : <Vehicle key={model} shape={model} colour={partOf(one.look.paint)?.colour?.[1] ?? coat} where={where} />;
 }
 
 /** The name overhead, and for a moment what they said. */
@@ -123,14 +126,16 @@ function Tag({ one }: { one: Other }) {
     const now = others.tracks.get(one.id)?.now;
     if (!mesh) return;
     const far = now ? Math.hypot(now.x - camera.position.x, now.z - camera.position.z) : Infinity;
-    mesh.visible = far < NAMES_TO && !live.film;
+    // Whoever sits behind somebody has their name left out: it would hang in the driver's face.
+    mesh.visible = far < NAMES_TO && !live.film && now?.how !== PILLION;
     if (!now || !mesh.visible) return;
     const line = others.lines.get(one.id);
     const said = line && line.until > performance.now() ? line.text : "";
-    const words = `${nameOf(one.name)}|${said}`;
+    const mic = useOnline.getState().people[one.id]?.mic ?? false;
+    const words = `${nameOf(one.name)}|${said}|${mic}`;
     if (words !== parts.shown) {
       parts.shown = words;
-      paint(parts.canvas, nameOf(one.name), said);
+      paint(parts.canvas, nameOf(one.name), said, mic);
       parts.texture.needsUpdate = true;
     }
     const high = now.how === IN_CAR ? 1.75 : now.how === ON_BIKE ? 2.0 : 2.02;
@@ -142,7 +147,7 @@ function Tag({ one }: { one: Other }) {
   });
   return <sprite ref={sprite} material={parts.material} visible={false} renderOrder={5} />;
 }
-function paint(canvas: HTMLCanvasElement, name: string, said: string) {
+function paint(canvas: HTMLCanvasElement, name: string, said: string, mic: boolean) {
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, 640, 224);
   ctx.textAlign = "center";
@@ -158,7 +163,20 @@ function paint(canvas: HTMLCanvasElement, name: string, said: string) {
     ctx.fillText(text, 320, y + 3, 590);
   };
   if (said) plate(said, 58, 62, "#fbfaf6", "#17191b");
-  plate(name, 166, 58, "rgb(16 18 20 / 0.86)", "#ffffff");
+  // An open microphone, drawn: not every font has a sign for it.
+  plate(mic ? `\u2003${name}` : name, 166, 58, "rgb(16 18 20 / 0.86)", "#ffffff");
+  if (!mic) return;
+  const x = 320 - Math.min(590, ctx.measureText(`\u2003${name}`).width) / 2 + 20;
+  ctx.fillStyle = ctx.strokeStyle = "#7fdc9f";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.roundRect(x - 9, 136, 18, 36, 9);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, 160, 18, 0, Math.PI);
+  ctx.moveTo(x, 178);
+  ctx.lineTo(x, 192);
+  ctx.stroke();
 }
 
 export function Others() {
@@ -169,6 +187,7 @@ export function Others() {
     const now = performance.now();
     for (const track of others.tracks.values()) track.step(now);
     stepStreetRace(Math.min(delta, 0.1));
+    stepArena(Math.min(delta, 0.1));
     since.current += delta;
     if (since.current < 0.4) return;
     since.current = 0;

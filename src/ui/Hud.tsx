@@ -1,3 +1,4 @@
+import { useOjek } from "../ojek/play.ts";
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from "react";
 import { isFinal, STATUS } from "../chain/kedai.ts";
 import { formatUsdc } from "../chain/money.ts";
@@ -13,6 +14,8 @@ import { orderName, STEP_NAMES } from "./Ticket.tsx";
 import { MuteKey, Settings } from "./Settings.tsx";
 import { MuseumPanel } from "./MuseumPanel.tsx";
 import { Meters } from "./Meters.tsx";
+import { openBases } from "../game/bases.ts";
+import { bikeOut, isHere } from "../game/fleet.ts";
 import { runErrand } from "../game/errands.ts";
 import { SignInFirst } from "./SignInFirst.tsx";
 import { PhoneButton } from "./Online.tsx";
@@ -133,8 +136,12 @@ function drawMap(canvas: HTMLCanvasElement, way: readonly Point[]) {
     ctx.strokeStyle = "#ffffff";
     ctx.stroke();
   }
+  if (!bikeOut()) for (const { bike } of openBases()) {
+    ctx.fillStyle = "#19a08c";
+    ctx.fillRect(bike.x - 3.4, bike.z - 3.4, 6.8, 6.8);
+  }
   for (const [own, colour] of [[live.ride, "#19a08c"], [live.car, "#d0392b"]] as const) {
-    if (own === ride) continue;
+    if (own === ride || !isHere(own)) continue;
     ctx.fillStyle = colour;
     ctx.beginPath();
     ctx.arc(own.x, own.z, 4, 0, Math.PI * 2);
@@ -332,6 +339,8 @@ export function Hud({ mode }: { mode: Moving }) {
   const errand = useWorld((s) => s.errand);
   const tip = useWorld((s) => s.tip);
   const sleeping = useWorld((s) => s.sleeping);
+  // The card of the taxi takes the same place.
+  const fares = useOjek((s) => s.sign !== null || s.offer !== null || s.asks || s.bill !== null || s.receipt !== null);
   const canMount = useWorld((s) => s.canMount);
   const canDrive = useWorld((s) => s.canDrive);
   const canSit = useWorld((s) => s.canSit);
@@ -364,7 +373,7 @@ export function Hud({ mode }: { mode: Moving }) {
           {offer.at === "rack" ? `Take ${rack ?? "one"} off the rail` : offer.at === "mirror" ? "Look in the mirror" : packed ? "Pay here" : "Till and parcels"}
           {!isLowPower && <kbd>E</kbd>}
         </button>
-      ) : canPark ? (
+      ) : canPark && (onFoot || !fares) ? (
         <button type="button" className="park" onClick={goToCounter}>
           {onFoot ? (order ? "See your order" : "Order here") : order ? "Go to the counter" : "Park and order"}
           {!isLowPower && <kbd>E</kbd>}
@@ -391,11 +400,11 @@ export function Hud({ mode }: { mode: Moving }) {
         !helped && (
           <p className="note">
             {isLowPower ? (
-              onFoot ? "Push the ring to walk, all the way to run, further to sprint. Drag the picture to look. Your motorbike and your car are the dots on the round map." : driving ? "Hold Go, slide to steer. Hold Drift in a corner to slide." : "Hold Go, slide to steer. Follow the green sign."
+              onFoot ? "Push the ring to walk, all the way to run, further to sprint. Drag the picture to look. No vehicle yet? Order a ride on your phone." : driving ? "Hold Go, slide to steer. Hold Drift in a corner to slide." : "Hold Go, slide to steer. Follow the green sign."
             ) : onFoot ? (
               <>
                 {mouseHeld ? "Mouse to look" : "Click the picture to look with the mouse"}. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk{" "}
-                <kbd>Space</kbd> once to jump, again and again to run. <kbd>F</kbd> gets you on your motorbike, in your car, or onto any free seat. <kbd>Esc</kbd> frees the mouse.
+                <kbd>Space</kbd> once to jump, again and again to run. No vehicle yet? Order a ride on your phone, <kbd>P</kbd>. <kbd>Esc</kbd> frees the mouse.
               </>
             ) : driving ? (
               <>
@@ -431,7 +440,7 @@ export function Hud({ mode }: { mode: Moving }) {
       {tuning && <Suspense fallback={null}><Tuning /></Suspense>}
       {isLowPower && <TouchControls mode={mode} />}
       <div className="curtain" data-closed={sleeping || undefined}>
-        <p>Sleeping until morning</p>
+        <p>Sleeping</p>
       </div>
     </div>
   );

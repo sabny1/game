@@ -35,11 +35,22 @@ import { arrival, atCounter, cafeWalls, carBay, freeBay, fromCafe, inHall, inYar
 import { clockText, hourNow, setClock, startClock, sunAt } from "../src/game/clock.ts";
 import { fromHome, garageSpot, homeWalls, indoors, onDrive } from "../src/game/home.ts";
 import { reachable, wayToGoal } from "../src/ui/way.ts";
+import { atBase, BASES } from "../src/game/bases.ts";
+import { giveBack, isHere, useFleet } from "../src/game/fleet.ts";
+import { usePerks } from "../src/game/perks.ts";
 import { canEnter, closeMap, getOff, goToCounter, leaveCounter, live, openMap, setPin, startOut, useWorld } from "../src/game/world.ts";
 
 import { TUNE } from "../src/game/tuning.ts";
 
 const DT = 1 / 60;
+/** As the owner of the villa, with a motorbike and a car of their own in the garage. */
+function startAtVilla() {
+  usePerks.setState({ developer: true });
+  useFleet.setState({ bike: "twin", car: "coupe" });
+  startOut("villa");
+  // The streets around it are there at once here.
+  useWorld.setState({ travelling: false });
+}
 const idle = { steer: 0, side: 0, gas: false, brake: false, run: false, jump: false };
 const onRoad = (p: { x: number; z: number }) => roadDistance(p.x, p.z) <= 0.01;
 /** A point every few metres along every street. */
@@ -223,13 +234,28 @@ describe("getting off", () => {
       // Straight to the motorbike and to the door of the car.
       for (const goal of [freeBay(), { x: carBay().x + 0.4, z: carBay().z + 1.6 }]) expect(clearWay(at, goal, walls, 0.3)).toBe(1);
     }
+    usePerks.setState({ developer: false });
     startOut();
-    expect(inYard(live.ride) && inYard(live.car) && inYard(live.walker)).toBe(true);
-    expect(Math.hypot(live.ride.x - live.walker.x, live.ride.z - live.walker.z)).toBeLessThan(12);
+    // Nobody is given a vehicle.
+    expect(inYard(live.walker) && !isHere(live.ride) && !isHere(live.car)).toBe(true);
+    expect(canEnter(live.walker) || canReach(live.walker, live.ride)).toBe(false);
+    // Those who drive for Kera Ride may borrow a motorbike, somewhere else in town.
+    const { bike } = BASES[0]!;
+    expect(Math.hypot(bike.x - live.walker.x, bike.z - live.walker.z)).toBeGreaterThan(50);
+    Object.assign(live.walker, { x: bike.x, z: bike.z + 1 });
+    expect(atBase()).toBeNull();
+    usePerks.setState({ driver: true });
+    expect(atBase()?.id).toBe("borrow");
+    atBase()!.run();
+    expect(isHere(live.ride) && canReach(live.walker, live.ride)).toBe(true);
+    expect(live.ride.spec.id).toBe("bebek");
+    expect(giveBack("bike")).toBe(true);
+    expect(isHere(live.ride)).toBe(false);
+    usePerks.setState({ driver: false });
   });
 
   it("can start at the villa, with the scooter in the garage", () => {
-    startOut("villa");
+    startAtVilla();
     expect(indoors(live.walker)).toBe(true);
     expect(onDrive(live.ride)).toBe(true);
     expect(wallGap(live.walker)).toBeGreaterThan(0.3);
@@ -251,22 +277,22 @@ describe("getting off", () => {
     });
 
   it("lets you walk to the garage through the kitchen, out of the front door, and to the pool", () => {
-    startOut("villa");
+    startAtVilla();
     expect(follow([[-3.4, -0.4], [4.2, -2.4], [6.2, -1.2], [10.1, -0.8], [10.1, 1.9], [8, 2.2]])).toBe(true);
     expect(canReach(live.walker, live.ride)).toBe(true);
     expect(canEnter(live.walker)).toBe(true);
-    startOut("villa");
+    startAtVilla();
     expect(follow([[-3.4, 0], [1.6, 2], [1.7, 7.5], [1.8, 16], [2, 19]])).toBe(true);
-    startOut("villa");
+    startAtVilla();
     expect(follow([[-3.5, 0], [-3.5, -4.7], [-5.9, -4.9], [-5.9, -9.2]])).toBe(true);
     // Nobody walks into the water, or through the wall between hall and garage.
     expect(follow([[-5.9, -12]])).toBe(false);
-    startOut("villa");
+    startAtVilla();
     expect(follow([[-3.4, 0], [2.6, 0.2], [6.5, 3]])).toBe(false);
   });
 
   it("climbs the stairs, keeps to the upper floor, and comes down again", () => {
-    startOut("villa");
+    startAtVilla();
     const ground = groundAt(live.walker);
     expect(follow([[-3.4, 0], [3, 3], [3, 4.9], [4.3, 4.8], [4.3, -1.2]])).toBe(true);
     expect(live.walker.storey).toBe(1);
@@ -303,7 +329,7 @@ describe("getting off", () => {
   });
 
   it("rides out of the garage onto the lane, and no further than the street", () => {
-    startOut("villa");
+    startAtVilla();
     let reached = false;
     for (let i = 0; i < 1200; i++) {
       stepRide(live.ride, { steer: 0, gas: live.ride.speed < 3, brake: false }, [], DT);
@@ -314,7 +340,7 @@ describe("getting off", () => {
   });
 
   it("drives the car out of the garage as well", () => {
-    startOut("villa");
+    startAtVilla();
     let reached = false;
     for (let i = 0; i < 900; i++) {
       stepCar(live.car, { steer: 0, gas: live.car.speed < 4, brake: false }, [], DT);
@@ -547,7 +573,7 @@ describe("walking", () => {
   });
 
   it("parks in a free bay and gets off beside the scooter", () => {
-    startOut("villa");
+    startAtVilla();
     useWorld.setState({ mode: "riding" });
     goToCounter();
     expect(inYard(live.ride)).toBe(true);
@@ -573,7 +599,7 @@ describe("walking", () => {
   });
 
   it("draws the way from home to the shop's door", () => {
-    startOut("villa");
+    startAtVilla();
     const { points, distance } = wayToGoal();
     expect(points[0]).toMatchObject({ x: live.walker.x, z: live.walker.z });
     expect(points.at(-1)).toEqual(fromCafe(-4, 0.5));
@@ -584,7 +610,7 @@ describe("walking", () => {
   });
 
   it("opens the map only while moving about", () => {
-    startOut("villa");
+    startAtVilla();
     live.controls.gas = true;
     openMap();
     expect(useWorld.getState().mapOpen).toBe(true);

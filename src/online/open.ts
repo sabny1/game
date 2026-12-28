@@ -2,7 +2,7 @@
 import { create } from "zustand";
 import { live, stopKeys, useWorld } from "../game/world.ts";
 
-export type App = "home" | "people" | "coins" | "houses" | "contacts" | "messages" | "chat";
+export type App = "home" | "people" | "coins" | "houses" | "contacts" | "messages" | "chat" | "ojek" | "vehicles";
 export const useOpen = create<{ phone: App | null; office: boolean; /** At the workshop, with the car. */ garage: boolean; /** Whose messages are open. */ chat: string | null }>(() => ({ phone: null, office: false, garage: false, chat: null }));
 
 /** The old two-storey house beside the coffee shop: before its door, and the board on its porch. */

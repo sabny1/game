@@ -75,7 +75,7 @@ export default function Play() {
       )}
       {mapOpen && <CityMap />}
       <div className="curtain" data-closed={travelling || undefined} role="status">
-        {travelling && <p>Riding the angkot…</p>}
+        {travelling && <p>On the way…</p>}
       </div>
       {mode === "counter" ? <Counter /> : mode === "fitting" ? <Fitting /> : ready && <Upright />}
       <PinDialog />

@@ -1,9 +1,10 @@
 // What is left in the tanks and batteries, and the play money that pays for more. Nobody is
 // ever stranded: an empty vehicle still crawls to the next station. Kept in the browser.
-import { CARS, type CarSpec, type Tank, TWIN } from "./vehicles.ts";
+import { BIKES, CARS, type Tank, type VehicleId } from "./vehicles.ts";
 
-export type Owned = CarSpec["id"] | "twin";
-const TANKS: Record<Owned, Tank> = { coupe: CARS.coupe.tank, volt: CARS.volt.tank, twin: TWIN.tank };
+export type Owned = VehicleId;
+const ALL = { ...CARS, ...BIKES };
+const TANKS = Object.fromEntries(Object.values(ALL).map(({ id, tank }) => [id, tank])) as Record<Owned, Tank>;
 /** Metres per second with nothing left. */
 export const CRAWL = 5;
 /** Below this share the meter warns. */
@@ -12,27 +13,27 @@ export const LOW = 0.15;
 export const PRICE: Record<Tank["kind"], number> = { petrol: 10_000, battery: 2_500 };
 /** Pocket money, topped up each morning of the game. */
 export const POCKET = 500_000;
+/** Nobody carries more: what a taxi driver earns stays theirs. */
+export const PURSE = 10_000_000;
 
 export interface Stock {
   /** Share of each tank, 0 to 1. */
   left: Record<Owned, number>;
   cash: number;
-  car: CarSpec["id"];
 }
-export const createStock = (): Stock => ({ left: { coupe: 0.8, volt: 0.8, twin: 0.8 }, cash: POCKET, car: "coupe" });
+export const createStock = (): Stock => ({ left: Object.fromEntries(Object.keys(ALL).map((id) => [id, 0.8])) as Record<Owned, number>, cash: POCKET });
 
 const MEMORY = "mampir.garage";
 /** Reads what was stored, and ignores whatever makes no sense. */
 export function readStock(text: string | null): Stock {
   const stock = createStock();
   try {
-    const stored = JSON.parse(text ?? "null") as { left?: Record<string, unknown>; cash?: unknown; car?: unknown } | null;
+    const stored = JSON.parse(text ?? "null") as { left?: Record<string, unknown>; cash?: unknown } | null;
     for (const id of Object.keys(stock.left) as Owned[]) {
       const value = stored?.left?.[id];
       if (typeof value === "number" && value >= 0 && value <= 1) stock.left[id] = value;
     }
-    if (typeof stored?.cash === "number" && stored.cash >= 0 && stored.cash <= POCKET) stock.cash = stored.cash;
-    if (stored?.car === "volt") stock.car = "volt";
+    if (typeof stored?.cash === "number" && stored.cash >= 0 && stored.cash <= PURSE) stock.cash = stored.cash;
   } catch {
     // Damaged: start with a fresh tank.
   }
@@ -54,9 +55,21 @@ export function keepStock() {
   }
 }
 
-/** Uses up what these metres and seconds take. `least` is what never goes, such as during a mission. */
-export function burn(from: Stock, id: Owned, metres: number, seconds: number, least = 0) {
-  const { size, perKm, perMinute } = TANKS[id];
+export function earn(amount: number) {
+  stock.cash = Math.min(PURSE, stock.cash + amount);
+  keepStock();
+}
+/** False when there is not enough. */
+export function spend(amount: number): boolean {
+  if (stock.cash < amount) return false;
+  stock.cash -= amount;
+  keepStock();
+  return true;
+}
+
+/** Uses up what these metres and seconds take. `least` is what never goes, such as during a mission; `tank` is thirstier once the engine was bored out. */
+export function burn(from: Stock, id: Owned, metres: number, seconds: number, least = 0, tank: Tank = TANKS[id]) {
+  const { size, perKm, perMinute } = tank;
   const used = ((metres / 1000) * perKm + (seconds / 60) * perMinute) / size;
   from.left[id] = Math.max(Math.min(from.left[id], least), from.left[id] - used);
 }

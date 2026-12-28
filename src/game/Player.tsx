@@ -20,6 +20,7 @@ import { quality } from "./pace.ts";
 import { BEADS, createFigureMaterial, type Figure, useClothes, usePlayer, withHands } from "./people.ts";
 import { printed } from "./print.ts";
 import { sheltered } from "./shelter.ts";
+import { isWhole } from "./PlainCar.tsx";
 import { live, useWorld } from "./world.ts";
 
 /** Closer than this the camera would look inside the head. */
@@ -142,8 +143,10 @@ export function Player() {
     const away = Math.hypot(camera.position.x - figure.elements[12]!, camera.position.z - figure.elements[14]!);
     // Through their own eyes one sees what holds the wheel and what sits in the seat, but no head.
     const inside = throughEyes && !film && Boolean(carried);
+    // The cars without an inside hide whoever climbs in.
+    const hidden = !isWhole(live.car.spec.id) && (mode === "driving" || (live.board?.into === "car" && !live.board.path.length && live.board.along > 0.4));
     const about = mode === "walking" || mode === "riding" || mode === "driving";
-    mesh.visible = film ? film.player !== false : mode === "fitting" || (about && (inside || (!throughEyes && away > TOO_CLOSE)));
+    mesh.visible = film ? film.player !== false : mode === "fitting" || (about && (inside || (!throughEyes && !hidden && away > TOO_CLOSE)));
     if (!mesh.visible) return;
     mesh.matrix.copy(figure);
     mesh.matrixWorldNeedsUpdate = true;

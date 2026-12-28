@@ -1,5 +1,7 @@
 // This player's line to the server, and what it says about the others. Without a server, or when
 // the line drops, the game simply goes on alone.
+import { setBehind } from "../game/clock.ts";
+import { saleOf } from "../game/fleet.ts";
 import { create } from "zustand";
 import { messageOf, useAccount } from "../account/account.ts";
 import { ONLINE_URL } from "../config/online.ts";
@@ -9,7 +11,8 @@ import { paceOf } from "../game/walk.ts";
 import { useWardrobe } from "../shop/wardrobe.ts";
 import { forgetProof, prove } from "./identity.ts";
 import { myName, nameOf } from "./names.ts";
-import { type At, BEAT, type CallStep, type FromPlayer, type FromServer, IN_CAR, LINES, type Look, ON_BIKE, ON_FOOT, SEATED, VERSION, type Why } from "./protocol.ts";
+import { type Arena, type At, BEAT, CALM, type CallStep, type FromPlayer, type FromServer, IN_CAR, LINES, type Look, ON_BIKE, ON_FOOT, PILLION, SEATED, VERSION, type VoiceStep, type Why } from "./protocol.ts";
+import { isPillion } from "../ojek/behind.ts";
 import { createTrack, type Track } from "./track.ts";
 
 export interface Other {
@@ -19,21 +22,24 @@ export interface Other {
   racing: boolean;
   /** Address, while their phone is on. */
   phone: string | null;
+  mic: boolean;
 }
 type Line = "off" | "joining" | "on" | "full" | "lost";
 interface Online {
   line: Line;
   people: Record<number, Other>;
   /** Who wants to race, until when. */
-  asked: { from: number; until: number } | null;
+  asked: { from: number; until: number; stake: number } | null;
   /** Whom this player asked. */
   waiting: number | null;
+  /** Who has the closed streets, and by performance.now() when they start. */
+  arena: (Omit<Arena, "wait"> & { start: number }) | null;
   /** Something to read for a moment. */
   news: string | null;
   /** This player's own number: `off` until the wallet said yes once. */
   phone: "off" | "asking" | "on";
 }
-export const useOnline = create<Online>(() => ({ line: "off", people: {}, asked: null, waiting: null, news: null, phone: "off" }));
+export const useOnline = create<Online>(() => ({ line: "off", people: {}, asked: null, waiting: null, arena: null, news: null, phone: "off" }));
 const set = useOnline.setState;
 
 /** Read in frame loops. */
@@ -42,10 +48,12 @@ export const others = {
   /** What somebody just said, and until when it hangs over their head. */
   lines: new Map<number, { text: string; until: number }>(),
 };
-export const nameOfPlayer = (id: number) => nameOf(useOnline.getState().people[id]?.name ?? -1);
+export const nameOfPlayer = (id: number) => id === you ? "You" : nameOf(useOnline.getState().people[id]?.name ?? -1);
 
 /** What the race wants to hear about: race.ts. */
-export const ears = { race: null as ((message: Extract<FromServer, { t: "race" | "gate" | "end" }>) => void) | null, gone: null as (() => void) | null, may: null as (() => boolean) | null,
+export const ears = { race: null as ((message: Extract<FromServer, { t: "race" | "gate" | "end" | "stake" | "line" }>) => void) | null, gone: null as (() => void) | null, may: null as (() => boolean) | null,
+  /** Rides between players (hail.ts), and voices of the street (openmic.ts). */
+  ride: null as ((message: Extract<FromServer, { t: "job" | "ride" | "rode" }>) => void) | null, mic: null as ((message: Extract<FromServer, { t: "voice" }>) => void) | null,
   /** And the phone: phonebook.ts, call.ts. */
   text: null as ((from: string, name: number, text: string) => void) | null, sent: null as ((ref: number, ok: boolean) => void) | null,
   call: null as ((message: Extract<FromServer, { t: "call" }>) => void) | null };
@@ -67,6 +75,7 @@ export function whereNow(): At | null {
   const make = (x: number, z: number, heading: number, how: At[3], speed = 0, steer = 0, lift = 0): At =>
     [round(x, 100), round(z, 100), round(Math.atan2(Math.sin(heading), Math.cos(heading)), 1000), how, round(speed, 10), round(steer, 100), round(Math.max(0, Math.min(6, lift)), 100)];
   const { walker, ride, car, sat } = live;
+  if (isPillion()) return make(walker.x, walker.z, walker.facing, PILLION);
   if (mode === "riding") return make(ride.x, ride.z, ride.heading, ON_BIKE, ride.speed, ride.steer * 0.4);
   if (mode === "driving") return make(car.x, car.z, car.heading, IN_CAR, car.speed, car.wheels);
   return make(walker.x, walker.z, walker.facing, sat ? SEATED : ON_FOOT, paceOf(walker), 0, walker.lift);
@@ -75,7 +84,8 @@ function lookNow(): Look {
   const { top, bottom } = useWardrobe.getState();
   return {
     woman: useAccount.getState().character === "woman",
-    volt: live.car.spec.id === "volt",
+    bike: saleOf(live.ride.spec.id).part,
+    car: saleOf(live.car.spec.id).part,
     paint: useTuning.getState().fit.paint ?? null,
     top: top && [top.kind, top.rgb],
     bottom: bottom && [bottom.kind, bottom.rgb],
@@ -97,13 +107,26 @@ let said = { at: "", look: "" };
 const send = (message: FromPlayer) => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
 };
+/** Metres: a little more than the server's CLOSE, so that both are awake before they see each other. */
+const HEEDS = 300;
+let quiet = 0;
+/** Whether something goes on that the server has to see closely, such as a race. */
+let minds: (() => boolean) | null = null;
+export const mindMe = (when: () => boolean) => void (minds = when);
 function report() {
   const at = whereNow();
   if (!at || useOnline.getState().line !== "on") return;
   const look = lookNow();
   const words = { at: at.join(), look: JSON.stringify(look) };
-  if (words.look !== said.look) send({ t: "look", look });
-  if (words.at !== said.at) send({ t: "at", at });
+  if (words.look !== said.look) {
+    send({ t: "look", look });
+    said.look = words.look;
+  }
+  if (words.at === said.at) return;
+  // With nobody around, once in a while is enough: the server's free plan counts every word.
+  const alone = !minds?.() && !Object.values(useOnline.getState().people).some(({ id }) => { const now = others.tracks.get(id)?.now; return now && Math.hypot(now.x - at[0], now.z - at[1]) < HEEDS; });
+  if (alone && ++quiet % CALM) return;
+  send({ t: "at", at });
   said = words;
 }
 
@@ -112,6 +135,7 @@ function hear(message: FromServer) {
   const now = performance.now();
   switch (message.t) {
     case "hi":
+      setBehind(message.now - Date.now());
       others.tracks.clear();
       for (const { id, at } of message.people) others.tracks.set(id, createTrack(at, now));
       tries = 0;
@@ -149,7 +173,7 @@ function hear(message: FromServer) {
     case "ask":
       // In the middle of something: the other hears it at once.
       if (!ears.may?.()) return send({ t: "answer", to: message.from, yes: false });
-      return set({ asked: { from: message.from, until: Date.now() + 20_000 } });
+      return set({ asked: { from: message.from, until: Date.now() + 20_000, stake: message.stake } });
     case "no": {
       const { asked, waiting } = useOnline.getState();
       if (asked?.from === message.from) set({ asked: null });
@@ -157,6 +181,10 @@ function hear(message: FromServer) {
       if (message.why !== "soon") set({ waiting: null });
       return tell(WHYS[message.why].replace("%", nameOfPlayer(message.from)));
     }
+    case "arena":
+      return set({ arena: message.race && { a: message.race.a, b: message.race.b, stake: message.race.stake, start: now + message.race.wait } });
+    case "stake":
+    case "line":
     case "race":
       set({ asked: null, waiting: null });
       return ears.race?.(message);
@@ -172,6 +200,16 @@ function hear(message: FromServer) {
       if (!message.who && useOnline.getState().phone === "asking") forgetProof();
       return set({ phone: message.who ? "on" : "off" });
     }
+    case "mic": {
+      const one = people[message.id];
+      return one && set({ people: { ...people, [message.id]: { ...one, mic: message.on } } });
+    }
+    case "voice":
+      return ears.mic?.(message);
+    case "job":
+    case "ride":
+    case "rode":
+      return ears.ride?.(message);
     case "text":
       return ears.text?.(message.from, message.name, message.text);
     case "sent":
@@ -198,6 +236,9 @@ const WHYS: Record<Why, string> = {
   busy: "% is busy with somebody else",
   late: "% did not answer",
   soon: "Wait for the answer to your last invitation",
+  day: "Stakes are for race nights, from 20.00 to 03.00",
+  guest: "Both of you have to be signed in to race for OJIR",
+  line: "Too many pairs are waiting for the streets. Try again in a few minutes",
 };
 
 function connect() {
@@ -245,7 +286,7 @@ function drop() {
   others.lines.clear();
   ears.gone?.();
   nonce = "";
-  set({ people: {}, asked: null, waiting: null, phone: "off" });
+  set({ people: {}, asked: null, waiting: null, arena: null, phone: "off" });
 }
 
 /** Asks right away instead of waiting for the next KNOCKS. */
@@ -284,10 +325,10 @@ export function sendCall(to: string, call: string, step: CallStep, sdp?: string)
   send({ t: "call", to, call, step, ...(sdp !== undefined && { sdp }) });
   return true;
 }
-export function askToRace(id: number) {
+export function askToRace(id: number, stake = 0) {
   if (useOnline.getState().waiting !== null) return tell(WHYS.soon);
   set({ waiting: id });
-  send({ t: "ask", to: id });
+  send({ t: "ask", to: id, stake });
 }
 export function answer(yes: boolean) {
   const { asked } = useOnline.getState();
@@ -295,6 +336,12 @@ export function answer(yes: boolean) {
   set({ asked: null });
   send({ t: "answer", to: asked.from, yes });
 }
+/** The stake went through. */
+export const sayPaid = (deal: string) => send({ t: "paid", deal });
+/** For hail.ts and openmic.ts. */
+export const sendRide = (message: Extract<FromPlayer, { t: "duty" | "hail" | "job" | "aboard" | "drop" | "paid" }>) => send(message);
+export const sendMic = (to: number | null, step: VoiceStep | "on" | "off", sdp?: string) => (to === null ? send({ t: "mic", on: step === "on" }) : send({ t: "voice", to, step: step as VoiceStep, ...(sdp !== undefined && { sdp }) }));
+export const myId = () => you;
 export const quitRace = () => send({ t: "quit" });
 
 /** Everybody else, nearest first, with how far away they are. */

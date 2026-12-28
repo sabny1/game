@@ -1,8 +1,6 @@
 // Small things to do with E besides the two shops that sell for real: filling up, snacks from the
 // petrol station, eating at a stall, a night's
 // sleep, and picking the other car at home. Play money only; nothing here goes to Stellar.
-import { hourNow, dayNow, setClock } from "./clock.ts";
-import { createCar } from "./car.ts";
 import { eat, sleep, snack } from "./condition.ts";
 import { feel } from "./feel.ts";
 import { isDeveloper } from "./perks.ts";
@@ -12,7 +10,11 @@ import { GOODS } from "./goods.ts";
 import { consume, fillerOf, hands, hangNozzle, HOSE, HUNG, nearestHung, type Nozzle, plug, showGood, SLOTS, slotSpot, type Taken, takeGood, takeNozzle, type V3 } from "./hands.ts";
 import { indoors, onDrive } from "./home.ts";
 import { fromStation, martAt, nearestStation, STATION_NAMES, stationNear, STATIONS, toStation } from "./stations.ts";
-import { carSpec } from "./car-parts.ts";
+import { atGateOf } from "../online/gates.ts";
+import { atBase } from "./bases.ts";
+import { mine, takeOut } from "./fleet.ts";
+import { atSale } from "../showroom/sale.ts";
+import { isBike } from "./vehicles.ts";
 import { groundAt } from "./walk.ts";
 import { atOffice, OFFICE, openGaragePanel, openOffice } from "../online/open.ts";
 import { onApron, SITE } from "../workshop/place.ts";
@@ -20,8 +22,8 @@ import { canEnter, getOff, live, setPin, useWorld } from "./world.ts";
 
 const MEAL = 20_000;
 /** What the player drives or rides. */
-export const ownedNow = (): Owned => (useWorld.getState().mode === "riding" ? "twin" : live.car.spec.id);
-const vehicleOf = (id: Owned) => (id === "twin" ? live.ride : live.car);
+export const ownedNow = (): Owned => (useWorld.getState().mode === "riding" ? live.ride.spec.id : live.car.spec.id);
+const vehicleOf = (id: Owned) => (isBike(id) ? live.ride : live.car);
 
 /** What E would do here: what it is called on screen, and the deed. Without a deed it only says how things are. */
 export interface Offered { id: string; text: string; run?: () => unknown }
@@ -35,8 +37,7 @@ export function say(tip: string) {
 
 /** Which of the player's own vehicles a nozzle of this kind fits and reaches. */
 function thirsty(kind: "petrol" | "battery", from: V3): Owned | null {
-  const all: Owned[] = kind === "petrol" ? ["twin", "coupe"] : ["volt"];
-  const near = all.filter((id) => id === "twin" || id === live.car.spec.id).map((id) => {
+  const near = [live.ride.spec.id, live.car.spec.id].filter((id) => tankOf(id).kind === kind).map((id: Owned) => {
     const { spot } = fillerOf(id, vehicleOf(id), 0);
     return { id, far: Math.hypot(spot[0] - from[0], spot[2] - from[2]) };
   });
@@ -48,7 +49,7 @@ function onWheels(): Offered | null {
   const id = ownedNow();
   const at = vehicleOf(id);
   if (Math.abs(at.speed) > 0.8) return null;
-  if (id !== "twin" && onApron(at, 1) && !live.duty) return { id: "tune", text: "Work on the car", run: openGaragePanel };
+  if (!isBike(id) && onApron(at, 1) && !live.duty) return { id: "tune", text: "Work on the car", run: openGaragePanel };
   if (!stationNear(at, 14)) return null;
   const { kind } = tankOf(id);
   const near = nearestHung({ x: fillerOf(id, at, 0).spot[0], z: fillerOf(id, at, 0).spot[2] }, kind);
@@ -109,7 +110,7 @@ export function offerNow(): Offered | null {
   }
   if (sat) {
     const near = (kind: string, reach: number) => live.seats.some((s) => s.kind === kind && s.storey === walker.storey && Math.hypot(s.x - walker.x, s.z - walker.z) < reach);
-    if (indoors(walker)) return near("bed", 0.9) ? { id: "sleep", text: "Sleep until morning", run: goToBed } : null;
+    if (indoors(walker)) return near("bed", 0.9) ? { id: "sleep", text: "Sleep a while", run: goToBed } : null;
     // Only the stools at the stalls and tables in the street: at the coffee shop one orders for real.
     const hungry = feel.tired > 0.04 || feel.hurt > 0.02 || feel.stamina < 0.95;
     return hungry && Math.hypot(walker.x - SITE.x, walker.z - SITE.z) > 14 && near("stool", 0.9) ? { id: "eat", text: `Eat something, ${rupiah(MEAL)}`, run: haveMeal } : null;
@@ -127,7 +128,15 @@ export function offerNow(): Offered | null {
     const id = thirsty(here.kind, near.hung.at);
     if (id && stock.left[id] < FULL) return { id: "nozzle", text: here.kind === "petrol" ? "Take the nozzle" : "Take the plug", run: () => takeNozzle(near.hung, id) };
   }
-  return (onDrive(live.car) || isDeveloper()) && canEnter(walker) ? { id: "swap", text: `Take the ${live.car.spec.id === "coupe" ? "electric" : "petrol"} car`, run: swapCars } : null;
+  const gate = atGateOf();
+  if (gate) return gate;
+  const sale = atSale();
+  if (sale) return sale;
+  const base = atBase();
+  if (base) return base;
+  const cars = mine("car");
+  const next = cars[(cars.findIndex(({ id }) => id === live.car.spec.id) + 1) % cars.length];
+  return cars.length > 1 && !live.duty && (onDrive(live.car) || isDeveloper()) && canEnter(walker) ? { id: "swap", text: `Take the ${next!.name} instead`, run: () => takeOut(next!.id, { x: live.car.x, z: live.car.z, heading: live.car.heading }) } : null;
 }
 
 function haveMeal() {
@@ -137,17 +146,9 @@ function haveMeal() {
   eat(feel);
   keepStock();
 }
-function swapCars() {
-  const { x, z, heading } = live.car;
-  stock.car = live.car.spec.id === "coupe" ? "volt" : "coupe";
-  Object.assign(live.car, createCar({ x, z, heading, spec: carSpec(stock.car) }));
-  keepStock();
-}
 function goToBed() {
   useWorld.setState({ sleeping: true });
   setTimeout(() => {
-    const late = hourNow() > 6;
-    setClock(6.4, undefined, (dayNow() + (late ? 1 : 0)) % 7);
     sleep(feel);
     setTimeout(() => useWorld.setState({ sleeping: false }), 900);
   }, 600);

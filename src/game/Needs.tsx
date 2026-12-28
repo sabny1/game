@@ -20,6 +20,7 @@ import { martAt } from "./stations.ts";
 import { roadDistance } from "./layout.ts";
 import { inPark } from "./parks.ts";
 import { useWardrobe } from "../shop/wardrobe.ts";
+import { isBike } from "./vehicles.ts";
 import { paceOf } from "./walk.ts";
 import { live, useWorld, whereabouts } from "./world.ts";
 import { useEffect } from "react";
@@ -38,7 +39,7 @@ function mindThings() {
     return say("Not paid for, so it stayed in the shop");
   }
   const { at } = HUNG.find((h) => h.station === held.station && h.holder === held.holder)!;
-  const end = held.plugged ? fillerOf(held.vehicle, held.vehicle === "twin" ? live.ride : live.car, 0).spot : [live.walker.x, 0, live.walker.z];
+  const end = held.plugged ? fillerOf(held.vehicle, isBike(held.vehicle) ? live.ride : live.car, 0).spot : [live.walker.x, 0, live.walker.z];
   if (Math.hypot(end[0]! - at[0], end[2]! - at[2]) < HOSE[tankOf(held.vehicle).kind] && (mode === "walking" || mode === "counter")) return;
   drop();
   say("The hose went back to its place");
@@ -95,19 +96,19 @@ export function Needs() {
     const free = isDeveloper();
     if (free) {
       neverTired(feel);
-      stock.cash = POCKET;
+      stock.cash = Math.max(stock.cash, POCKET);
     }
 
     // ---- The tanks ----
     const today = dayNow();
     if (s.day !== today) {
-      if (s.day >= 0) stock.cash = POCKET;
+      if (s.day >= 0) stock.cash = Math.max(stock.cash, POCKET);
       s.day = today;
     }
     if (wheels) {
       const id = ownedNow();
       const gone = Math.hypot(at.x - s.x, at.z - s.z);
-      burn(stock, id, gone < 8 ? gone : 0, dt, live.duty ? 0.05 : 0);
+      burn(stock, id, gone < 8 ? gone : 0, dt, live.duty ? 0.05 : 0, (isBike(id) ? live.ride : live.car).spec.tank);
       (mode === "driving" ? car : ride).spent = stock.left[id] <= 0;
     }
     const { held } = hands;
@@ -117,10 +118,10 @@ export function Needs() {
         live.filling = false;
         keepStock();
         say(stock.left[held.vehicle] > 0.98 ? "Full" : "Your play money is gone");
-      } else (held.vehicle === "twin" ? ride : car).spent = false;
+      } else (isBike(held.vehicle) ? ride : car).spent = false;
     }
     // There is a socket in the garage at home, and it is slow.
-    if (stock.car === "volt" && mode !== "driving" && onDrive(car)) fill(stock, "volt", dt / 5, true);
+    if (tankOf(car.spec.id).kind === "battery" && mode !== "driving" && onDrive(car)) fill(stock, car.spec.id, dt / 5, true);
     [s.x, s.z] = [at.x, at.z];
     if ((s.since += dt) > 5) {
       s.since = 0;

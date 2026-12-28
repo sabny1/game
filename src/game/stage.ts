@@ -4,6 +4,7 @@
 import { barOf } from "./hand.ts";
 import type { Grip } from "./body.ts";
 import plan from "./own-car.json" with { type: "json" };
+import type { BikeId } from "./vehicles.ts";
 
 export type Into = "car" | "ride" | "seat";
 export type Foot = readonly [x: number, y: number, z: number, tip: number];
@@ -123,6 +124,25 @@ export const RESTING = [0, 0.895, 0.36] as const;
 const BAR_OUT = barOf(0.9).out;
 const BAR = [0.372, 1.02, -0.262] as const;
 const PEG: Foot = [0.2, 0.225, -0.235, 0.05];
+interface Saddle { z: number; hip: number; bow: number; bar: readonly [number, number, number]; peg: Foot; rest: readonly [number, number, number] }
+/** Where one sits on each of the others, taken from scripts/blender/motos.py. `lean` is how far their riders bend forward. */
+const seat = (z: number, hip: number, lean: number, bar: readonly [number, number, number], [x, y, back]: [number, number, number]): Saddle =>
+  ({ z, hip, bow: 0.1 + (lean - 0.12) * 0.85, bar, peg: [x, y, back, 0.05], rest: [0, hip + 0.015, z + 0.03] });
+const SADDLES: Record<BikeId, Saddle> = {
+  twin: { ...SADDLE, bow: 0.1, bar: BAR, peg: PEG, rest: RESTING },
+  bebek: seat(0.28, 0.893, 0.08, [0.312, 0.99, -0.282], [0.205, 0.205, 0.035]),
+  matic: seat(0.25, 0.863, 0.05, [0.297, 0.99, -0.247], [0.155, 0.255, -0.025]),
+  retro: seat(0.29, 0.885, 0.02, [0.317, 1.0, -0.252], [0.165, 0.215, -0.055]),
+  maxi: seat(0.28, 0.898, 0.02, [0.332, 1.06, -0.237], [0.19, 0.28, -0.065]),
+  trail: seat(0.25, 0.996, 0.2, [0.382, 1.19, -0.262], [0.215, 0.365, 0.255]),
+  cafe: seat(0.37, 0.893, 0.5, [0.312, 0.85, -0.307], [0.225, 0.3, 0.325]),
+  naked: seat(0.32, 0.928, 0.3, [0.362, 1.015, -0.297], [0.235, 0.345, 0.295]),
+  bobber: seat(0.43, 0.748, 0.1, [0.332, 1.02, -0.202], [0.215, 0.235, -0.225]),
+  sport: seat(0.34, 0.943, 0.62, [0.312, 0.888, -0.342], [0.225, 0.375, 0.355]),
+  chopper: seat(0.41, 0.753, 0.0, [0.352, 1.275, -0.182], [0.205, 0.22, -0.275]),
+};
+/** Where the helmet waits on this one. */
+export const restingOn = (bike: BikeId) => SADDLES[bike].rest;
 const ON_BIKE: readonly Key[] = [
   [0, -0.62, 0.36, -1.0, 0.93, 0.1, 0.05, 0.12, [-0.7, 0, 0.26, 0], [-0.55, 0, 0.47, 0]],
   [0.14, -0.6, 0.36, -1.0, 0.92, 0.2, 0.1, 0.12, [-0.7, 0, 0.26, 0], [-0.55, 0, 0.47, 0]],
@@ -135,29 +155,35 @@ const ON_BIKE: readonly Key[] = [
 ];
 
 /** `ground` is 1 with the feet down and 0 on the pegs. */
-function onBike(u: number, ground: number, lean: number): Stage {
+function onBike(u: number, ground: number, lean: number, bike: BikeId): Stage {
   const k = between(ON_BIKE, u);
+  const own = SADDLES[bike];
+  // The moves were made for one motorbike. On its way down the body goes to the seat of this one.
+  const near = ramp(0.46, 0.86, u);
+  k[1]! += (own.z - SADDLE.z) * near;
+  k[3]! += (own.hip - SADDLE.hip) * near;
+  k[4]! += (own.bow - 0.1) * near;
   const helmet = ramp(0.13, 0.31, u);
   const carry = ramp(0, 0.11, u) * (1 - ramp(0.32, 0.4, u));
   const bar = ramp(0.4, 0.52, u);
-  const hat = helmetAt(helmet, k[0]!, k[1]!, k[2]!, lean);
+  const hat = helmetAt(helmet, k[0]!, k[1]!, k[2]!, lean, own.rest);
   const hands = [1, -1].map((side): Grip => {
-    if (u > 0.4) return { x: side * BAR[0], y: BAR[1], z: BAR[2], tx: -side, ty: 0.02, tz: -0.28, hold: bar, close: 0.9 };
+    if (u > 0.4) return { x: side * own.bar[0], y: own.bar[1], z: own.bar[2], tx: -side, ty: 0.02, tz: -0.28, hold: bar, close: 0.9 };
     // Both palms on the sides of the helmet.
     const [c, s] = [cos(k[2]!), sin(k[2]!)];
     return { x: hat[0] + c * side * 0.115, y: hat[1] - 0.02, z: hat[2] - s * side * 0.115, tx: -s, ty: 0.7, tz: -c, hold: carry, close: 0.25, out: BAR_OUT };
   }) as [Grip, Grip];
-  const down = (foot: Foot, side: number): Foot => (u < 1 || ground >= 1 ? foot : (foot.map((v, i) => v * ground + (i === 0 ? side * PEG[0] : PEG[i]!) * (1 - ground)) as never));
+  const down = (foot: Foot, side: number): Foot => (u < 1 || ground >= 1 ? foot : (foot.map((v, i) => v * ground + (i === 0 ? side * own.peg[0] : own.peg[i]!) * (1 - ground)) as never));
   const [outer, inner] = [k.slice(7, 11) as never as Foot, k.slice(11, 15) as never as Foot];
   return { x: k[0]!, z: k[1]!, yaw: k[2]!, hip: k[3]!, bow: k[4]! + (u < 1 ? 0 : 0.05 * (1 - ground)), spine: k[5]!, head: k[6]!, feet: [down(inner, 1), down(outer, -1)], hands, door: 0, helmet, hat };
 }
 /** On its way from the saddle to the head of someone who stands beside it. */
-function helmetAt(t: number, x: number, z: number, yaw: number, lean: number): [number, number, number] {
+function helmetAt(t: number, x: number, z: number, yaw: number, lean: number, from: readonly [number, number, number]): [number, number, number] {
   const head = [x - sin(yaw) * 0.03, 1.62, z - cos(yaw) * 0.03];
   // Out towards the chest first, then up and over.
   const over = sin(Math.PI * t);
-  const rest = [-sin(lean) * RESTING[1], cos(lean) * RESTING[1]] as const;
-  return [rest[0] + (head[0]! - rest[0]) * t - sin(yaw) * over * 0.12, rest[1] + (head[1]! - rest[1]) * t + over * 0.13, RESTING[2] + (head[2]! - RESTING[2]) * t - cos(yaw) * over * 0.12];
+  const rest = [-sin(lean) * from[1], cos(lean) * from[1]] as const;
+  return [rest[0] + (head[0]! - rest[0]) * t - sin(yaw) * over * 0.12, rest[1] + (head[1]! - rest[1]) * t + over * 0.13, from[2] + (head[2]! - from[2]) * t - cos(yaw) * over * 0.12];
 }
 
 // ---- Anything to sit on. Its front is ahead, and its height is told. ----
@@ -212,6 +238,7 @@ export interface Settled {
   /** On the motorbike: how far it leans to its left on the stand, and the feet on the ground, 0 to 1. */
   lean?: number;
   ground?: number;
+  bike?: BikeId;
   high?: number;
   kind?: SeatKind;
   /** In from the side: 1 from the right, -1 from the left, 0 from the front. */
@@ -219,9 +246,9 @@ export interface Settled {
   time?: number;
 }
 /** Somewhere on the way, from 0 beside it to 1 sitting. */
-export function stageAt(into: Into, along: number, flip: boolean, { wheel = 0, brake = 0, shift = 0, lean = 0, ground = 1, high = 0.45, kind = "chair", side = 0, time = 0 }: Settled = {}): Stage {
+export function stageAt(into: Into, along: number, flip: boolean, { wheel = 0, brake = 0, shift = 0, lean = 0, ground = 1, bike = "twin", high = 0.45, kind = "chair", side = 0, time = 0 }: Settled = {}): Stage {
   const u = max(0, min(1, along));
-  let s = into === "car" ? inCar(u, wheel, brake, shift) : into === "ride" ? onBike(u, ground, flip ? -lean : lean) : onSeat(u, high, kind, time, side);
+  let s = into === "car" ? inCar(u, wheel, brake, shift) : into === "ride" ? onBike(u, ground, flip ? -lean : lean, bike) : onSeat(u, high, kind, time, side);
   if (into === "car" && flip) {
     // In from the left: over to the seat on the right, whichever door it was.
     const m = mirrored(s);

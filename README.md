@@ -1,6 +1,6 @@
 # Ngalamverse
 
-A 3D Malang that runs in the browser, with shops that sell for real. You arrive on the yard of Kedai Mampir in Kayutangan, where your car and motorbike wait and where you meet other players. Walk, ride or drive through the real street plan, order at the counter, race somebody round the block, or buy a house. A few doors down is a clothes shop: try things on in front of a mirror, in your size, and order them to your address. Soroban contracts on Stellar hold the payment until you have what you bought.
+A 3D Malang that runs in the browser, with shops that sell for real. You arrive on the yard of Kedai Mampir in Kayutangan, on foot and with a phone, and meet other players there. Order a motorbike taxi, or earn enough for a motorbike or a car of your own. Walk, ride or drive through the real street plan, order at the counter, race somebody round the block, talk to whoever stands near you, or buy a house. A few doors down is a clothes shop: try things on in front of a mirror, in your size, and order them to your address. Soroban contracts on Stellar hold the payment until you have what you bought.
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/). Everything runs on the **Stellar testnet**. No real money moves, nothing is shipped, and no real shop has joined yet.
 
@@ -42,7 +42,7 @@ npm install
 npm run dev
 ```
 
-and start the game with `VITE_ONLINE_URL=ws://localhost:8787`. At most 24 players are in town at once. `docs/online-plan.md` has the details.
+and start the game with `VITE_ONLINE_URL=ws://localhost:8787`. At most 100 players are in town at once. `docs/online-plan.md` has the details.
 
 Every player has a phone. Its number is worked out from the wallet's public address, and the wallet signs once so nobody can take somebody else's. With a number you can chat and call; calls go straight from browser to browser, so the two of you can see each other's network address. Messages are passed on, not stored on the server. Nobody moderates them.
 
@@ -73,7 +73,7 @@ Every piece in the clothes shop sells two ways. **Game only** costs 1 test USDC,
 
 **OJIR and houses**
 
-OJIR is the coin of the game. Every account starts with 50, and missions and street races pay more. It lives in the Griya contract, has no value outside the game and cannot be sent or swapped. It buys one of 76 houses in Malang at the property office beside the coffee shop, and engines, tyres, brakes, springs and paint for your car at the workshop. In a race against another player both cars run on the same standard parts. The deed is an NFT (SEP-50) in the Akte contract, which writes and draws it by itself, and one house has one owner. Prizes of races are signed by the town's server, and the contract checks the signature. Missions are reported by the player's own browser, so somebody could cheat there; each pays once per account. The project's developer account, set in the contract, gets houses and parts for free; it is meant for testing.
+OJIR is the coin of the game. Every account starts with 50, and missions and street races pay more. It lives in the Griya contract, has no value outside the game and cannot be sent or swapped. It buys one of 76 houses in Malang at the property office beside the coffee shop, and engines, tyres, brakes, springs and paint for your car at the workshop. By day both cars of a street race run on the same standard parts. From 20.00 to 03.00 town time it is race night: down Kayutangan, round the Tugu and back, each in their own car, one race at a time on closed streets. Both may put 5, 10 or 25 OJIR aside; the contract holds the stakes until the town's server has signed who won, or that both get theirs back ([details](docs/race-night.md)). The deed is an NFT (SEP-50) in the Akte contract, which writes and draws it by itself, and one house has one owner. Its gate opens only for the wallet that holds the deed. New players own no vehicle: cars and motorbikes come from the showroom, and their papers are NFTs too (Bpkb contract). Prizes of races are signed by the town's server, and the contract checks the signature. Missions are reported by the player's own browser, so somebody could cheat there; each pays once per account. The project's developer account, set in the contract, gets houses and parts for free; it is meant for testing.
 
 **One percent**
 
@@ -87,8 +87,9 @@ Your address never goes on the chain. The browser encrypts it for the seller, yo
 - Coffee contract: [`CBFKC3HSCJ2MQIDJYHY5ZR5GETLIJFK3IZMC2KHBKNRB4SDBRKYHUY5O`](https://stellar.expert/explorer/testnet/contract/CBFKC3HSCJ2MQIDJYHY5ZR5GETLIJFK3IZMC2KHBKNRB4SDBRKYHUY5O)
 - Saved games: [`CBA6NOWN3JP4VZRYMOD5ALOPSAZBEESX6OSNKFJP3U2SP7X5NUFPJDKL`](https://stellar.expert/explorer/testnet/contract/CBA6NOWN3JP4VZRYMOD5ALOPSAZBEESX6OSNKFJP3U2SP7X5NUFPJDKL)
 - Clothes for the game only: [`CAMXCXKOM6APY6NBOXDG22L3XLHWYVMTILWLI7OQA6AJZRKFGT5Z75DP`](https://stellar.expert/explorer/testnet/contract/CAMXCXKOM6APY6NBOXDG22L3XLHWYVMTILWLI7OQA6AJZRKFGT5Z75DP)
-- OJIR, houses and car parts: [`CBZJBPYKXHMJNLT65E2B3EABMGKJBOZFGM3WMI64SOFX7HH2PQNTAN4B`](https://stellar.expert/explorer/testnet/contract/CBZJBPYKXHMJNLT65E2B3EABMGKJBOZFGM3WMI64SOFX7HH2PQNTAN4B)
-- House deeds: [`CDBCCJIDEOA2Z5UTDFRVIZSF7ENEKNHV2XLHYZB3VTMFPDAEDJSV7NAZ`](https://stellar.expert/explorer/testnet/contract/CDBCCJIDEOA2Z5UTDFRVIZSF7ENEKNHV2XLHYZB3VTMFPDAEDJSV7NAZ)
+- OJIR, houses and car parts: [`CDEGYPR6JYBTKRRXFFMAFQXFSMBJ3LOR7S2BPYA2F6AIGNUX4XYGWBPT`](https://stellar.expert/explorer/testnet/contract/CDEGYPR6JYBTKRRXFFMAFQXFSMBJ3LOR7S2BPYA2F6AIGNUX4XYGWBPT)
+- House deeds: [`CD4BAYQIEGJCWZG7VFLCI6SFQ4P3CXLO22CCH7BFDYIBVV5V77ITE2CA`](https://stellar.expert/explorer/testnet/contract/CD4BAYQIEGJCWZG7VFLCI6SFQ4P3CXLO22CCH7BFDYIBVV5V77ITE2CA)
+- Papers of cars and motorbikes: [`CAYUR5BGK6L72XO5PBRNCMZGRJKLQMNZW7ZAVHVGPQ4WLMSH4OZV6WKG`](https://stellar.expert/explorer/testnet/contract/CAYUR5BGK6L72XO5PBRNCMZGRJKLQMNZW7ZAVHVGPQ4WLMSH4OZV6WKG)
 - Transactions for each path: [docs/testing.md](docs/testing.md)
 
 ## What is real, and what is not

@@ -18,8 +18,7 @@ import { fromHome, garageBay, garageSpot, onDrive, startSpot, toHome } from "./h
 import { forward, KEDAI } from "./layout.ts";
 import { strikeGong } from "./gamelan.ts";
 import type { Film } from "./film.ts";
-import { stock } from "./fuel.ts";
-import { carSpec } from "./car-parts.ts";
+import { isHere, nestAt, settle } from "./fleet.ts";
 import type { Moments } from "./moments.ts";
 import { createMotion } from "./motion.ts";
 import { type Exhibit, MUSEUM_OPEN, museumGate } from "./museum.ts";
@@ -175,7 +174,7 @@ const STILL = { steer: 0, side: 0, gas: false, brake: false, run: false, sprint:
 /** Per-frame values. Read these inside a frame loop, never while rendering. */
 export const live = {
   ride: createRide(),
-  car: createCar({ ...garageBay(), spec: carSpec(stock.car) }),
+  car: createCar(garageBay()),
   walker: createWalker(),
   controls: { ...STILL } as Controls & Steps,
   /** What the player's body is doing, and its skeleton. */
@@ -254,7 +253,7 @@ export const prefersStill =
   typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const stopKeys = () => void Object.assign(live.controls, STILL);
-const letGo = () => {
+export const letGo = () => {
   live.board = null;
   stopKeys();
   Object.assign(live.glance, { yaw: 0, pitch: 0, since: 9 });
@@ -323,11 +322,11 @@ globalThis.document?.addEventListener("visibilitychange", () => document.visibil
 const beforeGate = (gate: Spot, { car, ride }: Pick<Left, "car" | "ride">): Left => ({
   walker: gate,
   car,
-  ride: clearWay(gate, besideGate(gate), planWalls(), 0.4) === 1 ? besideGate(gate) : ride,
+  ride: isHere(ride) && clearWay(gate, besideGate(gate), planWalls(), 0.4) === 1 ? besideGate(gate) : ride,
 });
 const besideGate = ({ x, z, heading }: Spot): Spot => ({ x: x + Math.cos(heading) * 2.2, z: z - Math.sin(heading) * 2.2, heading: heading + Math.PI / 2 });
 
-/** The game begins in the middle of town, on the yard of the coffee shop, where everybody comes together. Both vehicles wait there. Whoever was here before starts where they left, or at the `gate` of their own house. Or it begins at the villa, with both in the garage. */
+/** The game begins in the middle of town, on the yard of the coffee shop, where everybody comes together. Whatever they own waits there. Whoever was here before starts where they left, or at the `gate` of their own house. Or it begins in the villa, for whoever has its deed, with what they own in the garage. */
 export function startOut(from: "town" | "villa" = "town", gate?: Spot) {
   // "?time=sun-07" opens the game at another moment.
   const moment = readMoment(new URLSearchParams(globalThis.location?.search ?? "").get("time"));
@@ -338,12 +337,16 @@ export function startOut(from: "town" | "villa" = "town", gate?: Spot) {
   startClock();
   const town = from === "town";
   Object.assign(live.ride, town ? freeBay() : garageSpot(), { speed: 0, steer: 0 });
-  Object.assign(live.car, createCar({ ...(town ? carBay() : garageBay()), spec: carSpec(stock.car) }));
+  Object.assign(live.car, createCar({ ...(town ? carBay() : garageBay()), spec: live.car.spec }));
   place(live.walker, town ? arrival(Math.floor(Math.random() * MOST_ARRIVALS)) : startSpot(), -0.08);
   const { address } = useAccount.getState();
   const left = town && address ? takeLeft(address) : null;
-  if (gate) comeBack(beforeGate(gate, left ?? live));
+  nestAt(town ? freeBay : garageSpot, town ? carBay : garageBay);
+  if (!town) comeBack({ walker: startSpot(), car: garageBay(), ride: garageSpot() });
+  else if (gate) comeBack(beforeGate(gate, left ?? live));
   else if (left) comeBack(left);
+  // Nobody starts with a vehicle: only what they own is there.
+  settle();
   letGo();
   standUp();
   useWorld.setState({ mode: "walking", canPark: false, canMount: false });
@@ -373,6 +376,7 @@ export const canEnter = (at: { x: number; z: number; storey?: number }) => {
 /** What the player's own scooter and car are to everybody else. */
 export const ownThings = (): Obstacle[] => {
   const { x, z, heading } = live.ride;
+  // What nobody has stands far outside the town.
   return [{ x, z, heading, halfWidth: 0.4, halfLength: 1.1 }, bodyOf(live.car)];
 };
 

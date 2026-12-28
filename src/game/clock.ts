@@ -8,19 +8,43 @@ export const START_HOUR = 16;
 export const START_DAY = 6;
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
-/** Hours since midnight of the first day. */
+/**
+ * The town has one clock for everybody: it runs from this moment, whoever comes or goes, so two
+ * players always have the same hour, sky and weather. It was midnight then, on a Saturday of the
+ * game, and eight in the evening in Malang: nights fall at 19.00, 01.00, 07.00 and 13.00 there.
+ */
+export const TOWN_BEGAN = Date.UTC(2026, 11, 26, 13);
+/** Milliseconds that this device's clock is behind the server's. */
+let behind = 0;
+export const setBehind = (ms: number) => void (behind = ms);
+/** Hours since the town began, by the real clock. */
+export const townHours = (real: number) => (real - TOWN_BEGAN) / 1000 / HOUR_SECONDS;
+
+/** Not the town's time but one's own: during a mission, for tests, and with "?time=". */
 let from = START_HOUR;
 let since: number | null = null;
+let own = false;
+let town = false;
 
-/** Time stands still on the opening screen and runs from the first step. */
-export function startClock(now = performance.now()) {
-  since ??= now;
+/** Time stands still on the opening screen. From the first step it is what it is in town. */
+export function startClock(now?: number) {
+  if (town) return;
+  if (own || now !== undefined) since ??= now ?? performance.now();
+  else town = true;
 }
-const passed = (now: number) => from + (since === null ? 0 : (now - since) / 1000 / HOUR_SECONDS);
-/** Sets the hour, and the day of the week if given. */
+const passed = (now: number) => (town ? townHours(Date.now() + behind + now - performance.now()) : from + (since === null ? 0 : (now - since) / 1000 / HOUR_SECONDS));
+/** Sets the hour, and the day of the week if given, for this player alone. */
 export function setClock(hour: number, now = performance.now(), day = dayNow(now)) {
+  if (town || since !== null) since = now;
   from = ((day - START_DAY + 7) % 7) * 24 + hour;
-  if (since !== null) since = now;
+  own = true;
+  town = false;
+}
+/** Back to the time that everybody has. */
+export function followTown() {
+  if (!own || since === null) return;
+  own = false;
+  town = true;
 }
 /** The hour of the day, from 0 up to 24. */
 export const hourNow = (now = performance.now()): number => passed(now) % 24;

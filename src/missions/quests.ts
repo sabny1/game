@@ -47,6 +47,8 @@ export interface SparePartDef {
   /** Said on arrival, and the button that begins it. */
   lines: readonly string[];
   go: string;
+  /** What they lend to whoever comes without, and how that is said. */
+  loan: { id: "matic" | "coupe"; go: string };
   /** Said once it is done, and what more there is when it was done well. */
   done: string;
   well: string;
@@ -68,6 +70,7 @@ export const SPARE_PARTS: readonly SparePartDef[] = [
       "Stay close behind him and he'll notice you. He gets nervous and sprints, so don't let go.",
     ],
     go: "Go after the courier",
+    loan: { id: "matic", go: "Borrow her scooter and go after him" },
     done: "Wrong box? Oh no, sorry! Here, take it. Tell Mbak Sari I'm on my way back.",
     well: "Mbak Sari heard how fast you were: you get a 2 second head start on race night.",
   },
@@ -79,12 +82,13 @@ export const SPARE_PARTS: readonly SparePartDef[] = [
     npcColour: "#6d4a33",
     spot: { x: 518.9, z: 290.3, road: "Jl. Merdeka Timur" },
     heading: -0.24,
-    summary: "Budi wants to see you drift before he hands them over. Bring your car.",
+    summary: "Budi wants to see you drift before he hands them over. No car? He has one.",
     lines: [
       "A broker in Surabaya offered cash for these springs. Why should I give them to a shut garage?",
       "Show me you can slide a car. One minute. Long slides count double, a crash loses what you were building.",
     ],
     go: "Start the drift challenge",
+    loan: { id: "coupe", go: "Borrow Budi's coupe and start the drift challenge" },
     done: "Ha! Now that is what they were made for. The coilovers are in your boot.",
     well: "Budi will open the barrier at Jl. Arjuno for you on race night: a shortcut.",
   },
@@ -102,6 +106,7 @@ export const SPARE_PARTS: readonly SparePartDef[] = [
       "Pak Darmo needs it now, before the glue sets. Passing cars closely saves you time, touching them does not!",
     ],
     go: "Take the loom to the workshop",
+    loan: { id: "matic", go: "Borrow her scooter and take the loom" },
     done: "Every connector still in one piece! Tante Lilis picked the right driver.",
     well: "Tante Lilis puts marker lights in the bends for you on race night.",
   },

@@ -1,3 +1,4 @@
+import { useSale } from "../showroom/sale.ts";
 import { useEffect } from "react";
 import { pinStation, runErrand } from "./errands.ts";
 import { crouch } from "./walk.ts";
@@ -54,7 +55,7 @@ export function useKeyboard() {
       const moving = mode === "riding" || mode === "driving" || mode === "walking";
       // Halfway into a car there is nothing to press but the way one wants to go.
       if (live.board && !KEYS[event.code]) return;
-      if (!moving || mapOpen || travelling || filming || useOpen.getState().office || useOpen.getState().garage || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!moving || mapOpen || travelling || filming || useOpen.getState().office || useOpen.getState().garage || useSale.getState().id !== null || event.ctrlKey || event.metaKey || event.altKey) return;
       if (away && event.code === "KeyE") return event.repeat ? undefined : tryExhibit();
       if (card && event.code === "Escape") return tryExhibit();
       if (event.code === "KeyE" && offer && !event.repeat) return goFitting(offer);

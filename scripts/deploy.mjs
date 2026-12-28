@@ -13,6 +13,10 @@ export async function openKas() {
   return kas.publicKey();
 }
 
+/** How to call a contract, read from its code. */
+export const specOf = async (wasm, contractId) =>
+  (await contract.Client.fromWasm(wasm, { contractId, rpcUrl: NETWORK.rpcUrl, networkPassphrase: NETWORK.passphrase })).spec.entries.map((entry) => entry.toXDR("base64"));
+
 /** The shops start with the token they accept; `start` is for a contract that wants something else. */
 export async function deployContract(name, owner, start) {
   const wasm = readFileSync(`target/wasm32v1-none/release/${name}.wasm`);
@@ -45,6 +49,6 @@ export async function deployContract(name, owner, start) {
   const deployed = await deployTx.signAndSend();
   const contractId = deployed.result.options.contractId;
   console.log("Contract", contractId);
-  const spec = (await contract.Client.fromWasm(wasm, { contractId, ...network })).spec.entries.map((entry) => entry.toXDR("base64"));
+  const spec = await specOf(wasm, contractId);
   return { contractId, tokenId, wasmHash, deployTx: deployed.sendTransactionResponse.hash, spec };
 }

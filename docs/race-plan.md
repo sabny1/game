@@ -1,6 +1,6 @@
 # Rencana: malam balap liar di Kayutangan
 
-Status: **konsep dari pemilik, 28 Desember 2026. Rencana ini menunggu persetujuan. Belum ada yang dibangun.**
+Status: **sudah dibangun 28 Desember 2026.** Yang jadi dan yang sudah dicek ada di [race-night.md](race-night.md). Halaman ini rencana awalnya.
 
 ## Keputusan pemilik
 - Satu tempat, satu balapan. Pasangan lain menunggu sampai selesai. Bukan "dimensi" terpisah.

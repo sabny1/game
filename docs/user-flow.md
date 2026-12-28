@@ -3,7 +3,7 @@
 ## Pembeli
 1. Halaman depan `/`, tekan **Play in your browser**.
 2. Selagi kota dimuat: login Google, hubungkan wallet Stellar, atau main sebagai tamu. Login Google membuat wallet dan meminta PIN 6 angka. Lalu pilih karakter. Yang pernah main tidak memilih lagi: karakter, baju, dan tempatnya dipulihkan dari NFT memori di wallet-nya, juga di perangkat lain. Kunjungan berikutnya langsung ke layar judul ([rincian](login-and-characters.md)).
-   Layar judul: **Start** (mulai di halaman Kedai Mampir; motor dan mobil sudah di sana. Yang masuk lagi dengan akun dan browser yang sama kembali ke tempat terakhirnya bersama kendaraannya, juga setelah logout. Yang punya rumah boleh memilih mulai di depan rumahnya) atau **Go straight to the shop**.
+   Layar judul: **Start** (mulai di halaman Kedai Mampir. Pemain baru mulai jalan kaki: pesan ojek Kera Ride, pinjam motor di pangkalan sesudah daftar jadi driver, atau beli di showroom. Yang masuk lagi dengan akun dan browser yang sama kembali ke tempat terakhirnya bersama kendaraannya, juga setelah logout. Yang punya rumah boleh memilih mulai di depan rumahnya) atau **Go straight to the shop**.
 3. Kedai ada di depan mata. Papan hijau di atas layar menunjukkan arah ke sana dari mana saja. Klik gambarnya lalu gerakkan mouse untuk melihat (`Esc` melepas mouse). `W A S D` jalan, `Space` sekali lompat, `Space` ditekan berulang (spam) lari dan kalau diteruskan sprint, `F` naik atau turun motor dan mobil, `Space` di mobil untuk drift, `N` suara, `M` peta kota, `V` ganti pandangan (dari belakang karakter atau dari matanya). Di HP: posisi miring (landscape), stik untuk jalan (didorong penuh = lari), geser gambar untuk melihat, Jump, dan pedal saat berkendara. HP yang tegak diminta diputar, tapi tetap bisa main.
 4. Masuk kedai, di depan kasir tekan `E`. Dari motor: parkir di halaman kedai. Menu, harga, dan stok dibaca dari kontrak.
 5. Pilih, bayar. Yang login Google mengisi PIN, yang memakai wallet sendiri menyetujui di wallet-nya. Uang ditahan kontrak, kode ambil muncul.
@@ -26,6 +26,9 @@ Tombol `P`, atau **Phone** di layar. Isinya peta, misi, pemain online, properti,
 ## Balapan dan rumah
 - **Balap:** dekati pemain lain atau pilih namanya di HP, ajak, dan yang diajak menerima. Dua-duanya pindah ke garis start. Hasilnya dari server, hadiahnya diambil dengan tombol di layar hasil.
 - **Rumah:** kantor properti di sebelah kiri kedai. Pilih rumah, bayar OJIR, aktenya jadi NFT di wallet. Paling banyak tiga rumah.
+
+## Showroom
+**Garasi Satu Motors** di Jl. Brawijaya: titik merah di peta, atau **Way to the showroom** di HP game. Masuk jalan kaki, dekati kendaraan, tekan `E`. Panelnya menampilkan tenaga, top speed, 0 to 60 km/h, watak di tikungan, dan harga OJIR; `‹ ›` atau tombol panah untuk kendaraan lain, `Esc` untuk menutup. Tamu boleh melihat, membeli harus login. Sesudah **Buy for N OJIR**, kendaraan menunggu di tepi jalan depan pintu dan surat kendaraannya menjadi NFT di wallet pembeli ([rincian](showroom.md)).
 
 ## Bengkel, bensin, dan cas
 - **Bengkel** di Jl. Kawi: parkir di halaman, tekan `E`, pilih part ([rincian](workshop.md)).

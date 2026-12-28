@@ -384,6 +384,8 @@ const wish = ({ kind, width, oneWay, name }) => {
   if (width > 12) return 18;
   return oneWay ? Math.max(11.5, width * 1.35) : 13;
 };
+/** Race nights go down Kahuripan, round the Tugu and home along Majapahit: room for two cars side by side, sliding. */
+const raceWish = (edge) => (/Tugu/.test(edge.name) ? 12.5 : /Kahuripan/.test(edge.name) ? 12 : /Majapahit/.test(edge.name) ? 13.5 : wish(edge));
 /** Each half of the Ijen boulevard. They grow mostly into the wide green between them. */
 const BOULEVARD = 13;
 {
@@ -558,6 +560,7 @@ const BOULEVARD = 13;
     });
   });
   const before = edges.map(({ width }) => width);
+  const grow = (wish) => {
   const widths = edges.map((edge) => {
     if (edge.kind === 2) return edge.width;
     const gaps = roomAlong(edge.points);
@@ -591,7 +594,11 @@ const BOULEVARD = 13;
       if (i !== j && edges[i].name && edges[i].name === edges[j].name && edges[i].kind === edges[j].kind) widths[i] = Math.max(before[i], Math.min(widths[i], widths[j] + (/Basuki Rachmat|Semeru/.test(edges[i].name) ? 0.7 : 1.6)));
     }
   }
-  edges.forEach((edge, i) => (edge.width = widths[i]));
+  return widths;
+  };
+  const [widths, wide] = [grow(wish), grow(raceWish)];
+  // The race streets get theirs further down, when the houses stand: or one wider street would reshuffle the whole town.
+  edges.forEach((edge, i) => Object.assign(edge, { width: widths[i], race: wide[i] > widths[i] + 0.05 ? wide[i] : null }));
   for (const kind of [0, 1]) {
     const mine = edges.map((e, i) => i).filter((i) => edges[i].kind === kind);
     const mean = (list) => (mine.reduce((sum, i) => sum + list[i], 0) / mine.length).toFixed(1);
@@ -976,6 +983,7 @@ console.log(count, "wall pieces", bays, "with a pitched roof", buildings.filter(
   // The way in from the street, as far as the first bends.
   const wide = (p) => (p.x > 110 && p.x < 127 && p.z < 583) || (p.x > 160 && p.x < 174);
   for (const e of lanes) e.width = e.points.every(wide) ? LANE : SIDE_LANE;
+  for (const edge of edges) if (edge.race) edge.width = edge.race;
   roads = createRoadMap(edges);
   console.log("lanes in the kampung", lanes.length);
 }

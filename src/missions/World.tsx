@@ -32,6 +32,7 @@ import {
   WORKSHOP_STYLES,
   type WorkshopStyle,
 } from "./quests.ts";
+import { OjekWorld } from "../ojek/World.tsx";
 import { busyElsewhere, play, usePlay } from "./play.ts";
 import { RunWorld } from "./RunWorld.tsx";
 import { type PromptInfo, useMissions } from "./store.ts";
@@ -456,6 +457,7 @@ export default function MissionWorld() {
       )}
 
       <RunWorld />
+      <OjekWorld />
     </group>
   );
 }

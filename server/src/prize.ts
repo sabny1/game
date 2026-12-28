@@ -1,6 +1,6 @@
 // Makes out a prize in the words that the Griya contract checks: race_words in contracts/griya.
 import { bytesOf } from "../../src/online/number.ts";
-import type { PrizeWords } from "../../src/online/protocol.ts";
+import type { PrizeWords, VerdictWords } from "../../src/online/protocol.ts";
 
 /** The 32 bytes inside a Stellar secret key. */
 export function seedOf(secret: string): Uint8Array<ArrayBuffer> {
@@ -22,6 +22,17 @@ export function raceWords(contract: string, who: string, race: number, coins: nu
   // The upper half of a small positive number is zero.
   view.setBigUint64(text.length + 16, BigInt(coins) * COIN);
   return words;
+}
+const hex = (bytes: ArrayBuffer) => Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+/** Who gets the coins that two players put aside, or null to give everything back: deal_words in contracts/griya. */
+export async function makeVerdict(key: CryptoKey, contract: string, deal: string, to: string | null): Promise<VerdictWords> {
+  const encode = (text: string) => new TextEncoder().encode(text);
+  const [head, tail] = [encode(`ngalamverse deal${contract}`), encode(to ?? "nobody")];
+  const words = new Uint8Array(head.length + 8 + tail.length);
+  words.set(head);
+  new DataView(words.buffer).setBigUint64(head.length, BigInt(deal));
+  words.set(tail, head.length + 8);
+  return { contract, deal, to, signature: hex(await crypto.subtle.sign("Ed25519", key, words)) };
 }
 export async function makePrize(key: CryptoKey, contract: string, who: string, race: number, coins: number): Promise<PrizeWords> {
   const signed = new Uint8Array(await crypto.subtle.sign("Ed25519", key, raceWords(contract, who, race, coins)));

@@ -1,8 +1,9 @@
 // The mission that is being played right now: a stuck door, a chase, a drift contest, a fragile load, the race.
 // run.ts has the rules. Here they meet the player, the town and the signs on screen. Nothing of it is saved.
 import { create } from "zustand";
-import { hourNow, setClock } from "../game/clock.ts";
+import { followTown, hourNow, setClock } from "../game/clock.ts";
 import { bodyOf, createCar } from "../game/car.ts";
+import { bikeOut, carOut } from "../game/fleet.ts";
 import type { Car as Driver } from "../game/drive.ts";
 import { createRoute, keepOnRoad, type Point } from "../game/layout.ts";
 import type { Obstacle } from "../game/ride.ts";
@@ -10,6 +11,7 @@ import { place } from "../game/walk.ts";
 import { live, setPin, standUp, stopKeys, useWorld, whereabouts } from "../game/world.ts";
 import { fromWorkshop, START, STREET, WORKSHOP_SPOTS, workshopHeading } from "./bengkel.ts";
 import { lossesOf, perksOf } from "./engine.ts";
+import { borrow, stepLoans } from "./loan.ts";
 import { onStage } from "./films/stage.ts";
 import { useFilms } from "./films/store.ts";
 import { type DeliveryStopDef, type PartId, SPARE_PARTS, WORKSHOP_MEET_SPOT, WORKSHOP_NAME } from "./quests.ts";
@@ -140,7 +142,10 @@ function opened() {
   missions().meet();
   const part = SPARE_PARTS[0]!;
   setPin({ x: part.spot.x, z: part.spot.z, name: `${part.npcName} (${part.name})` });
-  missions().openDialog({ speaker: "Pak Darmo", npcPos: WORKSHOP_SPOTS.ownerBefore, lines: ["Mbak Sari, Budi and Tante Lilis still have my best parts. Any order you like. Race night won't wait!"], index: 0 });
+  missions().openDialog({ speaker: "Pak Darmo", npcPos: WORKSHOP_SPOTS.ownerBefore, lines: [
+    "Mbak Sari, Budi and Tante Lilis still have my best parts. Any order you like. Race night won't wait!",
+    ...(bikeOut() || carOut() ? [] : ["No wheels of your own? They will lend you some. And if you want to earn your own: ask me about work."]),
+  ], index: 0 });
 }
 export function pull() {
   const { now } = play;
@@ -216,10 +221,17 @@ function onTrack(car: Driver) {
   return false;
 }
 /** Races are at night. */
+let night = false;
 export function nightfall() {
   const hour = hourNow();
-  if (hour > 4.5 && hour < 19.4) setClock(20.5);
+  if (hour > 4.5 && hour < 19.4) {
+    setClock(20.5);
+    night = true;
+  }
 }
+let raceOwn = true;
+/** Which car it will be: their own, or the coupe of the workshop. Stays so for another try. */
+export const chooseCar = (own: boolean) => void (raceOwn = own);
 export function beginRace() {
   const { state } = missions();
   const perks = perksOf(state);
@@ -240,8 +252,10 @@ export function beginRace() {
   live.board = null;
   standUp();
   stopKeys();
-  const at = fromWorkshop(GRID.x, GRID.z);
-  Object.assign(live.car, createCar({ ...at, heading: workshopHeading(GRID.heading), spec: live.car.spec }));
+  const at = { ...fromWorkshop(GRID.x, GRID.z), heading: workshopHeading(GRID.heading) };
+  // Without a car, or with one that is no match for Galang, one drives Raka's.
+  if (!raceOwn || !carOut()) borrow("coupe", "Raka", at, true);
+  Object.assign(live.car, createCar({ ...at, spec: live.car.spec }));
   useWorld.setState({ mode: "driving", canPark: false, canMount: false, canDrive: false });
   const gate = raceGates()[0]!;
   setPin({ ...gate.at, name: gate.name });
@@ -382,6 +396,13 @@ export function stepPlay(delta: number) {
   }
   const { delivery, main } = missions().state;
   raise("duty", Boolean((now && now.kind !== "shutter") || delivery.run?.active || (main.stage === "coffee" && (main.neighborStep === "fetch" || main.neighborStep === "return"))));
+  // The race is over, and so is the scene after it: the hour is again what it is for everybody.
+  if (night && !now && !world.filming && !usePlay.getState().card && main.stage !== "choose") {
+    night = false;
+    followTown();
+  }
+  const back = stepLoans(live.duty);
+  if (back) missions().showToast(`${back.from} took the ${back.kind === "bike" ? "motorbike" : "car"} back. Thank you!`);
   if (now?.kind === "shutter") return stepDoor(now, Math.min(delta, 0.05));
   // Everything but the door comes after it, so the missions were begun anew in the middle of this one.
   if (now && main.stage === "meet") {

@@ -1,8 +1,9 @@
+import { inShowroom } from "../showroom/place.ts";
 import { vigour } from "./condition.ts";
 import { stepDrape } from "./drape.ts";
 import { feel } from "./feel.ts";
 import { graspOf, hands, stepHands } from "./hands.ts";
-import { gripOn, TWIN } from "./vehicles.ts";
+import { gripOn } from "./vehicles.ts";
 import { pace, quality } from "./pace.ts";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -184,7 +185,7 @@ export function Rider() {
       const others = [...vehicles, ownThings()[1]!, ...live.solids, ...live.barriers];
       along = parts.steps.run(delta, (each) => {
         parts.own.ride.keep(ride);
-        stepRide(ride, controls, others, each, gripOn(feel.surface, feel.wet, TWIN.slick));
+        stepRide(ride, controls, others, each, gripOn(feel.surface, feel.wet, ride.spec.slick));
       });
     } else if (mode === "walking") {
       // Turning the view belongs to the picture, not to the steps, so that it is as smooth as the screen.
@@ -375,7 +376,7 @@ export function Rider() {
       } else if (offer?.at !== before?.at || (offer?.at === "rack" && before?.at === "rack" && offer.rack !== before.rack)) useWorld.setState({ offer });
 
       const s = shown.current;
-      const inside = indoors(walker) || inHall(walker) || inDistro(walker) || inGallery(walker);
+      const inside = indoors(walker) || inHall(walker) || inDistro(walker) || inGallery(walker) || inShowroom(walker);
       // Trails the body on springs that never swing past it.
       const floor = groundAt(walker);
       if (trail.away || Math.hypot(trail.x.at - me.x, trail.z.at - me.z) > 3 || Math.abs(trail.y.at - floor) > 1.5) {

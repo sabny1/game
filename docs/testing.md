@@ -230,3 +230,19 @@ HP asli belum diuji.
 - Logout dan masuk lagi sebagai tamu lewat tombol aslinya: posisi pemain dan mobil sama.
 - Pilihan mulai di rumah: dicoba dengan daftar kepemilikan tiruan di build uji, di laptop dan emulasi HP 844x390. Pemain berdiri di depan gerbang, motor di sampingnya. Belum dicoba dengan akun yang benar-benar membeli rumah.
 - Kota penuh, dengan 24 pemain bot di server lokal: pemain berikutnya melihat "The town is full right now", tidak bisa bergerak, `Esc` tidak menutupnya, dan **Try again** langsung memasukkannya begitu satu pemain keluar. Dicek di laptop dan emulasi HP 844x390.
+
+## Showroom Garasi Satu Motors (28 Des 2026, 07:00 sampai 08:05 WIB)
+
+| Yang dicek | Hasil |
+|---|---|
+| `tests/showroom.test.ts` | 11 lolos, terakhir pukul 08:04 di peta yang jalannya sudah dilebarkan |
+| Delapan file tes yang terkait, pukul 07:26 | 112 lolos, cek tipe bersih |
+| Browser, skrip yang menekan tombol: tawaran `E`, panah, `Esc`, titik di peta | Jalan |
+| Panel di 1280x720 dan 844x390 | Terbaca, tidak perlu digulir |
+| Beli motor di testnet, dompet tes, status login disimulasikan di salinan tes | Berhasil: 50 OJIR jadi 30, panel "Yours". Tautan transaksinya tidak dicatat |
+| Beli lewat panel sesudah surat kendaraan jadi NFT: browser, testnet, akun baru. Dites agent game | Berhasil: Take your first 50 OJIR, Pecel 100 seharga 20 OJIR, sisa 30, panel "Yours", My vehicles menulis "Paper no. 23". Tautan transaksinya tidak dicatat di sini |
+| Pohon di depan pintu | Dibuang. Yang terdekat 11,3 m, dihitung dari denah |
+
+FPS di Intel UHD, 1280x720, di dalam aula: gambar rendah 53 sampai 55 (70 sampai 74 kalau aula disembunyikan), gambar tinggi 14 (17 sampai 18).
+
+Belum dicek: membeli mobil, HP sungguhan, login Google dengan PIN, gratis untuk developer, OJIR kurang di browser, dan tampilan di browser sesudah kota dipanggang ulang pukul 08:03.

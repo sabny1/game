@@ -1,9 +1,14 @@
 // The whole town on a sheet, north up, with the way drawn on it. A tap picks a place to go to.
+import { SHOWROOM_NAME, showroomDoor } from "../showroom/place.ts";
+import { useAccount } from "../account/account.ts";
+import { openBases } from "../game/bases.ts";
+import { isHere, nameOut } from "../game/fleet.ts";
 import { STATIONS } from "../game/stations.ts";
 import { useEffect, useRef } from "react";
 import { fromCafe } from "../game/cafe.ts";
 import { fromDistro } from "../game/distro.ts";
-import { HOME } from "../game/home.ts";
+import { homeOf } from "../online/homes.ts";
+import { homesOf, usePurse } from "../online/purse.ts";
 import { BOUNDS, LANDMARKS, type LandmarkName, NORTH, outlineOf, type Point, RAILS, RIVERS, ROADS, townGround, WATER } from "../game/layout.ts";
 import { COUNCIL } from "../game/ring.ts";
 import { closeMap, isLowPower, live, type Pin, setPin, travel, useWorld, whereabouts } from "../game/world.ts";
@@ -216,10 +221,12 @@ export function CityMap() {
       targets = [];
       const { pin } = useWorld.getState();
       const spots: [string, Point, string, boolean][] = [
-        ["Home", HOME, "#8a3b1e", true],
+        ...homesOf(usePurse.getState().deeds, useAccount.getState().kind === "guest" ? null : useAccount.getState().address).flatMap((id): [string, Point, string, boolean][] => { const home = homeOf(id); return home ? [[home.title, home, "#8a3b1e", true]] : []; }),
         [OFFICE.name, OFFICE, "#0b4a3f", true],
         ...[...others.tracks].map(([id, { now }]): [string, Point, string, boolean] => [nameOfPlayer(id), { x: now.x, z: now.z }, "#2f6fe0", true]),
-        ...(onFoot ? ([["Your motorbike", live.ride, "#0b5a4c", true], ["Your car", live.car, "#7a1210", true]] as [string, Point, string, boolean][]) : []),
+        ...(onFoot ? ([[nameOut("bike") ?? "", live.ride, "#0b5a4c", true], [nameOut("car") ?? "", live.car, "#7a1210", true]] as [string, Point, string, boolean][]).filter(([name, at]) => name && isHere(at)) : []),
+        [SHOWROOM_NAME, showroomDoor(), "#b3130c", true] as [string, Point, string, boolean],
+        ...openBases().map(({ bike }): [string, Point, string, boolean] => ["Pangkalan", bike, "#14693f", true]),
         ...Object.entries(PLACES).map(([key, text]): [string, Point, string, boolean] => [text, LANDMARKS[key as LandmarkName], "#5f452c", false]),
         ...ALSO.map(([text, at]): [string, Point, string, boolean] => [text, at, "#5f452c", false]),
         ...STATIONS.map((s): [string, Point, string, boolean] => [s.kind === "petrol" ? "Petrol" : "Charging", s, s.kind === "petrol" ? "#0f5f59" : "#1c8f77", true]),

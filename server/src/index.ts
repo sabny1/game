@@ -4,7 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 import griya from "../../src/config/griya.json" with { type: "json" };
 import { BEAT, type FromServer, parseFromPlayer } from "../../src/online/protocol.ts";
 import { proves, toHex } from "../../src/online/number.ts";
-import { makePrize, refereeKey } from "./prize.ts";
+import { makePrize, makeVerdict, refereeKey } from "./prize.ts";
 import { Room } from "./room.ts";
 
 interface Env {
@@ -16,8 +16,8 @@ interface Env {
 }
 
 /** Messages from one player in a second, far more than the game sends. */
-const MOST_WORDS = 30;
-const MOST_LINES = 40;
+const MOST_WORDS = 36;
+const MOST_LINES = 130;
 
 export class City extends DurableObject<Env> {
   private lines = new Map<number, WebSocket>();
@@ -37,6 +37,11 @@ export class City extends DurableObject<Env> {
       if (!this.env.REFEREE) return null;
       this.key ??= refereeKey(this.env.REFEREE);
       return makePrize(await this.key, griya.contractId, who, race, coins);
+    },
+    verdict: async (deal, to) => {
+      if (!this.env.REFEREE) return null;
+      this.key ??= refereeKey(this.env.REFEREE);
+      return makeVerdict(await this.key, griya.contractId, deal, to);
     },
   });
 

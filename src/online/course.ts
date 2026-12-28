@@ -1,12 +1,14 @@
-// The street race as the server knows it. Kept apart from the game, which would bring the whole
-// town along; tests/online.test.ts checks that both agree. Once round Kayutangan: 1.9 km.
+// The street races as the server knows them. Kept apart from the game, which would bring the whole
+// town along; tests/online.test.ts checks that both agree. By day once round Kayutangan, 1.9 km, as
+// many pairs as like. At night down Kayutangan and round the Tugu, 1.7 km: one race at a time, on
+// streets that are closed for it, and with a stake if both want one.
 export interface Gate {
   x: number;
   z: number;
   /** The least number of seconds from the gate before, for the fastest car there is. */
   least: number;
 }
-/** In this order. */
+/** In this order, by day. */
 export const GATES: readonly Gate[] = [
   { x: 453, z: 483, least: 9 },
   { x: -125, z: 679, least: 13 },
@@ -22,3 +24,30 @@ export const LONGEST = 300;
 export const LAST_CHANCE = 45;
 /** Metres a second that no car in town reaches. Whoever does was not driving. */
 export const TOO_FAST = 95;
+
+// ---- Race nights ----
+
+/** Down Jl. Kahuripan, round the Tugu, up Jl. Majapahit and back past Kedai Mampir. */
+export const NIGHT_GATES: readonly Gate[] = [
+  { x: -79, z: 290, least: 7 },
+  { x: 3, z: -64, least: 7 },
+  { x: 188, z: 238, least: 6 },
+  { x: 84, z: 521, least: 8 },
+];
+export const NIGHT_GRID = { x: 111, z: 521 };
+export type CourseName = "day" | "night";
+export const COURSES = { day: { gates: GATES, grid: GRID }, night: { gates: NIGHT_GATES, grid: NIGHT_GRID } } as const;
+/** Hours of the town between which the streets may be closed. */
+export const NIGHT = { from: 20, to: 3 } as const;
+export const isRaceNight = (hour: number) => hour >= NIGHT.from || hour < NIGHT.to;
+/** Hours of the town until the next night begins. */
+export const untilNight = (hour: number) => (isRaceNight(hour) ? 0 : NIGHT.from - hour);
+/** Whole OJIR that each of them may put aside. The contract takes no more than 25. */
+export const STAKES = [0, 5, 10, 25] as const;
+/** Milliseconds: everybody hears of a race so long before it starts, and the streets close so long before. */
+export const NOTICE = 60_000;
+export const CLOSING = 20_000;
+/** Milliseconds that each of them has to put the stake aside. */
+export const PAYS = 90_000;
+/** Pairs that may wait for the streets. */
+export const MOST_WAITING = 3;

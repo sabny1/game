@@ -630,12 +630,181 @@ def coupe(track=True):
     return c.finish()
 
 
+def pipes(c, spots, r=0.045, back=0.03):
+    for x, z in spots:
+        exhaust(c, x, z, r, c.surface(x, max(z, 0.42), False) - back)
+
+
+def kelud():
+    """Low and long, its engine behind the seats: made for the straight."""
+    c = Car(
+        half=[(-2.2, 0.82), (-1.85, 0.97), (-1.3, 1.0), (-0.45, 0.93), (0.5, 0.92), (1.3, 0.97), (1.85, 0.91), (2.25, 0.72)],
+        low=[(-2.2, 0.36), (-1.9, 0.24), (-1.6, 0.13), (1.8, 0.11), (2.25, 0.12)],
+        shoulder=[(-2.2, 0.86), (-1.5, 0.92), (-0.7, 0.85), (0.3, 0.8), (0.9, 0.82), (1.34, 0.83), (1.72, 0.71), (2.25, 0.45)],
+        crown=[(-2.2, 0.02), (-1.2, 0.05), (0.6, 0.03), (1.0, 0.03), (1.4, -0.03), (2.25, 0.02)],
+        nose=[(0.1, 2.24), (0.24, 2.26), (0.38, 2.22), (0.54, 2.02), (0.72, 1.68)],
+        tail=[(0.36, -2.1), (0.5, -2.2), (0.72, -2.21), (0.88, -2.14)],
+        bulge=(0.4, 0.16), wheels=(-1.36, 1.34), radius=0.34, tread=0.29, flare=0.05,
+        sides=[(0, 0.085), (0.09, 0.06), (0.3, 0.03), (0.52, 0.01), (0.72, 0.0), (0.9, 0.018), (1, 0.08)],
+    )
+    c.glasshouse((1.12, 0.12), (-1.62, -0.5), 0.8, [(-1.6, 0.98), (-1.1, 1.06), (-0.5, 1.14), (-0.1, 1.155), (0.3, 1.12), (1.1, 0.98)], [(-1.6, 0.5), (-0.9, 0.68), (0, 0.78), (0.7, 0.75), (1.12, 0.66)], [(-1.6, 0.3), (-0.5, 0.5), (0.1, 0.54), (1.3, 0.5)], plan=(0.24, 0.05), crown=0.025, lean=1.0)
+    c.windows([(-0.62, 0.9, 0.03), (0.66, 0.875, 0.02), (0.16, 1.05, 0.08), (-0.14, 1.09), (-0.46, 1.04, 0.05)], 0.04)
+    c.screen([(0.58, 0.93), (0.47, 1.075)], middle=0.2, radius=0.05)
+    c.screen([(0.34, 0.93), (0.36, 1.05)], front=False, middle=-0.55, radius=0.03)
+    # Three slats over the engine.
+    for k in range(4):
+        y = -0.92 - k * 0.2
+        c.house.fill("z", rect(-0.34 + k * 0.03, y - 0.05, 0.34 - k * 0.03, y + 0.05), 0.8, 1.4, "gloss", 0.012)
+    lamps(c, [(0.42, 0.5), (0.8, 0.6), (0.86, 0.67), (0.48, 0.57)], [], [([(0.46, 0.525), (0.62, 0.568), (0.82, 0.632)], 0.016)], low=1.0, radius=0.012)
+    for k in range(3):
+        c.body.fill("y", rect(0.54 + k * 0.08, 0.41 + k * 0.014, 0.59 + k * 0.08, 0.432 + k * 0.014), 1.0, 9, "headlight", -0.003, mirror=True)
+    c.body.open("y", rounded([(0.3, 0.17), (0.78, 0.18), (0.74, 0.33), (0.4, 0.29)], 0.02), 1.7, 9, "trim", mirror=True)
+    for k in range(2):
+        c.body.fill("y", rect(0.32, 0.215 + k * 0.04, 0.76, 0.222 + k * 0.04), 1.0, 9, "steel", 0.03, mirror=True)
+    # The big mouths before the rear wheels, and a black line from the door into them.
+    c.body.open("x", rounded([(-0.94, 0.38), (-0.6, 0.48), (-0.56, 0.7), (-0.9, 0.78)], 0.04), 0.7, 1.3, "seal", mirror=True)
+    c.body.fill("x", [(-0.6, 0.5), (0.78, 0.36), (0.78, 0.375), (-0.58, 0.545)], 0.5, 1.4, "gloss", -0.0015, mirror=True)
+    c.body.open("z", rounded([(0.16, 1.66), (0.46, 1.54), (0.46, 1.36), (0.16, 1.46)], 0.03), 0.4, 1.4, "seal", mirror=True)
+    # One thin line of light from side to side, in a black tail.
+    c.body.fill("y", rounded(rect(-0.8, 0.52, 0.8, 0.79), 0.05), -9, -1.6, "gloss", -0.002)
+    c.body.fill("y", rounded(rect(-0.84, 0.735, 0.84, 0.76), 0.01), -9, -1.6, "taillight", -0.005)
+    for s in (-1, 1):
+        c.body.fill("y", rounded(rect(s * 0.7 - 0.09, 0.67, s * 0.7 + 0.09, 0.69), 0.008), -9, -1.6, "amber", -0.006)
+    for k in range(4):
+        c.body.fill("y", rect(-0.56, 0.56 + k * 0.035, 0.56, 0.572 + k * 0.035), -9, -1.6, "steel", -0.004)
+    c.plate(0.45, False)
+    doors(c, [(0.84, 0.24), (0.8, 0.5), (0.66, 0.76)], [(-0.52, 0.34), (-0.52, 0.84)], [(0.84, 0.24), (-0.4, 0.24), (-0.52, 0.34)])
+    c.seams([(0.6, 1.36), (0.6, 1.7), (0.36, 1.98), (0, 2.04)], axis="z", low=0.35, high=1.2)
+    c.handles((-0.36, 0.72))
+    c.mirrors(0.56, 0.9, (0.2, 0.11, 0.09), 0.09, "gloss")
+    c.wipers(1.12, 0.86, 1, 0.5, 0.0)
+    edge = [(-0.95, 1.74), (-0.97, 1.95), (-0.8, 2.2), (-0.42, 2.33), (0.42, 2.33), (0.8, 2.2), (0.97, 1.95), (0.95, 1.74)]
+    c.parts.append(prism("z", edge, 0.085, 0.108, "gloss"))
+    for s in (-1, 1):
+        c.parts.append(prism("z", [(s * 0.7, 0.92), (s * 0.99, 0.92), (s * 1.03, -0.85), (s * 0.7, -0.85)], 0.09, 0.118, "gloss"))
+    c.parts.append(prism("x", [(-1.68, 0.13), (-2.1, 0.19), (-2.17, 0.38), (-1.68, 0.4)], -0.74, 0.74, "trim"))
+    for k in range(6):
+        c.parts.append(prism("x", [(-1.8, 0.1), (-2.24, 0.13), (-2.24, 0.32), (-1.8, 0.2)], -0.556 + k * 0.22, -0.544 + k * 0.22, "gloss"))
+    pipes(c, [(-0.42, 0.28), (0.42, 0.28)], 0.052, 0.0)
+    # A lip that grows out of the tail.
+    c.parts.append(prism("x", [(-1.94, 0.9), (-2.2, 0.955), (-2.2, 0.97), (-1.9, 0.93)], -0.5, 0.5, "gloss"))
+    c.rolling("ten", inset=-0.012, colour="rim")
+    return c.finish()
+
+
+def kutilang():
+    """A very small one for two, round and light: made for the bends."""
+    c = Car(
+        half=[(-1.82, 0.62), (-1.55, 0.78), (-1.1, 0.855), (-0.35, 0.79), (0.45, 0.79), (1.12, 0.85), (1.55, 0.77), (1.86, 0.56)],
+        low=[(-1.82, 0.34), (-1.5, 0.2), (1.45, 0.17), (1.86, 0.2)],
+        shoulder=[(-1.82, 0.78), (-1.3, 0.88), (-0.7, 0.81), (0.2, 0.77), (1.0, 0.79), (1.45, 0.7), (1.86, 0.5)],
+        crown=[(-1.82, 0.03), (-1.1, 0.05), (0.5, 0.06), (1.1, 0.02), (1.86, 0.03)],
+        nose=[(0.18, 1.8), (0.34, 1.86), (0.48, 1.85), (0.6, 1.74), (0.76, 1.5)],
+        tail=[(0.32, -1.76), (0.5, -1.83), (0.68, -1.82), (0.84, -1.7)],
+        bulge=(0.34, 0.28), wheels=(-1.13, 1.14), radius=0.295, tread=0.205, flare=0.035,
+        sides=[(0, 0.1), (0.09, 0.06), (0.3, 0.015), (0.52, 0.0), (0.72, 0.006), (0.9, 0.035), (1, 0.1)],
+    )
+    c.glasshouse((0.78, 0.1), (-1.22, -0.62), 0.8, [(-1.22, 1.0), (-0.8, 1.13), (-0.45, 1.17), (-0.1, 1.165), (0.8, 1.02)], [(-1.2, 0.5), (-0.5, 0.69), (0.3, 0.68), (0.78, 0.6)], [(-1.2, 0.38), (-0.3, 0.5), (0.8, 0.48)], plan=(0.16, 0.12), crown=0.05, lean=1.1)
+    c.windows([(-0.62, 0.9, 0.04), (0.46, 0.86, 0.03), (0.08, 1.07, 0.08), (-0.3, 1.095), (-0.58, 1.06, 0.06)], 0.05)
+    c.screen([(0.56, 0.87), (0.44, 1.09)], middle=0.0, radius=0.06)
+    c.screen([(0.42, 0.92), (0.38, 1.07)], front=False, middle=-0.6, radius=0.07)
+    # One big round eye on each side, and a small smile.
+    ring = [(0.545 + x, z) for x, z in circle(0, 0.575, 0.098)]
+    c.body.open("y", ring, 0.8, 9, "seal", mirror=True)
+    c.body.fill("y", ring, 0.8, 9, "lens", 0.006, mirror=True)
+    c.body.fill("y", [(0.545 + x, z) for x, z in circle(0, 0.575, 0.066)], 0.8, 9, "bowl", 0.004, mirror=True)
+    c.body.fill("y", [(0.545 + x, z) for x, z in circle(0, 0.575, 0.04)], 0.8, 9, "headlight", 0.002, mirror=True)
+    grille(c, [(-0.34, 0.27), (0.34, 0.27), (0.42, 0.36), (0.3, 0.43), (-0.3, 0.43), (-0.42, 0.36)], 1.5, 4, "trim", "chrome", 0.03, 0.05, 0.009)
+    c.body.fill("y", [(0.56 + x, z) for x, z in circle(0, 0.42, 0.03)], 0.8, 9, "amber", -0.004, mirror=True)
+    # Two stripes from nose to tail.
+    for s in (-1, 1):
+        c.body.fill("z", rect(s * 0.13 - 0.055, 0.8, s * 0.13 + 0.055, 1.79), 0.42, 1.4, "white", -0.0012)
+        c.house.fill("z", rect(s * 0.13 - 0.055, -0.58, s * 0.13 + 0.055, 0.02), 1.1, 1.4, "white", -0.0012)
+    for z, r, kind in ((0.66, 0.066, "taillight"), (0.52, 0.045, "amber")):
+        round_ = [(0.5 + x, h) for x, h in circle(0, z, r)]
+        c.body.open("y", [(0.5 + x, h) for x, h in circle(0, z, r + 0.012)], -9, -0.8, "chrome", mirror=True)
+        c.body.fill("y", round_, -9, -0.8, kind, 0.004, mirror=True)
+    c.body.open("x", rounded([(-0.72, 0.5), (-0.58, 0.52), (-0.58, 0.68), (-0.7, 0.72)], 0.03), 0.6, 1.2, "seal", mirror=True)
+    doors(c, [(0.62, 0.27), (0.6, 0.55), (0.48, 0.78)], [(-0.5, 0.3), (-0.54, 0.84)], [(0.62, 0.27), (-0.4, 0.25), (-0.5, 0.3)])
+    c.seams([(0.5, 0.84), (0.48, 1.2), (0.3, 1.52), (0, 1.6)], axis="z", low=0.5, high=1.2)
+    c.handles((-0.38, 0.72), chrome=True)
+    c.mirrors(0.36, 0.86, (0.15, 0.1, 0.1), 0.05, "chrome")
+    c.plate(0.4, False, (0.36, 0.115))
+    c.wipers(0.76, 0.8, 2, 0.42)
+    c.parts.append(prism("x", [(-1.5, 0.2), (-1.7, 0.24), (-1.76, 0.36), (-1.5, 0.38)], -0.36, 0.36, "trim"))
+    c.parts.append(prism("z", [(-0.72, 1.42), (-0.6, 1.66), (-0.34, 1.83), (0.34, 1.83), (0.6, 1.66), (0.72, 1.42)], 0.165, 0.185, "gloss"))
+    pipes(c, [(-0.06, 0.29), (0.06, 0.29)], 0.034, 0.0)
+    c.rolling("five", inset=0.0, colour="white")
+    return c.finish()
+
+
+def brantas():
+    """Square, long in the bonnet and light at the back: made to go sideways."""
+    c = Car(
+        half=[(-2.2, 0.8), (-1.9, 0.885), (-1.3, 0.92), (-0.4, 0.87), (0.5, 0.87), (1.34, 0.92), (1.9, 0.88), (2.22, 0.8)],
+        low=[(-2.2, 0.3), (-1.9, 0.18), (1.9, 0.15), (2.22, 0.17)],
+        shoulder=[(-2.2, 0.9), (-1.4, 0.94), (-0.4, 0.89), (0.6, 0.86), (1.4, 0.82), (1.95, 0.75), (2.22, 0.69)],
+        crown=[(-2.2, 0.015), (-1.4, 0.03), (0.6, 0.05), (1.4, 0.05), (2.22, 0.015)],
+        nose=[(0.12, 2.24), (0.34, 2.25), (0.52, 2.22), (0.68, 2.16), (0.8, 2.0)],
+        tail=[(0.24, -2.18), (0.46, -2.22), (0.7, -2.21), (0.92, -2.16)],
+        bulge=(0.13, 0.08), wheels=(-1.31, 1.34), radius=0.325, tread=0.255, flare=0.055,
+    )
+    c.glasshouse((0.86, 0.06), (-1.5, -0.86), 0.9, [(-1.5, 1.2), (-0.9, 1.27), (-0.4, 1.3), (0.0, 1.29), (0.86, 1.17)], [(-1.5, 0.66), (-0.8, 0.77), (0.3, 0.78), (0.86, 0.72)], [(-1.5, 0.5), (-0.3, 0.57), (0.86, 0.55)], plan=(0.09, 0.05), crown=0.025)
+    c.windows([(-1.12, 0.985, 0.02), (0.56, 0.945, 0.02), (0.02, 1.2, 0.05), (-0.4, 1.22), (-0.84, 1.19, 0.04)], 0.03, pillars=[(-0.5, -0.5, 0.045)])
+    c.screen([(0.66, 0.95), (0.51, 1.215)], middle=0.0, radius=0.035)
+    c.screen([(0.58, 0.99), (0.48, 1.19)], front=False, middle=-0.7, radius=0.035)
+    # Two square lamps on each side, drawn together by a black band.
+    c.body.fill("y", rounded(rect(-0.8, 0.5, 0.8, 0.645), 0.02), 1.5, 9, "gloss", -0.003)
+    for x in (0.43, 0.61):
+        c.body.fill("y", rounded(rect(x, 0.515, x + 0.15, 0.632), 0.015), 1.5, 9, "lens", -0.005, mirror=True)
+        c.body.fill("y", rounded(rect(x + 0.015, 0.53, x + 0.135, 0.617), 0.012), 1.5, 9, "bowl", -0.007, mirror=True)
+        c.body.fill("y", rounded(rect(x + 0.035, 0.548, x + 0.115, 0.6), 0.01), 1.5, 9, "headlight", -0.009, mirror=True)
+    for k in range(4):
+        c.body.fill("y", rect(-0.38, 0.527 + k * 0.03, 0.38, 0.535 + k * 0.03), 1.5, 9, "steel", -0.005)
+    grille(c, [(-0.46, 0.2), (0.46, 0.2), (0.46, 0.4), (-0.46, 0.4)], 1.95, 5, "trim", "steel", 0.05, 0.02, 0.007)
+    c.body.open("y", rounded(rect(0.58, 0.24, 0.78, 0.37), 0.02), 1.7, 9, "trim", mirror=True)
+    c.body.fill("y", [(0.68 + x, z) for x, z in circle(0, 0.305, 0.045)], 1.5, 9, "headlight", 0.02, mirror=True)
+    # A scoop in the bonnet, and louvres.
+    c.parts.append(prism("x", [(1.42, 0.86), (1.4, 0.925), (1.05, 0.93), (0.96, 0.9)], -0.24, 0.24, "paint"))
+    c.parts.append(box((0.42, 0.02, 0.036), (0, 1.418, 0.895), "seal", 0.004))
+    for k in range(3):
+        c.body.open("z", rect(0.38, 1.18 + k * 0.09, 0.62, 1.21 + k * 0.09), 0.6, 1.4, "seal", mirror=True)
+    # Square lights at the back with a black panel between them.
+    c.body.fill("y", rounded(rect(-0.8, 0.66, 0.8, 0.82), 0.02), -9, -1.5, "gloss", -0.003)
+    for x in (0.4, 0.6):
+        c.body.fill("y", rounded(rect(x, 0.675, x + 0.17, 0.805), 0.015), -9, -1.5, "red", -0.005, mirror=True)
+        c.body.fill("y", rounded(rect(x + 0.03, 0.7, x + 0.14, 0.78), 0.012), -9, -1.5, "taillight", -0.007, mirror=True)
+    c.body.fill("x", [(-0.84, 0.36), (0.86, 0.33), (0.86, 0.375), (-0.84, 0.415)], 0.5, 1.4, "gloss", -0.001, mirror=True)
+    doors(c, [(0.7, 0.27), (0.72, 0.6), (0.62, 0.86)], [(-0.56, 0.27), (-0.56, 0.9)], [(0.7, 0.27), (-0.56, 0.27)])
+    c.seams([(0.7, 0.98), (0.72, 1.6), (0.68, 2.08), (0, 2.12)], axis="z", low=0.5, high=1.2)
+    c.seams([(-0.64, -1.55), (-0.66, -2.14)], axis="z", low=0.8, high=1.2)
+    c.handles((-0.42, 0.79))
+    c.mirrors(0.44, 0.94, (0.17, 0.1, 0.12), 0.04, "gloss")
+    c.plate(0.52, False)
+    c.wipers(0.86, 0.9, 2, 0.55)
+    # Bolted arches, a lip in front, skirts, and a tail that turns up.
+    c.parts.append(prism("z", [(-0.9, 1.85), (-0.91, 2.1), (-0.72, 2.32), (0.72, 2.32), (0.91, 2.1), (0.9, 1.85)], 0.11, 0.135, "gloss"))
+    for s in (-1, 1):
+        c.parts.append(prism("z", [(s * 0.7, 0.9), (s * 0.94, 0.9), (s * 0.95, -0.88), (s * 0.7, -0.88)], 0.12, 0.17, "gloss"))
+        for wy in c.wheels:
+            x = c.side_at(wy, 0.76)
+            for k in range(5):
+                a = math.radians(35 + k * 27.5)
+                y, z = wy + math.cos(a) * 0.425, 0.335 + math.sin(a) * 0.425
+                c.parts.append(box((0.012, 0.022, 0.022), (s * (c.side_at(y, z) + 0.003), y, z), "steel", 0.004))
+    c.parts.append(prism("x", [(-1.82, 0.94), (-2.24, 1.045), (-2.25, 1.06), (-2.14, 0.9), (-1.9, 0.9)], -0.66, 0.66, "paint"))
+    c.parts.append(prism("x", [(-1.75, 0.16), (-2.16, 0.2), (-2.21, 0.32), (-1.75, 0.34)], -0.62, 0.62, "trim"))
+    pipes(c, [(0.46, 0.27)], 0.06, 0.05)
+    c.rolling("twin", inset=-0.014, colour="bronze")
+    return c.finish()
+
+
 def smooth_edge(t):
     t = max(0, (t - 0.55) / 0.45)
     return t * t
 
 
-BUILDERS = dict(hatch=hatch, mpv=mpv, suv=suv, sedan=sedan, angkot=angkot, commuter=commuter, pickup=pickup, truck=truck, lorry=lorry, bus=bus, jeep=jeep, coupe=coupe)
+BUILDERS = dict(hatch=hatch, mpv=mpv, suv=suv, sedan=sedan, angkot=angkot, commuter=commuter, pickup=pickup, truck=truck, lorry=lorry, bus=bus, jeep=jeep, coupe=coupe, kelud=kelud, kutilang=kutilang, brantas=brantas)
 
 args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 names = [a for a in args if a in BUILDERS] or list(BUILDERS)

@@ -22,9 +22,9 @@ export const KAHURIPAN_GONE = [{ x: -53.3, z: 219.2, radius: 4 }, { x: -127.5, z
 
 export const MINARET = { x: -91.7, z: 279.3, radius: 2.3 };
 
-/** Middle of the road from where its halves meet, and how far the kerbs are from it. */
+/** Middle of the road from where its halves meet, and how far the kerbs are from it since the street was widened for the race nights. */
 const MIDDLE: Corner[] = [[-94.6, 412.8], [-86.6, 383.8], [-82.7, 329.5], [-81, 311.5], [-76.2, 271.1], [-74.7, 261.1], [-50.1, 174.1]];
-const half = (z: number) => (z > 383.8 ? 3.25 : z > 329.5 ? 3.7 : z > 311.5 ? 4.1 : 4.5);
+const half = (z: number) => (z > 383.8 ? 4.5 : z > 332 ? 5.3 : z > 311.5 ? 5.85 : 6);
 /** A spot so many metres from the kerb: `side` 1 is north, on the left on the way to the Tugu. */
 function beside(z: number, side: 1 | -1, out: number): Point {
   const k = Math.max(0, MIDDLE.findIndex((p, i) => i + 1 < MIDDLE.length && z <= p[1] && z >= MIDDLE[i + 1]![1]));
@@ -41,8 +41,8 @@ const run = (from: number, to: number, side: 1 | -1, out: number, step = 12) => 
 };
 
 /** Stone parapets of the bridge, and the lamp towers at its ends. */
-export const PARAPETS: Point[][] = [run(377, 337.6, 1, 2.75, 40), run(338.2, 377, -1, 2.75, 40)];
-export const TOWERS: Point[] = [beside(363.4, 1, 2.8), beside(337.6, 1, 2.8), beside(363.4, -1, 2.8), beside(337.6, -1, 2.8)];
+export const PARAPETS: Point[][] = [run(377, 337.6, 1, 1.15, 40), run(338.2, 377, -1, 1.15, 40)];
+export const TOWERS: Point[] = [beside(363.4, 1, 1.2), beside(337.6, 1, 1.2), beside(363.4, -1, 1.2), beside(337.6, -1, 1.2)];
 /** Walls of the mosque: along the street, then round the corner with its name on top. */
 export const MOSQUE_WALLS = {
   school: line([-90, 335], [-89.1, 318], [-88, 309.4]),
@@ -62,14 +62,14 @@ export const KODIM = {
 /** Green railings on a black foot, on the north side. */
 export const RAILINGS: Point[][] = [line([-93, 257.2], [-84, 257.8], [-80.9, 252.8], [-73.8, 227.8]), line([-70.3, 215.4], [-62.3, 187.8])];
 /** Pale green concrete balusters along the trees, south of the road. They pass behind the old fig. */
-export const BALUSTERS: Point[] = [{ x: -76.6, z: 336.9 }, { x: -73.9, z: 336.3 }, { x: -73.1, z: 333 }, { x: -73.9, z: 329.4 }, ...run(327, 312, -1, 2.9, 16), { x: -71.6, z: 291 }, { x: -68.8, z: 283.4 }];
+export const BALUSTERS: Point[] = [{ x: -76.6, z: 336.9 }, { x: -73.9, z: 336.3 }, { x: -73.1, z: 333 }, { x: -73.9, z: 329.4 }, ...run(327, 312, -1, 1.15, 16), { x: -71.6, z: 291 }, { x: -68.8, z: 283.4 }];
 /** The bank's planted terrace, and the painted garden wall across from it. */
 export const TERRACE: Point[] = line([-125.5, 493.4], [-120.6, 488.8], [-112.3, 452]);
 export const MURAL_WALL: Point[] = line([-94.4, 454.4], [-89, 428], [-87.9, 414]);
 
 /** On the bridge stand square tubs. Further on, round urns take turns with clipped bushes. */
-const edge = [...[331, 328, 325, 322, 319, 316, 313, 296, 293.4, 290.8, 288.2, 285.6].map((z) => beside(z, 1, 0.8)), ...[254.6, 252.2, 249.8, 247.4, 245, 242.6, 240.2].map((z) => beside(z, -1, 0.85))];
-export const TUBS: Point[] = [1, -1].flatMap((side) => [373, 367.6, 358, 352.6, 347.2, 341.8].map((z) => beside(z, side as 1 | -1, 0.8)));
+const edge = [...[331, 328, 325, 322, 319, 316, 313, 296, 293.4, 290.8, 288.2, 285.6].map((z) => beside(z, 1, 0.45)), ...[254.6, 252.2, 249.8, 247.4, 245, 242.6, 240.2].map((z) => beside(z, -1, 0.5))];
+export const TUBS: Point[] = [1, -1].flatMap((side) => [373, 367.6, 358, 352.6, 347.2, 341.8].map((z) => beside(z, side as 1 | -1, 0.45)));
 export const URNS = edge.filter((_, i) => i % 2 === 0);
 export const BUSHES = edge.filter((_, i) => i % 2 === 1);
 
@@ -82,9 +82,9 @@ export const KAHURIPAN_TREES = [
 ] as const;
 
 /** Lights over the crossing at the army's gate: in the photographs they only blink amber. */
-export const PELICAN = [{ ...beside(220.6, 1, 0.8), facing: -0.275 }, { ...beside(217.2, -1, 0.8), facing: Math.PI - 0.275 }];
+export const PELICAN = [{ ...beside(220.6, 1, 0.5), facing: -0.275 }, { ...beside(217.2, -1, 0.5), facing: Math.PI - 0.275 }];
 export const KAHURIPAN_BOARDS = [
-  { x: -75.7, z: 322, facing: 0.1, width: 3.2, height: 4.2, foot: 3, art: "ad-konser" },
+  { x: -74.2, z: 322, facing: 0.1, width: 3.2, height: 4.2, foot: 3, art: "ad-konser" },
   { x: -62.2, z: 261.6, facing: -0.9, width: 2.8, height: 4, foot: 1.6, art: "ad-bazar" },
 ];
 

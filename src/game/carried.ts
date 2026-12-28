@@ -58,10 +58,10 @@ export function stepCarried(mode: Mode, time: number, dt: number): Carried | nul
   cab.door[0] = cab.door[1] = 0;
   cab.helmet = riding ? 1 : 0;
   if (driving) return { into: "car", stage: stageAt("car", 1, false, cab), place: seen.car, done: true };
-  if (riding) return { into: "ride", stage: stageAt("ride", 1, false, { ground: cab.ground }), place: seen.ride, done: true };
+  if (riding) return { into: "ride", stage: stageAt("ride", 1, false, { ground: cab.ground, bike: ride.spec.id }), place: seen.ride, done: true };
   if (!climb) return null;
   const { into, along, flip, side, place, seat } = climb;
-  const stage = stageAt(into, along, flip, { wheel: cab.wheel, lean: cab.lean, ground: cab.ground, side, time, ...(seat && { high: seat.high, kind: seat.kind }) });
+  const stage = stageAt(into, along, flip, { wheel: cab.wheel, lean: cab.lean, ground: cab.ground, bike: ride.spec.id, side, time, ...(seat && { high: seat.high, kind: seat.kind }) });
   cab.door[flip ? 1 : 0] = stage.door;
   cab.helmet = stage.helmet;
   if (into === "ride") {

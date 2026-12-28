@@ -1,8 +1,13 @@
+import { Arena } from "../online/Arena.tsx";
+import { Gates } from "../online/Gates.tsx";
+import { homeOf } from "../online/homes.ts";
 import { Apart } from "../ui/Apart.tsx";
 import { feel } from "./feel.ts";
 import { hands } from "./hands.ts";
 import { useAccount } from "../account/account.ts";
 import { callStats, useCall } from "../online/call.ts";
+import { useHail } from "../online/hail.ts";
+import { micStats } from "../online/openmic.ts";
 import { useMemory } from "../memory/memory.ts";
 import { usePurse } from "../online/purse.ts";
 import { StreetMirror } from "./StreetMirror.tsx";
@@ -10,10 +15,14 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { lazy, type ReactNode, Suspense, use, useRef, useState } from "react";
 import * as THREE from "three";
 import "./light.ts";
-import { setClock } from "./clock.ts";
+import { followTown, hourNow, setClock, townHours } from "./clock.ts";
+import { lend, takeOut, useFleet } from "./fleet.ts";
+import { useSale } from "../showroom/sale.ts";
+import { useOpen } from "../online/open.ts";
 import { City } from "./City.tsx";
 import { Finish, PlainFinish } from "./Finish.tsx";
 import { Home } from "./Home.tsx";
+import { Showroom } from "../showroom/Showroom.tsx";
 import { Workshop } from "../workshop/Workshop.tsx";
 import { Distro } from "./Distro.tsx";
 import { Held } from "./Held.tsx";
@@ -91,7 +100,7 @@ export function Scene() {
       onCreated={(state) => {
         const { gl } = state;
         // For measuring draw calls and frame times by hand.
-        if (import.meta.env.DEV) Object.assign(window, { scene3d: state, world: { live, useWorld, setClock, useSettings, quality, pace, startFilm, endFilm, useAccount, hands, feel, useOnline, others, useMemory, usePurse, useCall, callStats, patience, films: () => import("../missions/films/store.ts") } });
+        if (import.meta.env.DEV) Object.assign(window, { scene3d: state, world: { live, useWorld, setClock, useSettings, quality, pace, startFilm, endFilm, useAccount, hands, feel, useOnline, others, useMemory, usePurse, useCall, callStats, micStats, useHail, patience, useFleet, takeOut, lend, clock: { followTown, townHours, hourNow }, useSale, usePhone: useOpen, homeOf, films: () => import("../missions/films/store.ts") } });
         bePatient(gl, state.scene);
         guessLevel(gl.getContext());
         setDpr(MOST_PIXELS * quality.sharp);
@@ -120,6 +129,7 @@ export function Scene() {
           <Distro />
           <Home />
           <Workshop />
+          <Showroom />
           <Apart>
             <Suspense fallback={null}>
               <Missions />
@@ -130,6 +140,8 @@ export function Scene() {
         <Needs />
         <Rider />
         <Rides />
+        <Gates />
+        <Arena />
         <Trails />
         <Beams />
         <Sound />

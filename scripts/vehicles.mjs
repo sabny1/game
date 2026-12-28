@@ -10,7 +10,7 @@ import { Worker } from "node:worker_threads";
 import { createShade } from "./shade.mjs";
 
 const FROM = "assets/build/vehicles";
-const CARS = ["hatch", "mpv", "suv", "sedan", "angkot", "commuter", "pickup", "truck", "lorry", "bus", "jeep", "coupe"];
+const CARS = ["hatch", "mpv", "suv", "sedan", "angkot", "commuter", "pickup", "truck", "lorry", "bus", "jeep", "coupe", "kelud", "kutilang", "brantas"];
 const BIKES = ["roadster", "sport", "cafe", "bobber", "chopper", "naked", "trail", "bebek", "matic", "maxi", "retro"];
 const RIDERS = [...BIKES, "matic-ojol", "matic-pillion"];
 
@@ -174,7 +174,7 @@ export async function prepare({ name, near, far, scale, under }) {
 /** Five at a time, each on its own processor core. */
 export async function buildVehicles(io, output) {
   const work = [
-    ...CARS.map((name) => ({ name, near: name === "coupe" ? 26000 : 11000, far: 1700, scale: 1.6 })),
+    ...CARS.map((name) => ({ name, near: name === "coupe" ? 26000 : /^(kelud|kutilang|brantas)$/.test(name) ? 15000 : 11000, far: 1700, scale: 1.6 })),
     ...BIKES.map((name) => ({ name, near: name === "roadster" ? 20000 : 11000, far: 1300, scale: 2.6 })),
     ...RIDERS.map((name) => ({ name: `rider-${name}`, near: 5200, far: 700, scale: 2.6, under: name.split("-")[0] })),
   ].filter(({ name }) => existsSync(`${FROM}/${name}.glb`) || console.log(`missing ${name}`));
