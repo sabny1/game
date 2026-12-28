@@ -15,10 +15,13 @@ export const ACTOR_MODELS = {
 };
 for (const path of Object.values(ACTOR_MODELS)) useGLTF.preload(path, false, true);
 
-/** Every mesh in a file by name, ready for instancing. */
+const known = new WeakMap<THREE.Object3D, Record<string, THREE.BufferGeometry>>();
+/** Every mesh in a file by name, ready for instancing. Everybody gets the same ones: copy one before changing it. */
 export function useActorShapes(path: string): Record<string, THREE.BufferGeometry> {
   const { scene } = useGLTF(path, false, true);
   return useMemo(() => {
+    const ready = known.get(scene);
+    if (ready) return ready;
     const shapes: Record<string, THREE.BufferGeometry> = {};
     const light: [string, number, THREE.BufferAttribute][] = [];
     scene.updateMatrixWorld(true);
@@ -40,6 +43,7 @@ export function useActorShapes(path: string): Record<string, THREE.BufferGeometr
       for (const [key, corners] of Object.entries(shapes[name]!.attributes)) copy.setAttribute(key, corners);
       shapes[`${name}~${lod}`] = copy;
     }
+    known.set(scene, shapes);
     return shapes;
   }, [scene]);
 }

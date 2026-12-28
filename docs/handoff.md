@@ -22,6 +22,12 @@
 
 **Terbaru: baca [checkpoint-buring.md](checkpoint-buring.md) dulu (gedung dari foto), lalu [systems-plan.md](systems-plan.md) (rencana cuaca, kendaraan, kondisi tubuh, animasi; menunggu persetujuan). Kabin dan duduk: [checkpoint-cabin.md](checkpoint-cabin.md). Bagian di bawah ini dari 26 Des.**
 
+## 28 Des 2026, 15.00 WIB
+
+- Server dan situs sudah di-deploy pemilik (commit cc39c24). Dicek: domain baru diterima server, `fake.vercel.app` ditolak, header keamanan tampil di kedua alamat.
+- Belum di-push: mobil bisa masuk halaman bengkel, dan adegan pertama Pak Darmo tidak macet lama lagi. Rinciannya di [testing.md](testing.md). Server tidak berubah.
+- Menunggu pemilik: login Google di domain baru, coba adegan Pak Darmo di HP sungguhan.
+
 ## Posisi
 Game di pusat Kota Malang dengan denah jalan 1:1. Alur pesanan kopi jalan di testnet. `dist/` (port 4173) berisi versi 26 Des 12:27, termasuk toko baju dan suara mesin baru. Toko baju juga jalan di testnet. Repo git lokal sudah ada (cabang main, remote sabny1/game), siap deploy ke Vercel lewat vercel.json. Pemilik yang push.
 

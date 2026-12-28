@@ -4,7 +4,7 @@
 import { create } from "zustand";
 import { useAccount } from "../account/account.ts";
 import type { FromServer, Point2 } from "./protocol.ts";
-import { addVerdict, forgetOutcome, putFareAside } from "./purse.ts";
+import { addVerdict, compare, forgetOutcome, putFareAside } from "./purse.ts";
 import { ears, nameOfPlayer, sendRide, tell, useOnline } from "./town.ts";
 
 export interface Offer {
@@ -106,6 +106,8 @@ ears.ride = (message: Extract<FromServer, { t: "job" | "ride" | "rode" }>) => {
   if (role === "driver" && how === "none") return set({ offer: null });
   if (verdict) addVerdict(verdict, fare, true);
   const { ride } = useHail.getState();
+  // A driver who only said that they took the fare gets none: then it can be taken back at once.
+  if (ride && role === "rider" && how === "done" && ride.fare) void compare(ride.deal);
   set({ ride: null, offer: null, ended: ride && how !== "none" ? { role, how, fare } : null });
   if (ride && how === "off") tell(fare && role === "rider" ? "The ride is off. Your fare is under OJIR on your phone" : "The ride is off", 7);
   settle(how === "none" ? "nobody" : "off");

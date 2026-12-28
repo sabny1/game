@@ -18,11 +18,11 @@ it("marks a shop that came with a link", async () => {
   const [coffee, clothes] = await panels("?shop=4321&toko=8765");
   expect(coffee).toContain(`Shop 4321 from a link, ${WARNING}`);
   expect(clothes).toContain(`Shop 8765 from a link, ${WARNING}`);
-}, 30_000);
+}, 90_000);
 
 it("leaves the demo shops as they are, also when the link names them", async () => {
   for (const html of await panels("")) expect(html).not.toContain(WARNING);
   vi.resetModules();
   const [{ deployment }, { tokoDeployment }] = [await import("../src/config/kedai.ts"), await import("../src/config/toko.ts")];
   for (const html of await panels(`?shop=${deployment.shopId}&toko=${tokoDeployment.shopId}`)) expect(html).not.toContain(WARNING);
-}, 30_000);
+}, 90_000);

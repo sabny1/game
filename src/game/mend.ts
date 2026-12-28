@@ -2,6 +2,10 @@
 // the shirt a hole was left. The arm hid it, until the arms began to swing.
 import * as THREE from "three";
 
+type Spots = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+/** One number for a place, to a tenth of a millimetre: corners in the same place have the same one. For things within four metres. */
+export const placeKey = (of: Spots, i: number) => ((Math.round(of.getX(i) * 1e4) + 40_000) * 80_001 + Math.round(of.getY(i) * 1e4) + 40_000) * 80_001 + Math.round(of.getZ(i) * 1e4) + 40_000;
+
 /** Closes the hole beside each sleeve. Leaves the hem, the neck and the sleeves open. */
 export function mend(shape: THREE.BufferGeometry): THREE.BufferGeometry {
   const { index } = shape;
@@ -9,9 +13,9 @@ export function mend(shape: THREE.BufferGeometry): THREE.BufferGeometry {
   if (!index || names.some((name) => !shape.hasAttribute(name))) return shape;
   const [spots, rig] = [shape.getAttribute("position"), shape.getAttribute("rig")];
   // Corners that differ only in their place on the picture are one corner of the cloth.
-  const known = new Map<string, number>();
+  const known = new Map<number, number>();
   const one = Array.from({ length: spots.count }, (_, i) => {
-    const key = `${Math.round(spots.getX(i) * 1e4)},${Math.round(spots.getY(i) * 1e4)},${Math.round(spots.getZ(i) * 1e4)}`;
+    const key = placeKey(spots, i);
     const first = known.get(key);
     if (first === undefined) known.set(key, i);
     return first ?? i;

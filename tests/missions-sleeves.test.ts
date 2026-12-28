@@ -31,7 +31,7 @@ function shirt(sleeves: number) {
 
 describe("sleeves", () => {
   it.each([["short", 1.1], ["long", 0.9]] as const)("cuts %s sleeves loose from the shirt, and closes both", (_, hem) => {
-    const made = cutSleeves(shirt(hem));
+    const made = cutSleeves(shirt(hem)).toNonIndexed();
     const [at, rig, bare] = ["position", "rig", "bare"].map((name) => made.getAttribute(name)) as [THREE.BufferAttribute, THREE.BufferAttribute, THREE.BufferAttribute];
     const flips = { mixed: 0, sleeve: 0, ribs: 0 };
     for (let i = 0; i < at.count; i += 3) {
@@ -52,7 +52,7 @@ describe("sleeves", () => {
     const shape = shirt(1.1);
     const [at, bare] = [shape.getAttribute("position"), shape.getAttribute("bare")];
     for (let i = 0; i < at.count; i++) if (at.getX(i) < 0) bare.setX(i, 0);
-    const made = cutSleeves(shape);
+    const made = cutSleeves(shape).toNonIndexed();
     const far = (side: number) => {
       const spots = made.getAttribute("position");
       let count = 0;
@@ -61,5 +61,11 @@ describe("sleeves", () => {
     };
     expect(far(-1)).toBeGreaterThan(0);
     expect(far(1)).toBe(0);
+  });
+
+  it("keeps corners shared between triangles, so that a phone has less to draw", () => {
+    const made = cutSleeves(shirt(1.1));
+    expect(made.getAttribute("position").count).toBeLessThan(made.index!.count * 0.6);
+    expect(Math.max(...made.index!.array)).toBe(made.getAttribute("position").count - 1);
   });
 });

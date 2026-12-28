@@ -5,6 +5,7 @@
 
 import * as THREE from "three";
 import { BONES, REST } from "../../game/body.ts";
+import { placeKey } from "../../game/mend.ts";
 import { WRIST } from "./hands.ts";
 
 /** Where the cut begins, and where a shirt is whole again: under short sleeves, and under long ones. */
@@ -23,7 +24,11 @@ const cutAt = (y: number) => armAt(y).x - 0.047;
 
 /** One corner: place 0 to 2, normal 3 to 5, picture 6 and 7, arm 8, and the rest as it was. */
 type Corner = number[];
-const between = (a: Corner, b: Corner, u: number) => a.map((v, i) => lerp(v, b[i]!, u));
+const between = (a: Corner, b: Corner, u: number) => {
+  const made: Corner = new Array(a.length);
+  for (let i = 0; i < a.length; i++) made[i] = lerp(a[i]!, b[i]!, u);
+  return made;
+};
 /** Where a polygon crosses this height. */
 function across(poly: Corner[], y: number): [Corner, Corner] | null {
   const line: Corner[] = [];
@@ -32,6 +37,23 @@ function across(poly: Corner[], y: number): [Corner, Corner] | null {
     if ((a[1]! - y) * (b[1]! - y) <= 0 && a[1] !== b[1]) line.push(between(a, b, (y - a[1]!) / (b[1]! - a[1]!)));
   });
   return line.length > 1 ? [line[0]!, line[1]!] : null;
+}
+/** Finds what crosses a height without asking every polygon in full. */
+function sorted(polys: readonly Corner[][]) {
+  const [low, high] = [new Float64Array(polys.length), new Float64Array(polys.length)];
+  polys.forEach((poly, i) => {
+    low[i] = Infinity;
+    high[i] = -Infinity;
+    for (const c of poly) [low[i], high[i]] = [Math.min(low[i]!, c[1]!), Math.max(high[i]!, c[1]!)];
+  });
+  return (y: number) => {
+    const lines: [Corner, Corner][] = [];
+    for (let i = 0; i < polys.length; i++) {
+      const line = low[i]! <= y && high[i]! >= y ? across(polys[i]!, y) : null;
+      if (line) lines.push(line);
+    }
+    return lines;
+  };
 }
 /** Cuts a polygon where `of` is 0: first what is above it, then what is below. */
 function split(shape: Corner[], of: (c: Corner) => number): [Corner[], Corner[]] {
@@ -54,12 +76,20 @@ export function cutSleeves(shape: THREE.BufferGeometry) {
   const names = ["position", "normal", "uv", "rig", "bare"] as const;
   const all = names.map((name) => shape.getAttribute(name));
   const at = shape.index!;
-  const corner = (i: number): Corner => all.flatMap((of) => Array.from({ length: of.itemSize }, (_, k) => of.getComponent(i, k)));
+  // Each corner is made once, so whatever is not cut stays shared between its triangles.
+  const corners_ = new Array<Corner | undefined>(all[0]!.count);
+  const corner = (i: number): Corner => {
+    const known = corners_[i];
+    if (known) return known;
+    const made: Corner = [];
+    for (const of of all) for (let k = 0; k < of.itemSize; k++) made.push(of.getComponent(i, k));
+    return (corners_[i] = made);
+  };
   // Pieces that hang together; a shirt is one that has arms in it and is no hand.
-  const ids = new Map<string, number>();
+  const ids = new Map<number, number>();
   const up: number[] = [];
   const spot = Array.from({ length: all[0]!.count }, (_, i) => {
-    const key = [0, 1, 2].map((k) => Math.round(all[0]!.getComponent(i, k) * 1e4)).join();
+    const key = placeKey(all[0]!, i);
     if (!ids.has(key)) up.push(ids.size), ids.set(key, ids.size);
     return ids.get(key)!;
   });
@@ -96,8 +126,9 @@ export function cutSleeves(shape: THREE.BufferGeometry) {
     for (const three of cut)
       for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const)
         for (const u of [0, 0.25, 0.5, 0.75]) {
-          const c = between(three[a]!, three[b]!, u);
-          if (c[0]! * side < 0 || beyond(c) < 0 || c[8]! < 0.5) continue;
+          const [from, to] = [three[a]!, three[b]!];
+          const c = [lerp(from[0]!, to[0]!, u), lerp(from[1]!, to[1]!, u), lerp(from[2]!, to[2]!, u)];
+          if (c[0]! * side < 0 || beyond(c) < 0 || lerp(from[8]!, to[8]!, u) < 0.5) continue;
           const arm = armAt(c[1]!);
           const k = Math.floor(((Math.atan2(c[2]! - arm.z, Math.abs(c[0]!) - arm.x + 0.02) + Math.PI / 2) / Math.PI) * 7);
           if (k >= 0 && k < 7) low[k] = Math.min(low[k]!, c[1]!);
@@ -108,8 +139,12 @@ export function cutSleeves(shape: THREE.BufferGeometry) {
   const whole = hems.map((y) => (y > 1.03 ? SHORT : LONG));
 
   /** From the armpit down, cloth belongs to the arm or to the body and no longer to both. */
+  const owned = [new Map<Corner, Corner>(), new Map<Corner, Corner>()] as const;
   const only = (c: Corner, arm: 0 | 1) => {
+    const known = owned[arm].get(c);
+    if (known) return known;
     const own = c.slice();
+    owned[arm].set(c, own);
     own[8] = lerp(arm, c[8]!, smoothstep(c[1]!, ARMPIT - 0.075, ARMPIT));
     if (arm) own[9] = 0;
     return own;
@@ -160,7 +195,7 @@ export function cutSleeves(shape: THREE.BufferGeometry) {
       // A long shirt goes on there, without the bulge that the cuff made in it.
       if (scraps.length && whole[i] === LONG)
         kept.push(...rows(scraps).map((poly) => poly.map((c) => {
-          const own = only(c, 0);
+          const own = only(c, 0).slice();
           const flat = 1 - 0.85 * smoothstep(c[1]!, LONG, LONG + 0.05);
           own[0] = Math.sign(c[0]!) * (cutAt(c[1]!) + beyond(c) * flat);
           return own;
@@ -169,13 +204,12 @@ export function cutSleeves(shape: THREE.BufferGeometry) {
   }
 
   /** The edges of a cut at this height, in front and behind: as far as the cloth is whole, seen from its middle. */
-  const edges = (of: Corner[][], y: number, side: number, outer: boolean) => {
+  const edges = (of: [Corner, Corner][], y: number, side: number, outer: boolean) => {
     const middle = armAt(y).z;
     const found = [0, 1].map((end) => {
       const lines: [Corner, Corner][] = [];
-      for (const poly of of) {
-        const line = across(poly, y);
-        if (!line || line[0][0]! * side < -0.01 || (line[0][2]! + line[1][2]! < middle * 2 ? 0 : 1) !== end) continue;
+      for (const line of of) {
+        if (line[0][0]! * side < -0.01 || (line[0][2]! + line[1][2]! < middle * 2 ? 0 : 1) !== end) continue;
         const near = Math.abs(line[0][0]!) < Math.abs(line[1][0]!);
         lines.push(near === outer ? line : [line[1], line[0]]);
       }
@@ -188,26 +222,31 @@ export function cutSleeves(shape: THREE.BufferGeometry) {
     });
     return found[0] && found[1] ? (found as [Corner, Corner]) : null;
   };
+  const backs = new Map<number, [Corner, Corner][]>();
+  const cutLines = sorted(cut);
+  const backLines = (y: number) => {
+    const known = backs.get(y) ?? cutLines(y).filter(([a, b]) => a[2]! + b[2]! >= 0.1);
+    backs.set(y, known);
+    return known;
+  };
   /** The picture on the back at this height, so far from its middle: checks go on where they were. */
   const backAt = (y: number, x: number): [number, number] => {
     let best: [number, number, number] = [9, 0, 0];
-    for (const poly of cut) {
-      const line = across(poly, y);
-      if (!line || line[0][2]! + line[1][2]! < 0.1) continue;
-      const [a, b] = line;
-      const c = between(a, b, THREE.MathUtils.clamp(a[0] === b[0] ? 0 : (x - a[0]!) / (b[0]! - a[0]!), 0, 1));
-      const off = Math.abs(c[0]! - x);
-      if (off < best[0]) best = [off, c[6]!, c[7]!];
+    for (const [a, b] of backLines(y)) {
+      const u = THREE.MathUtils.clamp(a[0] === b[0] ? 0 : (x - a[0]!) / (b[0]! - a[0]!), 0, 1);
+      const off = Math.abs(lerp(a[0]!, b[0]!, u) - x);
+      if (off < best[0]) best = [off, lerp(a[6]!, b[6]!, u), lerp(a[7]!, b[7]!, u)];
     }
     return [best[1], best[2]];
   };
   const panels: Corner[][] = [];
   const panel = (of: Corner[][], side: number, arm: 0 | 1, end: number) => {
     let last: Corner[] | null = null;
+    const lines = sorted(of);
     for (let y = ARMPIT; y > end - ROW; y -= ROW) {
       const h = Math.max(y, end + 0.0005);
       // Just under the row itself, where there is cloth for sure.
-      const found = edges(of, h - 1e-4, side, !arm);
+      const found = edges(lines(h - 1e-4), h - 1e-4, side, !arm);
       if (!found) {
         last = null;
         continue;
@@ -247,9 +286,14 @@ export function cutSleeves(shape: THREE.BufferGeometry) {
   });
 
   const corners: number[][] = names.map(() => []);
+  const [index, places] = [[] as number[], new Map<Corner, number>()];
   for (const poly of [...kept, ...parts.flatMap(({ body, sleeve }) => [...body, ...sleeve]), ...panels])
     for (let k = 1; k < poly.length - 1; k++)
       for (const c of [poly[0]!, poly[k]!, poly[k + 1]!]) {
+        const known = places.get(c);
+        index.push(known ?? places.size);
+        if (known !== undefined) continue;
+        places.set(c, places.size);
         let from = 0;
         all.forEach((of, n) => {
           for (let d = 0; d < of.itemSize; d++) corners[n]!.push(c[from + d]!);
@@ -258,6 +302,5 @@ export function cutSleeves(shape: THREE.BufferGeometry) {
       }
   const made = new THREE.BufferGeometry();
   names.forEach((name, n) => made.setAttribute(name, new THREE.Float32BufferAttribute(corners[n]!, all[n]!.itemSize)));
-  made.setIndex(Array.from({ length: corners[0]!.length / 3 }, (_, i) => i));
-  return made;
+  return made.setIndex(index);
 }

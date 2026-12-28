@@ -30,11 +30,11 @@ export function apronFloor(p: Point, kerb: number): number | null {
   if (x < APRON.x0 || x > APRON.x1 || z < APRON.z0 || z > APRON.kerb + APRON.ramp) return null;
   return (kerb + APRON.thick) * Math.min(1, (APRON.kerb + APRON.ramp - z) / APRON.ramp);
 }
-/** How far a circle at `p` sticks out of the yard, and the nearest place inside it. */
+/** How far a circle at `p` sticks out of the yard, and the nearest place inside it. It reaches into the road by its own size, or wide cars would stop at a gap between the two. */
 export function keepOnApron(p: Point, radius: number) {
   const at = toSite(p);
   const x = Math.max(APRON.x0 + radius, Math.min(APRON.x1 - radius, at.x));
-  const z = Math.max(0.4 + radius, Math.min(APRON.kerb + 1.6 - radius, at.z));
+  const z = Math.max(0.4 + radius, Math.min(APRON.kerb + 1.6 + radius, at.z));
   return { over: Math.hypot(x - at.x, z - at.z), spot: fromSite(x, z) };
 }
 

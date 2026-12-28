@@ -36,9 +36,13 @@ export const usePlayer = (character: keyof typeof PLAYERS) => useFigures(PLAYERS
 /** What hangs in the clothes shop, by the names in wardrobe.ts. */
 export const useClothes = () => useFigures(WARDROBE);
 
+const known = new WeakMap<THREE.Object3D, Record<string, Figure>>();
+/** Many places show the same people. Each file is read once, and everybody gets the same shapes: copy one before changing it. */
 function useFigures(file: string): Record<string, Figure> {
   const { scene } = useGLTF(file, false, true);
   return useMemo(() => {
+    const ready = known.get(scene);
+    if (ready) return ready;
     const figures: Record<string, Partial<Figure>> = {};
     scene.updateMatrixWorld(true);
     scene.traverse((object) => {
@@ -53,6 +57,7 @@ function useFigures(file: string): Record<string, Figure> {
       figure[mesh.name.endsWith("-far") ? "far" : mesh.name.endsWith("-rack") ? "rack" : "near"] = shape;
       Object.assign(figure, { colour: map!, surface: normalMap! });
     });
+    known.set(scene, figures as Record<string, Figure>);
     return figures as Record<string, Figure>;
   }, [scene]);
 }
@@ -239,9 +244,12 @@ export function withBones(shape: THREE.BufferGeometry, trousers: boolean): THREE
 const gripping = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 /** The same figure with its hands on the bones for palms and fingers, so that it can hold things. */
 export function withHands(shape: THREE.BufferGeometry, trousers: boolean): THREE.BufferGeometry {
-  const known = gripping.get(shape);
-  if (known) return known;
-  const base = withBones(shape, trousers);
+  const ready = gripping.get(shape);
+  if (ready) return ready;
+  // The shape itself stays as it is, for whoever else shows it.
+  const plain = new THREE.BufferGeometry().setIndex(shape.index);
+  for (const [name, values] of Object.entries(shape.attributes)) plain.setAttribute(name, trousers && name === "position" ? values.clone() : values);
+  const base = withBones(plain, trousers);
   const made = new THREE.BufferGeometry();
   for (const [name, values] of Object.entries(base.attributes)) made.setAttribute(name, values);
   made.setIndex(base.index);

@@ -185,7 +185,7 @@ export function openStakes() {
 /** Milliseconds after which a transaction that was sent cannot go through any more. */
 const TOO_OLD = 330_000;
 /** Whether the contract holds anything of this player's under that number. Without an answer the note stays. */
-async function compare(deal: string): Promise<void> {
+export async function compare(deal: string): Promise<void> {
   const { address } = useAccount.getState();
   const held = await griya.deal(BigInt(deal)).catch(() => undefined);
   if (held === undefined || held?.on) return;

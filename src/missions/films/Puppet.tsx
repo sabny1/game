@@ -5,6 +5,7 @@ import { useAccount } from "../../account/account.ts";
 import { KIND, type Kind } from "../../chain/toko.ts";
 import { BONES } from "../../game/body.ts";
 import { createFigureMaterial, type Figure, useClothes, usePlayer, useTownsfolk, withBones, withHands } from "../../game/people.ts";
+import { placeKey } from "../../game/mend.ts";
 import { type Body, buildOf } from "../../shop/fit.ts";
 import { type Garment, PIECES, useWardrobe } from "../../shop/wardrobe.ts";
 import { lit } from "./lamp.ts";
@@ -84,9 +85,9 @@ const WRIST_UP = [0.838, 0.856, 0.872, 0.888, 0.905, 0.94] as const;
  */
 function withWrists(shape: THREE.BufferGeometry, skin?: THREE.Vector2) {
   const [spots, rig, at] = [shape.getAttribute("position"), shape.getAttribute("rig"), shape.index!];
-  const ids = new Map<string, number>();
+  const ids = new Map<number, number>();
   const spot = Array.from({ length: spots.count }, (_, i) => {
-    const key = [spots.getX(i), spots.getY(i), spots.getZ(i)].map((v) => Math.round(v * 1e4)).join();
+    const key = placeKey(spots, i);
     if (!ids.has(key)) ids.set(key, ids.size);
     return ids.get(key)!;
   });
@@ -163,16 +164,33 @@ function withWrists(shape: THREE.BufferGeometry, skin?: THREE.Vector2) {
   return shape.setAttribute("bare", new THREE.Float32BufferAttribute(bare, 1));
 }
 
-/** Cutting takes a fifth of a second for each of them, so it is done once and kept for all scenes. */
+/** Cutting takes a while for each of them, so it is done once and kept for all scenes, and before the first one: see Ready.tsx. */
 const shapes = new WeakMap<Figure, { shape: THREE.BufferGeometry; talks: boolean }>();
-function shapeOf(figure: Figure, skin: THREE.Vector2 | undefined, trousers: boolean, smile: number) {
+/** The same in steps, with a picture of the game between two of them. `trousers` and `smile` as in dressed(). */
+export function* making(figure: Figure, trousers = false, smile = 0): Generator<undefined, { shape: THREE.BufferGeometry; talks: boolean }> {
   const kept = shapes.get(figure);
   if (kept) return kept;
-  const whole = trousers ? null : cutSleeves(withWrists(figure.near.clone(), skin));
-  const face = whole && cutMouth(whole, smile);
-  const made = { shape: whole ? withArms(face ?? whole) : withHands(figure.near, true), talks: Boolean(face) };
+  const plain = withHands(figure.near, trousers);
+  yield;
+  let made = { shape: plain, talks: false };
+  if (!trousers) {
+    const wrists = withWrists(figure.near.clone(), (plain.userData as { skin?: THREE.Vector2 }).skin);
+    yield;
+    const whole = cutSleeves(wrists);
+    yield;
+    const face = cutMouth(whole, smile);
+    yield;
+    made = { shape: withArms(face ?? whole), talks: Boolean(face) };
+  }
   shapes.set(figure, made);
   return made;
+}
+export function shapeOf(figure: Figure, trousers: boolean, smile: number) {
+  const steps = making(figure, trousers, smile);
+  for (;;) {
+    const { done, value } = steps.next();
+    if (done) return value;
+  }
 }
 
 /** In the streets the player's hands are models of their own, and the ones of the figure are left out. Here they stay. */
@@ -198,7 +216,7 @@ function dressed(figure: Figure, skeleton: THREE.Skeleton, look: Look, trousers 
     // Cloth next to a hand in the picture runs over its edges; a cuff itself stays cloth.
     withOwnHands(material);
   }
-  const { shape, talks } = shapeOf(figure, skin, trousers, smile);
+  const { shape, talks } = shapeOf(figure, trousers, smile);
   lit(material);
   if (talks) talking(material, mouthOf(skeleton));
   const made = new THREE.SkinnedMesh(shape, material);
@@ -244,7 +262,7 @@ function Worn({ garment: { kind, rgb, size }, body, skeleton }: { garment: Garme
 }
 const PLAIN = new THREE.Color("#4a4c52");
 /** How much the corners of their mouths are up, as in scripts/blender/mains.py. */
-const SMILES = { man: 0.8, woman: 1 };
+export const SMILES = { man: 0.8, woman: 1 };
 /** The player as they are dressed, with the hands and sleeves that everybody has in a scene. */
 export function PlayerPuppet({ skeleton }: { skeleton: THREE.Skeleton }) {
   const who = useAccount((s) => s.character) ?? "man";

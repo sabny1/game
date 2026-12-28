@@ -260,3 +260,24 @@ Belum dicek: membeli mobil, HP sungguhan, login Google dengan PIN, gratis untuk 
 - Lawan yang bilang sudah menaruh taruhan padahal belum, dicoba di browser dengan kontrak testnet: balapannya batal setelah sekitar 14 detik, dan 10 OJIR pemain kembali (50, 40, lalu 50).
 - `https://www.ngalamverse.web.id/` dibuka di browser lewat alamat dari DNS publik: halaman depan dan layar login tampil (versi yang sudah di-push sebelumnya).
 - Belum dicek: header situs di Vercel, batas per alamat di Cloudflare, dan login Google di domain baru.
+
+## Masuk bengkel dan adegan pertama Pak Darmo (28 Des 2026, 14.00-15.00 WIB)
+
+**Mobil ketahan di mulut halaman bengkel.** Area jalan dan area halaman (`keepOnApron` di `src/workshop/place.ts`) tidak bertemu untuk benda selebar mobil. Di simulasi, 80 sampai 102 dari 189 cara masuk tertahan. Sesudah diperbaiki 17 sampai 33, yang datang terlalu miring sampai kena tepi halaman. Motor tidak pernah kena. Dicoba juga di game dengan tombol W dari tiga arah. Tes tetap: `tests/exits.test.ts`.
+
+**Adegan pertama macet di HP.** Diukur di 844x390, Intel UHD, prosesor diperlambat 4 kali, kualitas paling ringan. Ini tiruan HP lambat, bukan HP sungguhan.
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| Layar macet sebelum adegan | 15 detik | 1,5 sampai 4 detik, layar hitam |
+| FPS selama adegan | 6 sampai 18 | 11 sampai 36, paling sering 12 sampai 20 |
+
+FPS naik turun antar putaran sekitar 5, karena laptop juga dipakai hal lain. Kota biasa di tempat yang sama: 17 sampai 24.
+
+- `useFigures` dan `useActorShapes` mengolah file yang sama dari awal di setiap pemakai. Sekarang hasilnya dipakai bersama, jadi **salin dulu sebelum mengubah**.
+- Potongan lengan, tangan, dan mulut tiga kali lebih cepat, dan titik per badan turun dari sekitar 60.000 jadi 21.000. Bentuknya dibandingkan titik per titik dengan yang lama: sama.
+- `src/missions/films/Ready.tsx` menyiapkan pemain adegan sedikit demi sedikit saat pemain masih dalam 160 meter.
+- Di kualitas ringan, kain penutup dihitung tiap dua gambar dan jarak pandang dipendekkan selama adegan.
+- Belum dicek: HP sungguhan.
+
+**Ongkos ojek tertahan.** Kalau driver bilang sudah menerima ongkos padahal belum, penumpang sekarang bisa menariknya begitu perjalanan selesai, tidak menunggu 20 menit. Dites di `tests/stakes.test.ts` dengan kontrak tiruan, belum di testnet.

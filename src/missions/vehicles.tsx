@@ -2,6 +2,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { quality } from "../game/pace.ts";
 import { ACTOR_MODELS, createActorMaterial, painted, together, useActorShapes } from "../game/actors.ts";
 import { onLight } from "../game/light.ts";
 import { SITE } from "../workshop/place.ts";
@@ -110,11 +111,18 @@ function withoutTarp(scene: THREE.Object3D) {
   return () => found.forEach(({ shape, index }) => shape.setIndex(index));
 }
 
+const drapes = new WeakMap<THREE.BufferGeometry, Drape>();
+/** How the cloth lies on a car is worked out once. */
+function drapeOf(shape: THREE.BufferGeometry): Drape {
+  const made = drapes.get(shape) ?? createDrape(shape);
+  drapes.set(shape, made);
+  return made;
+}
 /** The old coupe, and its cover as far as it is still on. */
 export function OldCar({ x, y, z, heading, colour, cover }: { x: number; y: number; z: number; heading: number; colour: string; cover: Cover }) {
   const shapes = useActorShapes(ACTOR_MODELS.vehicles);
   const [sheet, roll] = [useRef<THREE.Mesh>(null), useRef<THREE.Mesh>(null)];
-  const parts = useMemo(() => ({ drape: createDrape(shapes["coupe"]!), sheet: clothOf(ACROSS, ALONG), roll: clothOf(ROUND, WIDTH), last: -1, cloth: new THREE.MeshStandardMaterial({ color: "#2f66a6", roughness: 0.55, side: THREE.DoubleSide, vertexColors: true }) }), [shapes]);
+  const parts = useMemo(() => ({ drape: drapeOf(shapes["coupe"]!), sheet: clothOf(ACROSS, ALONG), roll: clothOf(ROUND, WIDTH), last: -1, odd: false, cloth: new THREE.MeshStandardMaterial({ color: "#2f66a6", roughness: 0.55, side: THREE.DoubleSide, vertexColors: true }) }), [shapes]);
   useEffect(() => () => {
     parts.sheet.dispose();
     parts.roll.dispose();
@@ -128,6 +136,8 @@ export function OldCar({ x, y, z, heading, colour, cover }: { x: number; y: numb
     if (sheet.current) sheet.current.visible = u !== null;
     if (roll.current) roll.current.visible = u !== null && u > 0;
     if (u === null || (u === parts.last && u === 0)) return;
+    // Weak devices move the cloth in every second picture.
+    if (quality.reach < 0.6 && parts.last > 0 && (parts.odd = !parts.odd)) return;
     parts.last = u;
     const get = (shape: THREE.BufferGeometry, what: string) => shape.getAttribute(what) as THREE.BufferAttribute;
     const now = rollAt(u);

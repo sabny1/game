@@ -7,6 +7,7 @@ import type { Body } from "../../game/body.ts";
 import { endFilm, type Film, startFilm } from "../../game/film.ts";
 import { ACTOR_MODELS, useActorShapes } from "../../game/actors.ts";
 import { onLight } from "../../game/light.ts";
+import { applyLevel, quality } from "../../game/pace.ts";
 import { patience } from "../../game/patient.ts";
 import { useSettings } from "../../game/settings.ts";
 import { groundAt } from "../../game/walk.ts";
@@ -21,6 +22,7 @@ import { type CarDef, type FilmDef, FILMS, fromFilmOrigin, OLD_CAR, type ThingDe
 import { setMouth } from "./mouth.ts";
 import { createPuppet, PlayerPuppet, Puppet } from "./Puppet.tsx";
 import { lamp, shine } from "./lamp.ts";
+import { Ready } from "./Ready.tsx";
 import { skinOf } from "./skin.ts";
 import { sceneSound } from "./sounds.ts";
 import { HEAD, createStage, heldAt, type Stage, stepStage, settle } from "./stage.ts";
@@ -156,6 +158,12 @@ function Scene({ session, def }: { session: ActiveFilmSession; def: FilmDef }) {
   const style = session.chosenStyle ?? "restore";
   const me = stage.actors.get("player");
 
+  // A weak device needs its strength for faces and hands: the far end of the street can wait until the scene is over.
+  useEffect(() => {
+    if (quality.reach > 0.6) return;
+    quality.reach *= 0.6;
+    return applyLevel;
+  }, []);
   useEffect(() => {
     if (def.quiet) askQuiet("film", around(def.origin, def.quiet));
     const turn = new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, def.origin.facing);
@@ -317,9 +325,9 @@ function Doors({ stage }: { stage: Stage }) {
   return null;
 }
 
-/** Part of the mission world. Costs nothing while no scene runs. */
+/** Part of the mission world. While no scene runs, it only makes the next ones ready. */
 export function FilmPlayer() {
   const active = useFilms((s) => s.active);
-  if (!active) return null;
+  if (!active) return <Ready />;
   return <Scene key={`${active.id}${active.replay}`} session={active} def={FILMS[active.id]} />;
 }

@@ -89,14 +89,19 @@ export function talking<T extends THREE.Material>(material: T, mouth: { value: M
 }
 
 type Corner = number[];
-const between = (a: Corner, b: Corner, u: number) => a.map((v, i) => lerp(v, b[i]!, u));
+const between = (a: Corner, b: Corner, u: number): Corner => a.map((v, i) => lerp(v, b[i]!, u));
 /** Cuts the lips of a figure apart. Gives nothing if it has no face, like a shirt. */
 export function cutMouth(shape: THREE.BufferGeometry, smile = 0): THREE.BufferGeometry | null {
   const names = Object.keys(shape.attributes).sort((a, b) => Number(b === "position") - Number(a === "position"));
   const all = names.map((name) => shape.getAttribute(name));
   const count = shape.index ? shape.index.count : all[0]!.count;
   const index = (k: number) => (shape.index ? shape.index.getX(k) : k);
-  const corner = (i: number): Corner => all.flatMap((of) => Array.from({ length: of.itemSize }, (_, n) => of.getComponent(i, n)));
+  const kept = new Map<number, Corner>();
+  const corner = (i: number): Corner => {
+    const made = kept.get(i) ?? all.flatMap((of) => Array.from({ length: of.itemSize }, (_, n) => of.getComponent(i, n)));
+    kept.set(i, made);
+    return made;
+  };
   let faces: Corner[][] = [];
   /** Corners of everything that is not near a mouth, which is nearly all: copied as they are. */
   const rest: number[] = [];
@@ -151,13 +156,23 @@ export function cutMouth(shape: THREE.BufferGeometry, smile = 0): THREE.BufferGe
     if (up.length > 2) sides.push([up, 1]);
     if (down.length > 2) sides.push([down, -1]);
   }
+  // Corners that triangles share stay shared, as long as they are on the same side of the cut.
   const size = rest.length + sides.reduce((sum, [poly]) => sum + (poly.length - 2) * 3, 0);
+  const order = new Uint32Array(size);
+  const [old, fresh] = [new Int32Array(at.count * 2).fill(-1), [new Map<Corner, number>(), new Map<Corner, number>()] as const];
+  let total = 0;
   const made = all.map((of) => new Float32Array(size * of.itemSize));
   const jaw = new Float32Array(size * 4);
   let n = 0;
   for (let k = 0; k < rest.length; k += 3) {
     const side = at.getY(rest[k]!) > CHIN + 0.047 ? 1 : -1;
     for (const i of [rest[k]!, rest[k + 1]!, rest[k + 2]!]) {
+      const place = i * 2 + (side > 0 ? 1 : 0);
+      if (old[place]! >= 0) {
+        order[total++] = old[place]!;
+        continue;
+      }
+      old[place] = order[total++] = n;
       all.forEach((of, m) => {
         for (let d = 0; d < of.itemSize; d++) made[m]![n * of.itemSize + d] = of.getComponent(i, d);
       });
@@ -168,6 +183,11 @@ export function cutMouth(shape: THREE.BufferGeometry, smile = 0): THREE.BufferGe
   for (const [poly, side] of sides)
     for (let k = 1; k < poly.length - 1; k++)
       for (const c of [poly[0]!, poly[k]!, poly[k + 1]!]) {
+        const places = fresh[side > 0 ? 1 : 0]!;
+        const known = places.get(c);
+        order[total++] = known ?? n;
+        if (known !== undefined) continue;
+        places.set(c, n);
         let from = 0;
         all.forEach((of, m) => {
           for (let d = 0; d < of.itemSize; d++) made[m]![n * of.itemSize + d] = c[from + d]!;
@@ -177,9 +197,9 @@ export function cutMouth(shape: THREE.BufferGeometry, smile = 0): THREE.BufferGe
         n++;
       }
   const out = new THREE.BufferGeometry();
-  names.forEach((name, m) => out.setAttribute(name, new THREE.BufferAttribute(made[m]!, all[m]!.itemSize)));
-  out.setAttribute("jaw", new THREE.BufferAttribute(jaw, 4));
-  return out.setIndex(Array.from({ length: size }, (_, i) => i));
+  names.forEach((name, m) => out.setAttribute(name, new THREE.BufferAttribute(made[m]!.slice(0, n * all[m]!.itemSize), all[m]!.itemSize)));
+  out.setAttribute("jaw", new THREE.BufferAttribute(jaw.slice(0, n * 4), 4));
+  return out.setIndex(new THREE.BufferAttribute(order, 1));
 }
 
 /** Teeth, a tongue and the dark behind them. */

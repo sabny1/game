@@ -15,7 +15,7 @@ vi.mock("../src/account/account.ts", async (original) => ({ ...(await original<t
 
 const { useAccount } = await import("../src/account/account.ts");
 const { ContractError } = await import("../src/chain/calls.ts");
-const { canTakeBack, loseStake, putAside, usePurse } = await import("../src/online/purse.ts");
+const { canTakeBack, compare, loseStake, putAside, usePurse } = await import("../src/online/purse.ts");
 
 const ME = "GME";
 const stake = { deal: "7", coins: 10, name: "Budi", who: "GBUDI", first: true };
@@ -58,5 +58,19 @@ it("loses a stake only to somebody who put theirs in", async () => {
   expect(canTakeBack(noted()[0]!)).toBe(true);
   chain.held = { from: ME, stake: 100_000_000n, on: true };
   await loseStake("7");
+  expect(noted()).toEqual([]);
+});
+it("opens a fare that the driver never took, and keeps one that they did", async () => {
+  const fare = { deal: "7", coins: 10, since: Date.now(), verdict: null, ride: true as const };
+  usePurse.setState({ stakes: [fare] });
+  chain.held = { from: ME, stake: 100_000_000n, on: true };
+  await compare("7");
+  expect(noted()).toEqual([fare]);
+  expect(canTakeBack(noted()[0]!)).toBe(false);
+  chain.held = { from: ME, stake: 100_000_000n, on: false };
+  await compare("7");
+  expect(canTakeBack(noted()[0]!)).toBe(true);
+  chain.held = null;
+  await compare("7");
   expect(noted()).toEqual([]);
 });
