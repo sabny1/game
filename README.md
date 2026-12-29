@@ -205,6 +205,17 @@ Every player has a phone. Its number is worked out from the wallet's public addr
 
 **Known limits:** a shop could mark an order ready without making it and claim it after 24 hours, because that contract has no dispute process. A clothes dispute has no referee, so the money waits until both sides agree. Guest keys sit in the browser's local storage, which is only acceptable on testnet. The contracts have not been audited.
 
+## Roadmap
+
+None of this is built yet.
+
+1. **A property and vehicle market between players.** Put your house or your tuned car up for sale. The contract swaps the papers and the coins in one step.
+2. **A boxing ring, for a stake.** Two players step into the ring and both stakes go into escrow. They fight, the crowd watches from around the ropes, and the winner collects. It uses the same contract idea as our races.
+3. **Real shops.** Clothes, shoes and other sellers open a branch on a street in the town, with delivery status and somebody neutral to settle disputes.
+4. **A bigger Malang, then other cities.** Our streets come from OpenStreetMap, so the same way of building can start from any city.
+5. **More animation.** Livelier walking and running, car doors that open, and more gestures between players.
+6. **Stellar mainnet.** Only after a contract audit and a legal review of payments and stakes in each country.
+
 ## Made before the hackathon
 
 Nothing in the game. An earlier version used a coffee shop model from 12 December 2026; it has been replaced by our own building. The project was made during the event with AI assistance (Claude Code).
